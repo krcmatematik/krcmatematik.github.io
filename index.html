@@ -33,6 +33,9 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .pic::after{content:"✎";position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-size:13px;line-height:24px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
 .pv{width:150px;height:150px;border-radius:50%;margin:4px auto 6px;background:url(krc-logo.webp) center/cover no-repeat;box-shadow:0 0 0 3px var(--line)}
 .brand{font-weight:700;font-size:15px}.brand b{color:var(--or)}
+.brandBtn{background:transparent;border:0;padding:4px 0;cursor:pointer;text-align:left;min-height:32px;overflow-wrap:anywhere}
+.brandBtn::after{content:" ✎";color:var(--soft);font-weight:500;font-size:13px}
+.bprev{text-align:center;font-size:22px;font-weight:700;background:var(--bg);border-radius:14px;padding:12px;margin:0 0 4px;overflow-wrap:anywhere}.bprev b{color:var(--or)}
 h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}
 .htxt{flex:1}
 .ghost{background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600;font-size:14px}
@@ -149,7 +152,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 <main class="wrap" id="appV" hidden>
   <header>
     <button type="button" class="logo pic" id="meLogo" aria-label="Profil fotoğrafını değiştir" title="Profil fotoğrafını değiştir"></button>
-    <div class="htxt"><div class="brand"><b>KRC</b> Matematik</div><h1>Ders Programım</h1></div>
+    <div class="htxt"><button type="button" class="brand brandBtn" id="brandBtn" title="Başlık yazısını değiştir"><b id="brA">KRC</b> <span id="brB">Matematik</span></button><h1>Ders Programım</h1></div>
     <button class="ghost hot" id="installB" hidden>Uygulamayı yükle</button>
     <button class="ghost" id="fsB" hidden>Tam ekran</button>
     <button class="ghost" id="hideB" aria-pressed="false">Öğrenci bilgilerini gizle</button>
@@ -209,6 +212,18 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
     <div class="acts"><button class="btn" type="submit" id="nSave">Kaydet</button><button type="button" class="btn sec" id="nTest" hidden>Deneme bildirimi</button><button type="button" class="btn sec" id="nX">Kapat</button></div>
   </form>
 </div>
+<div class="scrim" id="bScrim">
+  <form class="sheet" id="bF" autocomplete="off">
+    <h3>Başlık yazısı</h3><p>Sayfanın üstündeki yazıyı kendine göre değiştir. İlk kısım turuncu, ikinci kısım normal renkte görünür.</p>
+    <div class="bprev" aria-live="polite"><b id="bPa"></b> <span id="bPb"></span></div>
+    <label for="bIn1">Turuncu kısım</label>
+    <input class="inp" id="bIn1" maxlength="24" placeholder="Örn. Zrn">
+    <label for="bIn2">İkinci kısım</label>
+    <input class="inp" id="bIn2" maxlength="24" placeholder="Örn. Matematik">
+    <div class="err" id="bE"></div>
+    <div class="acts"><button class="btn" type="submit" id="bSave">Kaydet</button><button type="button" class="btn red" id="bReset">KRC Matematik’e dön</button><button type="button" class="btn sec" id="bX">Vazgeç</button></div>
+  </form>
+</div>
 <div class="scrim" id="pScrim">
   <form class="sheet" id="pF" autocomplete="off">
     <h3>Profil fotoğrafın</h3><p>Programının üstünde KRC logosu yerine senin fotoğrafın görünür.</p>
@@ -235,12 +250,12 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return ''; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let avatar = null, pDraft = null;
+let avatar = null, pDraft = null, brand1 = null, brand2 = null;
 let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
 let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
 let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
 const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
-function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar })); } catch (e) {} }
+function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2 })); } catch (e) {} }
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
@@ -309,12 +324,12 @@ async function loadAll(quiet) {
   if (!sb || !me || loading) return; loading = true;
   try {
     const [p, s, t] = await Promise.all([
-      sb.from('programs').select('hours,avatar').maybeSingle(),
+      sb.from('programs').select('hours,avatar,brand1,brand2').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw')
     ]);
     if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
-    setHours(p.data ? p.data.hours : null); avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar();
+    setHours(p.data ? p.data.hours : null); avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
     showMsg(''); render(); saveCache();
@@ -390,7 +405,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); $('nScrim').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); } });
 
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
@@ -516,6 +531,33 @@ $('pF').addEventListener('submit', async e => {
   toast(avatar ? 'Fotoğrafın kaydedildi' : 'KRC logosuna dönüldü');
 });
 
+/* ---------- brand text ---------- */
+const bTxt = (v, d) => typeof v === 'string' ? v : d;
+function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); }
+function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); }
+$('brandBtn').onclick = () => {
+  if (!me) return;
+  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); bPrev(); $('bE').textContent = '';
+  $('bScrim').classList.add('open'); setTimeout(() => $('bIn1').focus(), 50);
+};
+['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
+$('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bPrev(); };
+$('bX').onclick = () => $('bScrim').classList.remove('open');
+$('bScrim').addEventListener('click', e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('open'); });
+$('bF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('bIn1').value.trim(), b = $('bIn2').value.trim();
+  if (!a && !b) { $('bE').textContent = 'En az bir kısmı doldur.'; return; }
+  if (!sb) { $('bE').textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  const def = a === 'KRC' && b === 'Matematik';
+  $('bSave').disabled = true;
+  const r = await sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, updated_at: new Date().toISOString() });
+  $('bSave').disabled = false;
+  if (r.error) { $('bE').textContent = 'Kaydedilemedi, tekrar dene.'; return; }
+  brand1 = def ? null : a; brand2 = def ? null : b; applyBrand(); saveCache();
+  $('bScrim').classList.remove('open'); toast('Başlık yazısı kaydedildi');
+});
+
 /* ---------- morning notification ---------- */
 const VAPID = 'BCNY75U9BFAo-4JJVAsl7k4Q8ni92aql9s8N3GnCqr7wX7hnnwrGmoxopLFLDVgfCxJ30EqrVvuNQAII9mEMnHU';
 const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -611,7 +653,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 setTab(false);
 const cached = readCache();
 if (cached) {
-  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar();
+  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 ?? null; brand2 = cached.brand2 ?? null; applyBrand();
   openApp({ id: cached.uid, email: cached.email });
 } else showAuth('Yükleniyor…');
 let started = false;
@@ -624,7 +666,7 @@ function start() {
     const u = session && session.user;
     setTimeout(() => {
       if (u) { if (!me || me.id !== u.id) openApp(u); else { me = u; loadAll(true); } }
-      else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); try { localStorage.removeItem(CK); } catch (e) {} showAuth(); }
+      else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); try { localStorage.removeItem(CK); } catch (e) {} showAuth(); }
     }, 0);
   });
 }
