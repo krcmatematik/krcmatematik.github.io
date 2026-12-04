@@ -163,7 +163,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
   <div id="todayV"></div>
   <div class="days" id="days"></div>
   <div class="note"><span id="who"></span>
-    <span class="acts2"><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
+    <span class="acts2"><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
 </main>
 
 <div class="scrim" id="scrim">
@@ -196,6 +196,17 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
     <div id="hDays"></div>
     <div class="err" id="hE"></div>
     <div class="acts"><button class="btn" type="submit">Kaydet</button><button class="btn sec" type="button" id="hX">Vazgeç</button></div>
+  </form>
+</div>
+<div class="scrim" id="nScrim">
+  <form class="sheet" id="nF" autocomplete="off">
+    <h3>Sabah bildirimi</h3><p>Her sabah seçtiğin saatte o günün derslerini bildirim olarak gönderirim. Dersin olmayan gün bildirim gelmez.</p>
+    <label class="chk"><input type="checkbox" id="nOn"> Bu cihazda bildirim al</label>
+    <label for="nT">Bildirim saati</label>
+    <input class="inp" id="nT" type="time" value="08:00">
+    <div class="err" id="nE"></div>
+    <div class="ok" id="nOk" hidden></div>
+    <div class="acts"><button class="btn" type="submit" id="nSave">Kaydet</button><button type="button" class="btn sec" id="nTest" hidden>Deneme bildirimi</button><button type="button" class="btn sec" id="nX">Kapat</button></div>
   </form>
 </div>
 <div class="scrim" id="pScrim">
@@ -379,7 +390,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); $('nScrim').classList.remove('open'); } });
 
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
@@ -504,6 +515,60 @@ $('pF').addEventListener('submit', async e => {
   avatar = pDraft; applyAvatar(); saveCache(); closePic();
   toast(avatar ? 'Fotoğrafın kaydedildi' : 'KRC logosuna dönüldü');
 });
+
+/* ---------- morning notification ---------- */
+const VAPID = 'BCNY75U9BFAo-4JJVAsl7k4Q8ni92aql9s8N3GnCqr7wX7hnnwrGmoxopLFLDVgfCxJ30EqrVvuNQAII9mEMnHU';
+const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = v => { const r = atob((v + '='.repeat((4 - v.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+const curSub = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+const nMsg = (err, ok) => { $('nE').textContent = err || ''; $('nOk').hidden = !ok; $('nOk').textContent = ok || ''; };
+$('notifB').onclick = async () => {
+  nMsg(); $('nScrim').classList.add('open');
+  if (!pushOk) { $('nOn').disabled = $('nSave').disabled = true; nMsg('Bu tarayıcı bildirimleri desteklemiyor. Uygulamayı Chrome ile açmayı dene.'); return; }
+  let on = false, t = '08:00';
+  try { const sub = await curSub(); if (sub && sb) { const r = await sb.from('push_subs').select('notify_time').eq('endpoint', sub.endpoint).maybeSingle(); if (r.data) { on = true; t = r.data.notify_time; } } } catch (e) {}
+  $('nOn').checked = on; $('nT').value = t; $('nTest').hidden = !on;
+};
+$('nX').onclick = () => $('nScrim').classList.remove('open');
+$('nScrim').addEventListener('click', e => { if (e.target === $('nScrim')) $('nScrim').classList.remove('open'); });
+$('nF').addEventListener('submit', async e => {
+  e.preventDefault(); nMsg();
+  if (!sb || !me) { nMsg('İnternete bağlanılamadı, birazdan tekrar dene.'); return; }
+  const t = $('nT').value;
+  if (!TM.test(t)) { nMsg('Saati tam yaz (örn. 08:00).'); return; }
+  $('nSave').disabled = true;
+  try {
+    if ($('nOn').checked) {
+      if (Notification.permission === 'denied') throw new Error('perm');
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error('perm');
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) }));
+      const j = sub.toJSON();
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Europe/Istanbul';
+      const r = await sb.from('push_subs').upsert({ user_id: me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, notify_time: t, tz });
+      if (r.error) throw r.error;
+      $('nTest').hidden = false;
+      nMsg('', 'Tamam! Her sabah ' + t + '’de o günün derslerini göndereceğim.');
+    } else {
+      const sub = await curSub();
+      if (sub) { const r = await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); if (r.error) throw r.error; }
+      $('nTest').hidden = true;
+      nMsg('', 'Bu cihazda sabah bildirimi kapatıldı.');
+    }
+  } catch (err) {
+    nMsg(err && err.message === 'perm' ? 'Bildirim izni verilmedi. Chrome’da bu site için bildirimlere izin verip tekrar dene.' : 'Kaydedilemedi, tekrar dene.');
+  } finally { $('nSave').disabled = false; }
+});
+$('nTest').onclick = async () => {
+  nMsg(); $('nTest').disabled = true;
+  try {
+    const { data } = await sb.auth.getSession();
+    const res = await fetch(SB_URL + '/functions/v1/morning-push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (data.session && data.session.access_token) }, body: JSON.stringify({ test: true }) });
+    const j = await res.json();
+    nMsg(j.sent ? '' : 'Deneme bildirimi gönderilemedi. Bildirimi kapatıp yeniden açmayı dene.', j.sent ? 'Deneme bildirimi gönderildi, birkaç saniye içinde gelir.' : '');
+  } catch (e) { nMsg('Deneme bildirimi gönderilemedi, internet bağlantını kontrol et.'); }
+  finally { $('nTest').disabled = false; }
+};
 
 /* ---------- toast / msg ---------- */
 function toast(t, fn) {
