@@ -13,8 +13,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ders Programı">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
+<script id="sbjs" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <style>
 :root{color-scheme:light dark;
 --bg:light-dark(#FFF7EC,#16110C);--card:light-dark(#FFFFFF,#211A13);--ink:light-dark(#1B1F2A,#F6EEE4);
@@ -213,6 +214,15 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt
 let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
 let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
 let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
+const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
+function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs })); } catch (e) {} }
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
+    const tu = t && (t.user || (t.currentSession && t.currentSession.user));
+    return c && tu && tu.id === c.uid ? c : null;
+  } catch (e) { return null; }
+}
 
 function setHours(h) {
   hours = h;
@@ -267,11 +277,11 @@ $('authF').addEventListener('submit', async e => {
   } catch (err) { E.textContent = trErr(err && err.message); }
   finally { $('aBtn').disabled = false; }
 });
-$('outB').onclick = async () => { try { await sb.auth.signOut(); } catch (e) {} };
+$('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
 
 /* ---------- data ---------- */
 async function loadAll(quiet) {
-  if (!me || loading) return; loading = true;
+  if (!sb || !me || loading) return; loading = true;
   try {
     const [p, s, t] = await Promise.all([
       sb.from('programs').select('hours').maybeSingle(),
@@ -282,7 +292,7 @@ async function loadAll(quiet) {
     setHours(p.data ? p.data.hours : null);
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
-    showMsg(''); render();
+    showMsg(''); render(); saveCache();
   } catch (err) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
   } finally { loading = false; }
@@ -361,6 +371,7 @@ async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
   const r = val ? await sb.from('students').upsert({ user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', updated_at: new Date().toISOString() })
                 : await sb.from('students').delete().eq('sid', id);
+  if (!r.error) saveCache();
   return !r.error;
 }
 async function write(k, val, label) {
@@ -370,6 +381,7 @@ async function write(k, val, label) {
   const r = val ? await sb.from('slots').upsert({ user_id: me.id, k, name: val.name, online: !!val.online, note: val.note || '', updated_at: new Date().toISOString() })
                 : await sb.from('slots').delete().eq('k', k);
   if (r.error) { if (prev) slots[k] = prev; else delete slots[k]; render(); showMsg('Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'); return; }
+  saveCache();
   toast(label, () => write(k, prev, 'Geri alındı'));
 }
 $('edF').addEventListener('submit', e => {
@@ -438,7 +450,7 @@ $('hF').addEventListener('submit', async e => {
   setHours(out); closeHours(); render();
   const r = await sb.from('programs').upsert({ user_id: me.id, hours: out, updated_at: new Date().toISOString() });
   if (r.error) { setHours(prev); render(); showMsg('Ders saatleri kaydedilemedi, tekrar dene.'); }
-  else toast('Ders saatleri kaydedildi');
+  else { saveCache(); toast('Ders saatleri kaydedildi'); }
 });
 
 /* ---------- toast / msg ---------- */
@@ -480,18 +492,27 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 
 /* ---------- start ---------- */
 setTab(false);
-if (!window.supabase) { showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); }
-else {
-  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
-  showAuth('Yükleniyor…'); $('authBox').hidden = true;
+const cached = readCache();
+if (cached) {
+  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {};
+  openApp({ id: cached.uid, email: cached.email });
+} else showAuth('Yükleniyor…');
+let started = false;
+function start() {
+  if (started) return; started = true;
+  if (!window.supabase) { if (!me) showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: TK } });
+  if (!me) { $('authBox').hidden = true; }
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session && session.user;
     setTimeout(() => {
-      if (u) { if (!me || me.id !== u.id) openApp(u); }
-      else { me = null; slots = {}; studs = {}; setHours(null); showAuth(); }
+      if (u) { if (!me || me.id !== u.id) openApp(u); else { me = u; loadAll(true); } }
+      else { me = null; slots = {}; studs = {}; setHours(null); try { localStorage.removeItem(CK); } catch (e) {} showAuth(); }
     }, 0);
   });
 }
+if (window.supabase) start();
+else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventListener('error', start); }
 }
 </script>
 </body>
