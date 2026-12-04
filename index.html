@@ -29,6 +29,9 @@ button{cursor:pointer}
 .wrap{max-width:1240px;margin:0 auto;padding:max(clamp(16px,3vw,36px),env(safe-area-inset-top)) max(4vw,14px) 48px}
 header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .logo{width:64px;height:64px;border-radius:50%;background:url(krc-logo.webp) center/cover no-repeat;flex:none}
+.pic{border:0;padding:0;cursor:pointer;position:relative}
+.pic::after{content:"✎";position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-size:13px;line-height:24px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.pv{width:150px;height:150px;border-radius:50%;margin:4px auto 6px;background:url(krc-logo.webp) center/cover no-repeat;box-shadow:0 0 0 3px var(--line)}
 .brand{font-weight:700;font-size:15px}.brand b{color:var(--or)}
 h1{margin:0;font-size:clamp(30px,5vw,46px);line-height:1.05;font-weight:800;text-wrap:balance}
 .htxt{flex:1}
@@ -145,7 +148,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 
 <main class="wrap" id="appV" hidden>
   <header>
-    <div class="logo" role="img" aria-label="KRC Matematik"></div>
+    <button type="button" class="logo pic" id="meLogo" aria-label="Profil fotoğrafını değiştir" title="Profil fotoğrafını değiştir"></button>
     <div class="htxt"><div class="brand"><b>KRC</b> Matematik</div><h1>Ders Programım</h1></div>
     <button class="ghost hot" id="installB" hidden>Uygulamayı yükle</button>
     <button class="ghost" id="fsB" hidden>Tam ekran</button>
@@ -195,6 +198,16 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
     <div class="acts"><button class="btn" type="submit">Kaydet</button><button class="btn sec" type="button" id="hX">Vazgeç</button></div>
   </form>
 </div>
+<div class="scrim" id="pScrim">
+  <form class="sheet" id="pF" autocomplete="off">
+    <h3>Profil fotoğrafın</h3><p>Programının üstünde KRC logosu yerine senin fotoğrafın görünür.</p>
+    <div class="pv" id="pPrev" role="img" aria-label="Fotoğraf önizlemesi"></div>
+    <input type="file" id="pFile" accept="image/*" hidden>
+    <div class="acts" style="justify-content:center"><button type="button" class="btn sec" id="pPick">Fotoğraf seç</button><button type="button" class="btn red" id="pDel">KRC logosuna dön</button></div>
+    <div class="err" id="pE"></div>
+    <div class="acts"><button class="btn" type="submit" id="pSave">Kaydet</button><button type="button" class="btn sec" id="pX">Vazgeç</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
 <script>
@@ -211,11 +224,12 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return ''; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }); };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
+let avatar = null, pDraft = null;
 let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
 let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
 let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
 const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
-function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs })); } catch (e) {} }
+function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar })); } catch (e) {} }
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
@@ -284,12 +298,12 @@ async function loadAll(quiet) {
   if (!sb || !me || loading) return; loading = true;
   try {
     const [p, s, t] = await Promise.all([
-      sb.from('programs').select('hours').maybeSingle(),
+      sb.from('programs').select('hours,avatar').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw')
     ]);
     if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
-    setHours(p.data ? p.data.hours : null);
+    setHours(p.data ? p.data.hours : null); avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
     showMsg(''); render(); saveCache();
@@ -365,7 +379,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); } });
 
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
@@ -453,6 +467,44 @@ $('hF').addEventListener('submit', async e => {
   else { saveCache(); toast('Ders saatleri kaydedildi'); }
 });
 
+/* ---------- profile photo ---------- */
+function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
+function applyAvatar() { $('meLogo').style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }
+function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
+function closePic() { $('pScrim').classList.remove('open'); }
+$('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
+$('pPick').onclick = () => $('pFile').click();
+$('pDel').onclick = () => { pDraft = null; showPrev(); };
+$('pX').onclick = closePic;
+$('pScrim').addEventListener('click', e => { if (e.target === $('pScrim')) closePic(); });
+$('pFile').addEventListener('change', () => {
+  const f = $('pFile').files && $('pFile').files[0]; $('pFile').value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { $('pE').textContent = 'Lütfen bir fotoğraf seç.'; return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - m) / 2, sy = (img.naturalHeight - m) / 2;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(img, sx, sy, m, m, 0, 0, S, S);
+    URL.revokeObjectURL(url);
+    let d = c.toDataURL('image/jpeg', 0.85); if (d.length > 280000) d = c.toDataURL('image/jpeg', 0.6);
+    pDraft = d; $('pE').textContent = ''; showPrev();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); $('pE').textContent = 'Bu fotoğraf açılamadı, başka bir fotoğraf dene.'; };
+  img.src = url;
+});
+$('pF').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (pDraft === avatar) { closePic(); return; }
+  if (!sb) { $('pE').textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('pSave').disabled = true;
+  const r = await sb.from('programs').upsert({ user_id: me.id, avatar: pDraft, updated_at: new Date().toISOString() });
+  $('pSave').disabled = false;
+  if (r.error) { $('pE').textContent = 'Fotoğraf kaydedilemedi, tekrar dene.'; return; }
+  avatar = pDraft; applyAvatar(); saveCache(); closePic();
+  toast(avatar ? 'Fotoğrafın kaydedildi' : 'KRC logosuna dönüldü');
+});
+
 /* ---------- toast / msg ---------- */
 function toast(t, fn) {
   undoFn = fn; $('toastT').textContent = t; $('undo').hidden = !fn; $('toast').classList.add('show');
@@ -494,7 +546,7 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 setTab(false);
 const cached = readCache();
 if (cached) {
-  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {};
+  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar();
   openApp({ id: cached.uid, email: cached.email });
 } else showAuth('Yükleniyor…');
 let started = false;
@@ -507,7 +559,7 @@ function start() {
     const u = session && session.user;
     setTimeout(() => {
       if (u) { if (!me || me.id !== u.id) openApp(u); else { me = u; loadAll(true); } }
-      else { me = null; slots = {}; studs = {}; setHours(null); try { localStorage.removeItem(CK); } catch (e) {} showAuth(); }
+      else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); try { localStorage.removeItem(CK); } catch (e) {} showAuth(); }
     }, 0);
   });
 }
