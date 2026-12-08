@@ -195,8 +195,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         </div>
         <label for="aE">E-posta</label>
         <input class="inp" id="aE" type="email" autocomplete="email" inputmode="email" required>
+        <div id="pwX">
         <label for="aP">Şifre</label>
         <input class="inp" id="aP" type="password" autocomplete="current-password" minlength="6" required>
+        </div>
         <div id="upX" hidden>
           <label for="aP2">Şifre tekrar</label>
           <input class="inp" id="aP2" type="password" autocomplete="new-password" minlength="6">
@@ -435,6 +437,7 @@ function setTab(up) {
   $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
   $('aHint').textContent = up ? 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.' : 'Programın sadece sana görünür.';
   $('aErr').textContent = ''; $('aOk').hidden = true;
+  setForgot(false);
   $('forgotX').hidden = up;
   if (up) setRoleChoice(asStudent);
 }
@@ -454,6 +457,7 @@ const trErr = m => {
 };
 $('authF').addEventListener('submit', async e => {
   e.preventDefault();
+  if (forgot) { sendReset(); return; }
   const email = $('aE').value.trim(), pw = $('aP').value, E = $('aErr');
   if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
   if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
@@ -484,19 +488,32 @@ const HASH = new URLSearchParams(location.hash.slice(1));
 let recovering = HASH.get('type') === 'recovery' && !!HASH.get('access_token');
 const recErr = HASH.get('error_code') || HASH.get('error');
 const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
-$('forgotB').onclick = async () => {
+let forgot = false;
+function setForgot(on) {
+  forgot = on;
+  document.querySelector('#authBox .tabs').hidden = on;
+  $('pwX').hidden = on; $('aP').required = !on;
+  $('aHint').hidden = on;
+  $('forgotB').textContent = on ? '← Girişe dön' : 'Şifremi unuttum';
+  $('aBtn').textContent = on ? 'Bağlantı gönder' : (signUp ? 'Hesabı oluştur' : 'Giriş yap');
+  $('authP').textContent = on ? 'E-posta adresini yaz. Şifreni yenilemen için sana bir bağlantı gönderelim.' : 'Kendi ders programını tutmak için giriş yap ya da yeni hesap aç.';
+  $('aErr').textContent = ''; $('aOk').hidden = true;
+  if (on) setTimeout(() => $('aE').focus(), 50);
+}
+$('forgotB').onclick = () => setForgot(!forgot);
+async function sendReset() {
   const email = $('aE').value.trim(), E = $('aErr');
   $('aOk').hidden = true;
-  if (!/^\S+@\S+\.\S+$/.test(email)) { E.textContent = 'Önce yukarıya e-posta adresini yaz, sonra “Şifremi unuttum”a dokun.'; $('aE').focus(); return; }
+  if (!/^\S+@\S+\.\S+$/.test(email)) { E.textContent = 'E-posta adresini yaz.'; $('aE').focus(); return; }
   if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
-  $('forgotB').disabled = true;
+  $('aBtn').disabled = true;
   try {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
     if (error) throw error;
     E.textContent = ''; $('aOk').hidden = false;
     $('aOk').textContent = 'E-postana şifre yenileme bağlantısı gönderildi. Gelen kutunu (ve spam klasörünü) kontrol et, bağlantıya dokun.';
   } catch (err) { E.textContent = trErr(err && err.message); }
-  finally { $('forgotB').disabled = false; }
+  finally { $('aBtn').disabled = false; }
 };
 function showRecover() {
   uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('recBox').hidden = false;
