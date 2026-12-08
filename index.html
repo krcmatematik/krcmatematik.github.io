@@ -205,8 +205,17 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         <div class="ok" id="aOk" hidden></div>
         <div class="acts"><button class="btn" id="aBtn" type="submit">Giriş yap</button></div>
         <div class="hint" id="aHint">Programın sadece sana görünür.</div>
+        <div class="hint" id="forgotX"><button type="button" class="lnk" id="forgotB">Şifremi unuttum</button></div>
       </form>
     </div>
+    <form id="recBox" hidden autocomplete="on" style="text-align:left">
+      <label for="rP">Yeni şifre</label>
+      <input class="inp" id="rP" type="password" autocomplete="new-password" minlength="6">
+      <label for="rP2">Yeni şifre tekrar</label>
+      <input class="inp" id="rP2" type="password" autocomplete="new-password" minlength="6">
+      <div class="err" id="rE" role="alert"></div>
+      <div class="acts"><button class="btn" id="rBtn" type="submit">Şifreyi kaydet</button></div>
+    </form>
     <div id="claimBox" hidden>
       <label for="cC">Davet kodu</label>
       <input class="inp" id="cC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
@@ -426,6 +435,7 @@ function setTab(up) {
   $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
   $('aHint').textContent = up ? 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.' : 'Programın sadece sana görünür.';
   $('aErr').textContent = ''; $('aOk').hidden = true;
+  $('forgotX').hidden = up;
   if (up) setRoleChoice(asStudent);
 }
 $('tIn').onclick = () => setTab(false);
@@ -468,6 +478,46 @@ $('authF').addEventListener('submit', async e => {
     }
   } catch (err) { E.textContent = trErr(err && err.message); }
   finally { $('aBtn').disabled = false; }
+});
+/* ---------- password reset ---------- */
+const HASH = new URLSearchParams(location.hash.slice(1));
+let recovering = HASH.get('type') === 'recovery' && !!HASH.get('access_token');
+const recErr = HASH.get('error_code') || HASH.get('error');
+const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} };
+$('forgotB').onclick = async () => {
+  const email = $('aE').value.trim(), E = $('aErr');
+  $('aOk').hidden = true;
+  if (!/^\S+@\S+\.\S+$/.test(email)) { E.textContent = 'Önce yukarıya e-posta adresini yaz, sonra “Şifremi unuttum”a dokun.'; $('aE').focus(); return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('forgotB').disabled = true;
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    if (error) throw error;
+    E.textContent = ''; $('aOk').hidden = false;
+    $('aOk').textContent = 'E-postana şifre yenileme bağlantısı gönderildi. Gelen kutunu (ve spam klasörünü) kontrol et, bağlantıya dokun.';
+  } catch (err) { E.textContent = trErr(err && err.message); }
+  finally { $('forgotB').disabled = false; }
+};
+function showRecover() {
+  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('recBox').hidden = false;
+  $('authP').textContent = 'Yeni şifreni belirle.'; $('rE').textContent = '';
+  setTimeout(() => $('rP').focus(), 50);
+}
+['rP', 'rP2'].forEach(id => $(id).addEventListener('input', () => { $('rE').textContent = ''; }));
+$('recBox').addEventListener('submit', async e => {
+  e.preventDefault();
+  const pw = $('rP').value, E = $('rE');
+  if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
+  if (pw !== $('rP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
+  $('rBtn').disabled = true;
+  try {
+    const { data, error } = await sb.auth.updateUser({ password: pw });
+    if (error) throw error;
+    recovering = false; clearHash(); $('recBox').hidden = true; $('rP').value = $('rP2').value = '';
+    openApp(data.user);
+    toast('Yeni şifren kaydedildi');
+  } catch (err) { E.textContent = /same|different/i.test(String(err && err.message)) ? 'Yeni şifre eskisiyle aynı olamaz.' : trErr(err && err.message); }
+  finally { $('rBtn').disabled = false; }
 });
 $('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
 
@@ -830,7 +880,7 @@ const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.s
 function hideAllViews() {
   ['appV', 'stuV', 'authV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
-  $('claimBox').hidden = true;
+  $('claimBox').hidden = true; $('recBox').hidden = true;
 }
 function openTeacher() {
   if (uiMode === 'teacher') { loadAll(true); return; }
@@ -1200,7 +1250,8 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 /* ---------- start ---------- */
 setTab(false);
 const cached = readCache(), stuCached = readStu();
-if (stuCached) {
+if (recovering) showAuth('Yükleniyor…');
+else if (stuCached) {
   stuData = stuCached.data; me = { id: stuCached.uid, email: stuCached.email };
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
@@ -1213,11 +1264,16 @@ let started = false;
 function start() {
   if (started) return; started = true;
   if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
-  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: TK } });
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: recovering, flowType: 'implicit', storageKey: TK } });
   if (!me) { $('authBox').hidden = true; }
+  if (recErr && !recovering) {
+    clearHash();
+    setTimeout(() => { if (!me) { showAuth(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
+  }
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session && session.user;
     setTimeout(() => {
+      if (u && recovering) { me = u; showRecover(); return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
     }, 0);
