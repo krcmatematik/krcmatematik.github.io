@@ -1,0 +1,1231 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KRC Ders Programı</title>
+<meta name="theme-color" content="#F27A1A">
+<meta name="description" content="Öğretmenler için haftalık özel ders programı">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ders Programı">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
+<script id="sbjs" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#FFF7EC,#16110C);--card:light-dark(#FFFFFF,#211A13);--ink:light-dark(#1B1F2A,#F6EEE4);
+--soft:light-dark(#6B6359,#B5A898);--or:#F27A1A;--orD:light-dark(#C85A05,#FF9A47);
+--fill:light-dark(#FFD3A6,#5A3315);--empty:light-dark(#F1ECE5,#2A231C);--line:light-dark(#EADFD1,#3A3027);--freeBg:light-dark(#D3F1DF,#16382A);--freeInk:light-dark(#157040,#8BE3AE)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:max(clamp(16px,3vw,36px),env(safe-area-inset-top)) max(4vw,14px) 48px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:64px;height:64px;border-radius:50%;background:url(krc-logo.webp) center/cover no-repeat;flex:none}
+.pic{border:0;padding:0;cursor:pointer;position:relative}
+.pic::after{content:"✎";position:absolute;right:-2px;bottom:-2px;width:24px;height:24px;border-radius:50%;background:var(--or);color:#fff;font-size:13px;line-height:24px;text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.pv{width:150px;height:150px;border-radius:50%;margin:4px auto 6px;background:url(krc-logo.webp) center/cover no-repeat;box-shadow:0 0 0 3px var(--line)}
+.brand{font-weight:700;font-size:19px}.brand b{color:var(--or)}
+.brandBtn{display:block;background:transparent;border:0;padding:0;margin:0;cursor:pointer;text-align:left;line-height:1.15;overflow-wrap:anywhere}
+.brandBtn::after{content:" ✎";color:var(--soft);font-weight:500;font-size:13px}
+.bprev{text-align:center;font-size:22px;font-weight:700;background:var(--bg);border-radius:14px;padding:12px;margin:0 0 4px;overflow-wrap:anywhere}.bprev b{color:var(--or)}
+h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;text-wrap:balance}
+.htxt{flex:1}
+.ghost{background:transparent;border:2px solid var(--line);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600;font-size:14px}
+.ghost:hover{border-color:var(--or)}
+.hbtns{display:flex;gap:10px;flex-wrap:wrap}
+.sm{display:none}
+.ghost[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.ghost.hot{background:var(--or);border-color:var(--or);color:#fff}
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:22px 0 18px}
+.sum{font-weight:600}.sum span{color:var(--orD)}
+.meter{flex:1 1 160px;height:10px;border-radius:9px;background:var(--empty);overflow:hidden;max-width:260px}
+.meter i{display:block;height:100%;background:var(--or);border-radius:9px;transition:width .4s}
+.search{flex:1 1 220px;max-width:340px;margin-left:auto;border:2px solid var(--line);background:var(--card);border-radius:999px;padding:10px 18px;font-size:16px;min-height:44px}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;align-items:start}
+.day{background:var(--card);border-radius:22px;padding:16px 14px 12px;border:2px solid transparent;box-shadow:0 2px 0 var(--line)}
+.day.today{border-color:var(--or)}
+.dh{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 10px}
+.dh h2{margin:0;font-size:21px;font-weight:700}
+.dh small{color:var(--soft);font-size:13px;font-weight:500}
+.tag{background:var(--or);color:#fff;border-radius:999px;font-size:12px;font-weight:700;padding:2px 10px;margin-left:8px;vertical-align:3px}
+.slot{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;width:100%;text-align:left;border:0;border-radius:14px;padding:10px 12px;margin:6px 0;min-height:60px;background:var(--freeBg);transition:transform .12s}
+.slot:hover{transform:translateY(-1px)}
+.slot.f{background:var(--fill)}
+.slot.hit{box-shadow:0 0 0 3px var(--or)}
+.slot.dim{opacity:.35}
+.t{line-height:1.1;white-space:nowrap}.t b{display:block;font-size:19px;font-weight:700}.t s{text-decoration:none;font-size:13px;color:var(--soft)}
+.who{font-weight:600;font-size:17px;overflow-wrap:anywhere}
+.who em{display:block;font-style:normal;font-weight:400;font-size:13px;color:var(--soft)}
+.free{color:var(--freeInk);font-weight:600}
+.on{display:inline-block;background:#1B1F2A;color:#fff;border-radius:999px;font-size:11px;font-weight:700;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.note{margin-top:28px;color:var(--soft);font-size:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.note .acts2{display:flex;gap:10px;flex-wrap:wrap}
+.msg{background:var(--fill);border-radius:14px;padding:12px 16px;margin:0 0 16px;font-weight:500}
+.tbox{margin:0 0 26px}
+.tbox .day{padding:18px 16px 14px}
+.tbox .dh h2{font-size:clamp(24px,4vw,32px);font-weight:800}
+.tbox .dh h2 .dn{color:var(--orD)}
+.rows2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 12px}
+.tbox .slot{min-height:72px}.tbox .t b{font-size:22px}.tbox .who{font-size:19px}
+.wk{font-size:20px;font-weight:700;margin:0 0 12px}
+.rest{background:var(--card);border-radius:22px;padding:18px 20px;font-weight:600}
+.empty h2{margin:0 0 4px;font-size:22px}.empty p{margin:0 0 14px;color:var(--soft);font-weight:500}.empty .btn{flex:none}
+.scrim{position:fixed;inset:0;background:rgba(10,8,5,.5);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
+.scrim.open{display:flex}
+.sheet{background:var(--card);border-radius:24px;padding:22px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100dvh - 24px);overflow:auto}
+.sep{margin:18px 0 0;padding-top:14px;border-top:2px solid var(--line);font-weight:700;color:var(--orD)}
+.lb{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;font-weight:500;line-height:1.35}
+.lb>span{display:block}.lb i{font-style:normal;font-weight:700;color:var(--orD)}.lb .no{color:var(--soft)}
+.last{display:block;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}.last i{font-style:normal;color:var(--orD);font-weight:700}
+.sheet h3{margin:0 0 2px;font-size:22px}.sheet p{margin:0 0 16px;color:var(--soft)}
+label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
+.inp{width:100%;border:2px solid var(--line);background:var(--bg);border-radius:14px;padding:12px 14px;font-size:16px;min-height:48px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:600;margin:14px 0 4px;min-height:44px}
+.chk input{width:22px;height:22px;accent-color:var(--or)}
+.acts{display:flex;gap:10px;margin-top:18px;flex-wrap:wrap}
+.btn{background:var(--or);color:#fff;border:0;border-radius:999px;padding:12px 22px;font-weight:700;min-height:48px;flex:1}
+.btn:disabled{opacity:.6}
+.btn.sec{background:var(--empty);color:var(--ink);flex:0 1 auto}
+.btn.red{background:transparent;color:#C0392B;border:2px solid currentColor;flex:0 1 auto}
+.err{color:#C0392B;font-size:14px;font-weight:500;min-height:21px;margin-top:6px}
+.ok{color:var(--freeInk);font-size:14px;font-weight:600;margin-top:6px}
+/* auth */
+.lock{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.lock .sheet{text-align:center}
+.lock .logo{margin:0 auto 12px;width:110px;height:110px}
+.lock form{text-align:left}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:var(--empty);border-radius:999px;padding:4px;margin:16px 0 6px}
+.tabs button{border:0;background:transparent;border-radius:999px;min-height:44px;font-weight:700;font-size:15px;color:var(--soft)}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.hint{font-size:13px;color:var(--soft);margin-top:10px;text-align:center}
+/* hours */
+.hd{border-top:2px solid var(--line);padding:10px 0 6px}
+.hd h4{margin:0;font-size:17px;display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.hr{display:flex;align-items:center;gap:8px;margin:6px 0;flex-wrap:wrap}
+.hr input{border:2px solid var(--line);background:var(--bg);border-radius:12px;padding:8px 10px;min-height:44px;font-size:16px;width:7.4em}
+.hr .x{background:transparent;border:0;font-size:24px;line-height:1;min-width:44px;min-height:44px;color:#C0392B}
+.hr small{color:var(--orD);font-weight:600;font-size:13px}
+.lnk{background:transparent;border:0;color:var(--orD);font-weight:700;font-size:14px;min-height:44px;padding:0 6px}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%) translateY(220px);background:#1B1F2A;color:#fff;border-radius:999px;padding:10px 10px 10px 20px;display:flex;gap:12px;align-items:center;z-index:10;transition:transform .25s;max-width:calc(100% - 24px)}
+.toast.show{transform:translateX(-50%)}
+.toast button{background:var(--or);border:0;border-radius:999px;color:#fff;font-weight:700;padding:8px 14px;min-height:40px}
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--card);border-top:2px solid var(--line);padding:6px 6px max(6px,env(safe-area-inset-bottom))}
+.tabbar button{background:transparent;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--soft);min-height:54px;border-radius:14px}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-current=page]{color:var(--orD);background:var(--empty)}
+#appV{padding-bottom:110px}
+.toast{bottom:calc(80px + env(safe-area-inset-bottom))}
+textarea.inp{resize:vertical;min-height:120px;line-height:1.5}
+.nlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.ncard{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px 16px;box-shadow:0 2px 0 var(--line)}
+.ncard small{display:flex;gap:8px;align-items:center;color:var(--soft);font-size:13px;font-weight:500;margin-bottom:6px;flex-wrap:wrap}
+.ncard small b{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
+.ncard .nb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
+.ncard{cursor:pointer}
+.nf{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.fbtn{display:inline-flex;align-items:center;gap:8px;background:var(--empty);border:0;border-radius:12px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14px;text-align:left;max-width:100%;overflow-wrap:anywhere}
+.fbtn svg{width:22px;height:22px;flex:none;fill:none;stroke:#C0392B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.fbtn small{color:var(--soft);font-weight:500}
+.frow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.frow span{font-weight:600;font-size:14px;overflow-wrap:anywhere}
+.blank{background:var(--card);border-radius:22px;padding:22px;color:var(--soft);font-weight:500;text-align:center}
+.mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 14px}
+.mbar h2{margin:0;font-size:22px;font-weight:700;text-align:center;flex:1}
+.mbar .ghost{min-width:48px;font-size:22px;line-height:1;padding:6px 12px}
+.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 18px}
+.pstats div{background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:0 2px 0 var(--line)}
+.pstats small{display:block;color:var(--soft);font-size:13px;font-weight:500}.pstats b{font-size:22px}
+.plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
+.prow{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px 16px;box-shadow:0 2px 0 var(--line)}
+.prow .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.prow .ph b{font-size:18px;overflow-wrap:anywhere}
+.prow .pl{color:var(--soft);font-size:14px;font-weight:500;margin-top:4px}
+.chip{border-radius:999px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap}
+.c-ok{background:var(--freeBg);color:var(--freeInk)}.c-part{background:var(--fill);color:var(--orD)}.c-no{background:light-dark(#FBD9D5,#4A1F1A);color:light-dark(#B03A2E,#FF9C90)}.c-none{background:var(--empty);color:var(--soft)}
+.pyl{display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px dashed var(--line);padding:6px 0;font-size:14px}
+.pyl button{background:transparent;border:0;color:#C0392B;font-size:22px;min-width:44px;min-height:40px}
+.tabbar.two{grid-template-columns:repeat(2,1fr)}
+#stuV{padding-bottom:110px}
+#stuV .brand{line-height:1.15}
+a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+#aC::placeholder,#cC::placeholder{text-transform:none;letter-spacing:normal;font-weight:400}
+.stuP{margin:6px 0 0!important;color:var(--soft);font-size:14px;font-weight:500}
+.shr{font-style:normal;color:var(--freeInk);font-weight:600}
+.lastBox{margin-top:16px;font-weight:500;line-height:1.5}.lastBox .lbT{color:var(--orD);font-weight:700;margin-bottom:4px}.lastBox i{font-style:normal;font-weight:700}
+#claimBox{text-align:left}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(max-width:600px){.search{max-width:none;margin-left:0}.meter{max-width:none}
+  header{gap:10px 12px}
+  .hbtns{width:100%;flex-wrap:nowrap;gap:8px}
+  .hbtns .ghost{flex:1 1 0;padding:6px 8px;font-size:13px;min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lg{display:none}.sm{display:inline}}
+</style>
+</head>
+<body>
+<section class="lock" id="authV">
+  <div class="sheet">
+    <div class="logo" role="img" aria-label="KRC Matematik"></div>
+    <h3>Ders Programım</h3>
+    <p id="authP">Yükleniyor…</p>
+    <div id="authBox" hidden>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tIn" aria-selected="true">Giriş yap</button>
+        <button type="button" role="tab" id="tUp" aria-selected="false">Yeni hesap aç</button>
+      </div>
+      <form id="authF" autocomplete="on">
+        <div id="roleX" hidden>
+          <label>Hesap türü</label>
+          <div class="tabs" role="radiogroup" aria-label="Hesap türü" style="margin-top:0">
+            <button type="button" role="radio" id="rT" aria-selected="true" aria-checked="true">Öğretmenim</button>
+            <button type="button" role="radio" id="rS" aria-selected="false" aria-checked="false">Öğrenciyim</button>
+          </div>
+          <div id="codeX" hidden>
+            <label for="aC">Davet kodu</label>
+            <input class="inp" id="aC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+          </div>
+        </div>
+        <label for="aE">E-posta</label>
+        <input class="inp" id="aE" type="email" autocomplete="email" inputmode="email" required>
+        <label for="aP">Şifre</label>
+        <input class="inp" id="aP" type="password" autocomplete="current-password" minlength="6" required>
+        <div id="upX" hidden>
+          <label for="aP2">Şifre tekrar</label>
+          <input class="inp" id="aP2" type="password" autocomplete="new-password" minlength="6">
+        </div>
+        <div class="err" id="aErr" role="alert"></div>
+        <div class="ok" id="aOk" hidden></div>
+        <div class="acts"><button class="btn" id="aBtn" type="submit">Giriş yap</button></div>
+        <div class="hint" id="aHint">Programın sadece sana görünür.</div>
+      </form>
+    </div>
+    <div id="claimBox" hidden>
+      <label for="cC">Davet kodu</label>
+      <input class="inp" id="cC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+      <div class="err" id="cE" role="alert"></div>
+      <div class="acts"><button type="button" class="btn" id="cBtn">Bağlan</button><button type="button" class="btn sec" id="cOut">Çıkış yap</button></div>
+    </div>
+  </div>
+</section>
+
+<main class="wrap" id="appV" hidden>
+  <header>
+    <button type="button" class="logo pic" id="meLogo" aria-label="Profil fotoğrafını değiştir" title="Profil fotoğrafını değiştir"></button>
+    <div class="htxt"><button type="button" class="brand brandBtn" id="brandBtn" title="Başlık yazısını değiştir"><b id="brA">KRC</b> <span id="brB">Matematik</span></button><h1 id="pageT">Ders Programım</h1></div>
+    <div class="hbtns">
+      <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
+      <button class="ghost" id="fsB" hidden>Tam ekran</button>
+      <button class="ghost" id="hideB" aria-pressed="false"><span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span></button>
+    </div>
+  </header>
+  <div class="msg" id="msg" hidden></div>
+  <section id="tabProg">
+  <div class="bar">
+    <div class="sum" id="sum"></div>
+    <div class="meter"><i id="meter" style="width:0"></i></div>
+    <input class="search" id="q" type="search" placeholder="Öğrenci ara" aria-label="Öğrenci ara">
+  </div>
+  <div id="todayV"></div>
+  <div class="days" id="days"></div>
+  <div class="note"><span id="who"></span>
+    <span class="acts2"><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
+  </section>
+  <section id="tabNotes" hidden>
+    <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ PDF / Not ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
+    <div id="notesL" class="nlist"></div>
+  </section>
+  <section id="tabPay" hidden>
+    <div class="mbar"><button type="button" class="ghost" id="mPrev" aria-label="Önceki ay">‹</button><h2 id="mT"></h2><button type="button" class="ghost" id="mNext" aria-label="Sonraki ay">›</button></div>
+    <div class="pstats" id="pStats"></div>
+    <div id="payL" class="plist"></div>
+  </section>
+</main>
+<nav class="tabbar" id="tabbar" hidden aria-label="Sayfalar">
+  <button type="button" data-page="prog" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ders Programım</button>
+  <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notlarım</button>
+  <button type="button" data-page="pay"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Ödeme Bilgisi</button>
+</nav>
+<main class="wrap" id="stuV" hidden>
+  <header>
+    <div class="logo" id="sLogo" role="img" aria-label="Öğretmenin"></div>
+    <div class="htxt"><div class="brand"><b id="sA">KRC</b> <span id="sB">Matematik</span></div><h1 id="sT">Ders Programım</h1></div>
+  </header>
+  <div class="msg" id="sMsg" hidden></div>
+  <section id="sProg" style="margin-top:22px">
+    <div id="sToday" class="tbox"></div>
+    <h2 class="wk" id="sWk">Haftalık derslerim</h2>
+    <div class="days" id="sDays"></div>
+    <div id="sLast"></div>
+  </section>
+  <section id="sNotes" hidden style="margin-top:22px">
+    <div id="sFiles" class="nlist"></div>
+  </section>
+  <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sOut">Çıkış yap</button></span></div>
+</main>
+<nav class="tabbar two" id="sTabbar" hidden aria-label="Sayfalar">
+  <button type="button" data-spage="prog" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ders Programım</button>
+  <button type="button" data-spage="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notlarım</button>
+</nav>
+
+<div class="scrim" id="scrim">
+  <form class="sheet" id="edF" autocomplete="off">
+    <h3 id="edT"></h3><p id="edP"></p>
+    <label for="edN">Öğrenci adı</label>
+    <input class="inp" id="edN" list="names" maxlength="60" placeholder="Örn. Ela">
+    <datalist id="names"></datalist>
+    <label class="chk"><input type="checkbox" id="edO"> Online ders</label>
+    <label for="edX">Not (isteğe bağlı)</label>
+    <input class="inp" id="edX" maxlength="120" placeholder="Örn. 8. sınıf, LGS">
+    <div class="sep">Son ders bilgisi</div>
+    <label for="edD">Tarih</label>
+    <input class="inp" id="edD" type="date">
+    <label for="edK">İşlenen konu</label>
+    <input class="inp" id="edK" maxlength="120" placeholder="Örn. EBOB – EKOK problemleri">
+    <label for="edH">Verilen ödev</label>
+    <input class="inp" id="edH" maxlength="160" placeholder="Örn. Test 3, 1–20. sorular">
+    <div id="edStu" hidden><div class="sep">Öğrenci uygulaması</div><p class="stuP" id="edStuP"></p><div class="acts" id="edStuA" style="margin-top:10px"></div></div>
+    <div class="err" id="edE"></div>
+    <div class="acts">
+      <button class="btn" type="submit">Kaydet</button>
+      <button class="btn red" type="button" id="edC">Boşalt</button>
+      <button class="btn sec" type="button" id="edX2">Vazgeç</button>
+    </div>
+  </form>
+</div>
+<div class="scrim" id="hScrim">
+  <form class="sheet" id="hF" autocomplete="off">
+    <h3>Ders saatlerim</h3><p>Ders verdiğin günlere saat ekle. Saati olmayan gün programda görünmez.</p>
+    <div id="hDays"></div>
+    <div class="err" id="hE"></div>
+    <div class="acts"><button class="btn" type="submit">Kaydet</button><button class="btn sec" type="button" id="hX">Vazgeç</button></div>
+  </form>
+</div>
+<div class="scrim" id="nScrim">
+  <form class="sheet" id="nF" autocomplete="off">
+    <h3>Sabah bildirimi</h3><p>Her sabah seçtiğin saatte o günün derslerini bildirim olarak gönderirim. Dersin olmayan gün bildirim gelmez.</p>
+    <label class="chk"><input type="checkbox" id="nOn"> Bu cihazda bildirim al</label>
+    <label for="nT">Bildirim saati</label>
+    <input class="inp" id="nT" type="time" value="08:00">
+    <div class="err" id="nE"></div>
+    <div class="ok" id="nOk" hidden></div>
+    <div class="acts"><button class="btn" type="submit" id="nSave">Kaydet</button><button type="button" class="btn sec" id="nTest" hidden>Deneme bildirimi</button><button type="button" class="btn sec" id="nX">Kapat</button></div>
+  </form>
+</div>
+<div class="scrim" id="ntScrim">
+  <form class="sheet" id="ntF" autocomplete="off">
+    <h3 id="ntT">PDF / Not ekle</h3><p id="ntP">PDF yükle ya da kısa bir not yaz. Öğrenciler sadece PDF’leri görür, yazılı notları göremez.</p>
+    <label for="ntS">Öğrenci (isteğe bağlı)</label>
+    <input class="inp" id="ntS" list="names" maxlength="60" placeholder="Örn. Ela">
+    <label for="ntSh">Öğrencilerin görebilir mi?</label>
+    <select class="inp" id="ntSh"><option value="none">Hayır, sadece ben</option><option value="student">Sadece bu öğrenci</option><option value="all">Tüm öğrencilerim</option></select>
+    <label>PDF dosyası</label>
+    <div class="frow"><button type="button" class="btn sec" id="ntPick">PDF seç</button><span id="ntFn">Dosya seçilmedi</span><button type="button" class="lnk" id="ntFx" hidden>Kaldır</button></div>
+    <input type="file" id="ntFile" accept="application/pdf,.pdf" hidden>
+    <label for="ntB">Açıklama / not (isteğe bağlı)</label>
+    <textarea class="inp" id="ntB" rows="4" maxlength="2000" placeholder="Örn. 8. sınıf EBOB-EKOK çalışma kağıdı"></textarea>
+    <div class="err" id="ntE"></div>
+    <div class="acts"><button class="btn" type="submit">Kaydet</button><button type="button" class="btn red" id="ntDel">Sil</button><button type="button" class="btn sec" id="ntX">Vazgeç</button></div>
+  </form>
+</div>
+<div class="scrim" id="pyScrim">
+  <form class="sheet" id="pyF" autocomplete="off">
+    <h3 id="pyT"></h3><p id="pyP"></p>
+    <label for="pyFee">Aylık ücret (₺)</label>
+    <input class="inp" id="pyFee" inputmode="decimal" placeholder="Örn. 2000">
+    <div class="sep">Ödeme ekle</div>
+    <label for="pyAmt">Alınan tutar (₺)</label>
+    <input class="inp" id="pyAmt" inputmode="decimal" placeholder="Boş bırakırsan sadece ücret kaydedilir">
+    <label for="pyDate">Ödeme tarihi</label>
+    <input class="inp" id="pyDate" type="date">
+    <label for="pyNote">Not (isteğe bağlı)</label>
+    <input class="inp" id="pyNote" maxlength="120" placeholder="Örn. Elden, havale">
+    <div id="pyList"></div>
+    <div class="err" id="pyE"></div>
+    <div class="acts"><button class="btn" type="submit" id="pySave">Kaydet</button><button type="button" class="btn sec" id="pyX">Kapat</button></div>
+  </form>
+</div>
+<div class="scrim" id="bScrim">
+  <form class="sheet" id="bF" autocomplete="off">
+    <h3>Başlık yazısı</h3><p>Sayfanın üstündeki yazıyı kendine göre değiştir. İlk kısım turuncu, ikinci kısım normal renkte görünür.</p>
+    <div class="bprev" aria-live="polite"><b id="bPa"></b> <span id="bPb"></span></div>
+    <label for="bIn1">Turuncu kısım</label>
+    <input class="inp" id="bIn1" maxlength="24" placeholder="Örn. Zrn">
+    <label for="bIn2">İkinci kısım</label>
+    <input class="inp" id="bIn2" maxlength="24" placeholder="Örn. Matematik">
+    <div class="err" id="bE"></div>
+    <div class="acts"><button class="btn" type="submit" id="bSave">Kaydet</button><button type="button" class="btn red" id="bReset">KRC Matematik’e dön</button><button type="button" class="btn sec" id="bX">Vazgeç</button></div>
+  </form>
+</div>
+<div class="scrim" id="pScrim">
+  <form class="sheet" id="pF" autocomplete="off">
+    <h3>Profil fotoğrafın</h3><p>Programının üstünde KRC logosu yerine senin fotoğrafın görünür.</p>
+    <div class="pv" id="pPrev" role="img" aria-label="Fotoğraf önizlemesi"></div>
+    <input type="file" id="pFile" accept="image/*" hidden>
+    <div class="acts" style="justify-content:center"><button type="button" class="btn sec" id="pPick">Fotoğraf seç</button><button type="button" class="btn red" id="pDel">KRC logosuna dön</button></div>
+    <div class="err" id="pE"></div>
+    <div class="acts"><button class="btn" type="submit" id="pSave">Kaydet</button><button type="button" class="btn sec" id="pX">Vazgeç</button></div>
+  </form>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
+
+<script>
+{
+const SB_URL = 'https://krvfryxhuaiweuqzskry.supabase.co';
+const SB_KEY = 'sb_publishable_80QzNZZSKn65sHJHbrFLNg_BO7_E0Dw';
+const ALL = [['pzt','Pazartesi'],['sal','Salı'],['car','Çarşamba'],['per','Perşembe'],['cum','Cuma'],['cmt','Cumartesi'],['paz','Pazar']];
+const TM = /^([01]\d|2[0-3]):[0-5]\d$/;
+const key = (d, s) => d + '-' + s[0].replace(':', '');
+const $ = id => document.getElementById(id);
+const TR = {'ç':'c','ğ':'g','ı':'i','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'};
+const sid = n => 's-' + (n.toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'x');
+const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return ''; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }); };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let avatar = null, pDraft = null, brand1 = null, brand2 = null;
+let notes = [], fees = {}, pays = [], page = 'prog';
+try { page = localStorage.getItem('krcPage') || 'prog'; } catch (e) {}
+let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
+let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
+let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
+const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
+function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes, fees, pays })); } catch (e) {} }
+function readCache() {
+  try {
+    const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
+    const tu = t && (t.user || (t.currentSession && t.currentSession.user));
+    return c && tu && tu.id === c.uid ? c : null;
+  } catch (e) { return null; }
+}
+
+function setHours(h) {
+  hours = h;
+  DAYS = ALL.map(([d, n]) => [d, n, (Array.isArray(h && h[d]) ? h[d] : []).map(r => String(r).split('-')).filter(p => p.length === 2 && TM.test(p[0]) && TM.test(p[1])).sort((a, b) => a[0].localeCompare(b[0]))]);
+}
+
+/* ---------- auth ---------- */
+function showAuth(text) {
+  uiMode = null; hideAllViews(); $('authV').hidden = false;
+  $('authP').textContent = text || 'Kendi ders programını tutmak için giriş yap ya da yeni hesap aç.';
+  $('authBox').hidden = !sb;
+}
+function setTab(up) {
+  signUp = up;
+  $('tIn').setAttribute('aria-selected', up ? 'false' : 'true');
+  $('tUp').setAttribute('aria-selected', up ? 'true' : 'false');
+  $('upX').hidden = !up; $('roleX').hidden = !up;
+  $('aP').autocomplete = up ? 'new-password' : 'current-password';
+  $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
+  $('aHint').textContent = up ? 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.' : 'Programın sadece sana görünür.';
+  $('aErr').textContent = ''; $('aOk').hidden = true;
+  if (up) setRoleChoice(asStudent);
+}
+$('tIn').onclick = () => setTab(false);
+$('tUp').onclick = () => setTab(true);
+['aE','aP','aP2'].forEach(id => $(id).addEventListener('input', () => { $('aErr').textContent = ''; }));
+const trErr = m => {
+  m = String(m || '');
+  if (/invalid login credentials/i.test(m)) return 'E-posta ya da şifre yanlış.';
+  if (/already registered|already exists/i.test(m)) return 'Bu e-postayla zaten bir hesap var. “Giriş yap”tan gir.';
+  if (/email not confirmed/i.test(m)) return 'E-posta adresin henüz onaylanmamış. Gelen kutundaki onay bağlantısına dokun.';
+  if (/password/i.test(m) && /(6|short|least)/i.test(m)) return 'Şifre en az 6 karakter olmalı.';
+  if (/rate limit|too many/i.test(m)) return 'Çok fazla deneme yapıldı. Birkaç dakika sonra tekrar dene.';
+  if (/invalid.*email|email.*invalid/i.test(m)) return 'E-posta adresini kontrol et.';
+  if (/fetch|network/i.test(m)) return 'İnternet bağlantını kontrol edip tekrar dene.';
+  return 'Bir sorun oldu, tekrar dene. (' + m + ')';
+};
+$('authF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('aE').value.trim(), pw = $('aP').value, E = $('aErr');
+  if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
+  if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
+  $('aBtn').disabled = true;
+  try {
+    if (signUp) {
+      let meta = { role: 'teacher' };
+      if (asStudent) {
+        const code = $('aC').value.trim().toUpperCase();
+        if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı. Öğretmeninden aldığın kodu yaz.'; return; }
+        const c = await sb.rpc('check_student_code', { p_code: code });
+        if (c.error) throw c.error;
+        if (!c.data || !c.data.ok) { E.textContent = 'Bu davet kodu geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.'; return; }
+        meta = { role: 'student', code };
+      }
+      const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
+      if (error) throw error;
+      if (!data.session) { setTab(false); $('aOk').hidden = false; $('aOk').textContent = 'Hesabın oluşturuldu. E-postana gelen onay bağlantısına dokun, sonra buradan giriş yap.'; }
+    } else {
+      const { error } = await sb.auth.signInWithPassword({ email, password: pw });
+      if (error) throw error;
+    }
+  } catch (err) { E.textContent = trErr(err && err.message); }
+  finally { $('aBtn').disabled = false; }
+});
+$('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
+
+/* ---------- data ---------- */
+async function loadAll(quiet) {
+  if (!sb || !me || loading || uiMode !== 'teacher') return; loading = true;
+  try {
+    const [p, s, t, nt, fe, py] = await Promise.all([
+      sb.from('programs').select('hours,avatar,brand1,brand2').maybeSingle(),
+      sb.from('slots').select('k,name,online,note'),
+      sb.from('students').select('sid,name,date,topic,hw'),
+      sb.from('notes').select('id,body,student,created_at,file_path,file_name,file_size,share,student_sid').order('created_at', { ascending: false }),
+      sb.from('fees').select('sid,name,monthly'),
+      sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false })
+    ]);
+    if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
+    if (!nt.error) notes = nt.data || [];
+    if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0 }); fees = f; }
+    if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 }));
+    setHours(p.data ? p.data.hours : null); avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
+    const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
+    const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
+    showMsg(''); render(); saveCache();
+  } catch (err) {
+    if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
+  } finally { loading = false; }
+}
+const refresh = q => uiMode === 'student' ? loadStudent(q) : loadAll(q);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); });
+setInterval(() => { if (!document.hidden && me && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+
+/* ---------- render ---------- */
+function render() {
+  const q = hide ? '' : $('q').value.trim().toLocaleLowerCase('tr');
+  $('q').hidden = hide;
+  $('hideB').innerHTML = hide ? '<span class="lg">Öğrenci bilgilerini göster</span><span class="sm">Bilgileri göster</span>' : '<span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span>';
+  $('hideB').setAttribute('aria-pressed', hide ? 'true' : 'false');
+  const today = (new Date().getDay() + 6) % 7;
+  const any = DAYS.some(x => x[2].length);
+  document.querySelector('.bar').hidden = !any;
+  let total = 0, full = 0;
+  const names = new Set();
+  const card = (i, big) => {
+    const [d, name, list] = DAYS[i];
+    let n = 0;
+    const rows = list.map(s => {
+      const k = key(d, s), v = slots[k];
+      if (!big) { total++; if (v) { full++; names.add(v.name); } }
+      if (v) n++;
+      const hit = q && v && v.name.toLocaleLowerCase('tr').includes(q);
+      const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '');
+      const st = v && studs[sid(v.name)];
+      const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) : '<span class="no">yok</span>'}</span></span>`
+                 : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
+      const body = v && hide && i !== today ? '<span class="who">Dolu</span>' : v ? `<span class="who">${esc(v.name)}${v.online ? '<span class="on">Online</span>' : ''}${v.note ? `<em>${esc(v.note)}</em>` : ''}${last}</span>`
+                     : hide && i !== today ? '<span class="free">Boş</span>' : `<span class="free">Boş · öğrenci ekle</span>`;
+      return `<button type="button" class="${cls}" data-k="${k}" data-d="${i}" data-s="${s[0]}–${s[1]}"><span class="t"><b>${s[0]}</b><s>${s[1]}</s></span>${body}</button>`;
+    }).join('');
+    const title = big ? `Bugün · <span class="dn">${name}</span>` : name + (i === today ? '<span class="tag">Bugün</span>' : '');
+    return `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${title}</h2><small>${n}/${list.length} dolu</small></div>${big ? `<div class="rows2">${rows}</div>` : rows}</section>`;
+  };
+  $('days').innerHTML = DAYS.map((x, i) => x[2].length ? card(i, false) : '').join('');
+  $('todayV').innerHTML = !any
+    ? `<div class="rest empty"><h2>Programın henüz boş</h2><p>Önce ders verdiğin günleri ve saatleri ekle, sonra her saate öğrencini yaz.</p><button type="button" class="btn" data-hours>Ders saatlerini ekle</button></div>`
+    : `<div class="tbox">${DAYS[today][2].length ? card(today, true) : `<div class="rest">Bugün (${DAYS[today][1]}) ders yok. İyi dinlenmeler!</div>`}</div><h2 class="wk">Haftanın tamamı</h2>`;
+  $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
+  $('meter').style.width = (total ? full / total * 100 : 0) + '%';
+  $('names').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'tr')).map(n => `<option value="${esc(n)}">`).join('');
+  renderNotes(); renderPay();
+}
+
+/* ---------- slot editor ---------- */
+$('appV').addEventListener('click', e => {
+  if (e.target.closest('[data-hours]')) { openHours(); return; }
+  const b = e.target.closest('.slot'); if (!b) return;
+  if (hide && +b.dataset.d !== (new Date().getDay() + 6) % 7) { toast('Bilgiler gizli. Görmek için “Öğrenci bilgilerini göster”e dokun.'); return; }
+  cur = b.dataset.k; const v = slots[cur];
+  $('edT').textContent = DAYS[+b.dataset.d][1]; $('edP').textContent = b.dataset.s;
+  $('edN').value = v ? v.name : ''; $('edO').checked = !!(v && v.online); $('edX').value = v ? (v.note || '') : '';
+  fillLast(v ? v.name : '');
+  $('edC').hidden = !v; $('edE').textContent = '';
+  $('scrim').classList.add('open'); setTimeout(() => $('edN').focus(), 50);
+  showStuCode(v ? v.name : '');
+});
+function fillLast(name) {
+  const st = name ? studs[sid(name)] : null;
+  $('edD').value = st && st.date ? st.date : ymd(new Date());
+  $('edK').value = st ? (st.topic || '') : ''; $('edH').value = st ? (st.hw || '') : '';
+}
+$('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
+const close = () => { $('scrim').classList.remove('open'); cur = null; };
+$('edX2').onclick = close;
+$('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
+
+async function writeStud(id, val) {
+  if (val) studs[id] = val; else delete studs[id];
+  const r = val ? await sb.from('students').upsert({ user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', updated_at: new Date().toISOString() })
+                : await sb.from('students').delete().eq('sid', id);
+  if (!r.error) saveCache();
+  return !r.error;
+}
+async function write(k, val, label) {
+  const prev = slots[k] ? { ...slots[k] } : null;
+  if (val) slots[k] = val; else delete slots[k];
+  render();
+  const r = val ? await sb.from('slots').upsert({ user_id: me.id, k, name: val.name, online: !!val.online, note: val.note || '', updated_at: new Date().toISOString() })
+                : await sb.from('slots').delete().eq('k', k);
+  if (r.error) { if (prev) slots[k] = prev; else delete slots[k]; render(); showMsg('Kaydedilemedi. İnternet bağlantını kontrol edip tekrar dene.'); return; }
+  saveCache();
+  toast(label, () => write(k, prev, 'Geri alındı'));
+}
+$('edF').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('edN').value.trim();
+  if (!name) { $('edE').textContent = 'Öğrenci adını yaz ya da “Boşalt”a dokun.'; return; }
+  const k = cur;
+  const id = sid(name), prevS = studs[id] ? { ...studs[id] } : null;
+  const topic = $('edK').value.trim(), hw = $('edH').value.trim(), date = $('edD').value;
+  const sv = (topic || hw) ? { name, date, topic, hw } : null;
+  const changed = JSON.stringify(sv && [sv.date, sv.topic, sv.hw]) !== JSON.stringify(prevS && [prevS.date, prevS.topic, prevS.hw]);
+  const slotV = { name, online: $('edO').checked, note: $('edX').value.trim() };
+  close();
+  (async () => {
+    if (changed) { const ok = await writeStud(id, sv); if (!ok) showMsg('Son ders bilgisi kaydedilemedi, tekrar dene.'); }
+    await write(k, slotV, name + ' kaydedildi');
+    if (changed) { const f = undoFn; undoFn = async () => { await writeStud(id, prevS); render(); if (f) f(); }; }
+  })();
+});
+$('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
+$('edN').addEventListener('input', () => $('edE').textContent = '');
+$('q').addEventListener('input', render);
+$('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
+
+/* ---------- hours editor ---------- */
+let draft = null;
+const addMin = (t, m) => { if (!TM.test(t)) return '16:00'; const [h, mm] = t.split(':').map(Number); const x = Math.min(h * 60 + mm + m, 23 * 60 + 59); return String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0'); };
+function openHours() {
+  draft = {}; DAYS.forEach(([d, , l]) => draft[d] = l.map(r => [...r]));
+  drawHours(); $('hE').textContent = ''; $('hScrim').classList.add('open');
+}
+function closeHours() { $('hScrim').classList.remove('open'); }
+function drawHours() {
+  $('hDays').innerHTML = ALL.map(([d, n], i) => `<div class="hd" data-d="${d}"><h4>${n}<span>${i === 0 ? '<button type="button" class="lnk" data-copy>Hafta içine uygula</button>' : ''}<button type="button" class="lnk" data-add>+ Saat ekle</button></span></h4>${draft[d].map((r, j) => { const v = slots[d + '-' + r[0].replace(':', '')]; return `<div class="hr" data-j="${j}"><input type="time" value="${esc(r[0])}" data-f="0" aria-label="${n} başlangıç"> – <input type="time" value="${esc(r[1])}" data-f="1" aria-label="${n} bitiş"><button type="button" class="x" data-del aria-label="Saati sil">×</button>${v ? `<small>${esc(v.name)} kayıtlı</small>` : ''}</div>`; }).join('')}</div>`).join('');
+}
+$('hDays').addEventListener('input', e => {
+  const t = e.target; if (!t.dataset.f) return;
+  draft[t.closest('.hd').dataset.d][+t.closest('.hr').dataset.j][+t.dataset.f] = t.value; $('hE').textContent = '';
+});
+$('hDays').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = b.closest('.hd').dataset.d;
+  if ('add' in b.dataset) {
+    const l = draft[d], last = l[l.length - 1], s = last ? addMin(last[1], 10) : '16:00';
+    l.push([s, addMin(s, 50)]); drawHours();
+    const ins = $('hDays').querySelectorAll(`.hd[data-d="${d}"] input`); if (ins.length > 1) ins[ins.length - 2].focus();
+  } else if ('del' in b.dataset) { draft[d].splice(+b.closest('.hr').dataset.j, 1); drawHours(); }
+  else if ('copy' in b.dataset) { ['sal', 'car', 'per', 'cum'].forEach(k => draft[k] = draft.pzt.map(r => [...r])); drawHours(); }
+});
+$('hX').onclick = closeHours;
+$('hScrim').addEventListener('click', e => { if (e.target === $('hScrim')) closeHours(); });
+$('hF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const out = {}, E = $('hE');
+  for (const [d, n] of ALL) {
+    const l = draft[d].filter(r => r[0] || r[1]);
+    for (const r of l) {
+      if (!TM.test(r[0]) || !TM.test(r[1])) { E.textContent = n + ': saatleri tam yaz (örn. 16:30).'; return; }
+      if (r[1] <= r[0]) { E.textContent = n + ' ' + r[0] + ': bitiş saati başlangıçtan sonra olmalı.'; return; }
+    }
+    const st = l.map(r => r[0]);
+    if (new Set(st).size !== st.length) { E.textContent = n + ': aynı başlangıç saati iki kez var.'; return; }
+    out[d] = l.sort((a, b) => a[0].localeCompare(b[0])).map(r => r[0] + '-' + r[1]);
+  }
+  const prev = hours;
+  setHours(out); closeHours(); render();
+  const r = await sb.from('programs').upsert({ user_id: me.id, hours: out, updated_at: new Date().toISOString() });
+  if (r.error) { setHours(prev); render(); showMsg('Ders saatleri kaydedilemedi, tekrar dene.'); }
+  else { saveCache(); toast('Ders saatleri kaydedildi'); }
+});
+
+/* ---------- profile photo ---------- */
+function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
+function applyAvatar() { $('meLogo').style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }
+function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
+function closePic() { $('pScrim').classList.remove('open'); }
+$('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
+$('pPick').onclick = () => $('pFile').click();
+$('pDel').onclick = () => { pDraft = null; showPrev(); };
+$('pX').onclick = closePic;
+$('pScrim').addEventListener('click', e => { if (e.target === $('pScrim')) closePic(); });
+$('pFile').addEventListener('change', () => {
+  const f = $('pFile').files && $('pFile').files[0]; $('pFile').value = '';
+  if (!f) return;
+  if (!/^image\//.test(f.type)) { $('pE').textContent = 'Lütfen bir fotoğraf seç.'; return; }
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => {
+    const S = 320, c = document.createElement('canvas'); c.width = c.height = S;
+    const m = Math.min(img.naturalWidth, img.naturalHeight), sx = (img.naturalWidth - m) / 2, sy = (img.naturalHeight - m) / 2;
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, S, S); x.drawImage(img, sx, sy, m, m, 0, 0, S, S);
+    URL.revokeObjectURL(url);
+    let d = c.toDataURL('image/jpeg', 0.85); if (d.length > 280000) d = c.toDataURL('image/jpeg', 0.6);
+    pDraft = d; $('pE').textContent = ''; showPrev();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); $('pE').textContent = 'Bu fotoğraf açılamadı, başka bir fotoğraf dene.'; };
+  img.src = url;
+});
+$('pF').addEventListener('submit', async e => {
+  e.preventDefault();
+  if (pDraft === avatar) { closePic(); return; }
+  if (!sb) { $('pE').textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('pSave').disabled = true;
+  const r = await sb.from('programs').upsert({ user_id: me.id, avatar: pDraft, updated_at: new Date().toISOString() });
+  $('pSave').disabled = false;
+  if (r.error) { $('pE').textContent = 'Fotoğraf kaydedilemedi, tekrar dene.'; return; }
+  avatar = pDraft; applyAvatar(); saveCache(); closePic();
+  toast(avatar ? 'Fotoğrafın kaydedildi' : 'KRC logosuna dönüldü');
+});
+
+/* ---------- pages ---------- */
+const PAGES = { prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Notlarım'], pay: ['tabPay', 'Ödeme Bilgisi'] };
+function showPage(p) {
+  if (!PAGES[p]) p = 'prog';
+  page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
+  Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
+  $('pageT').textContent = PAGES[p][1];
+  document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (b) showPage(b.dataset.page); });
+const hiddenBox = () => '<div class="blank">Bilgiler gizli. Görmek için üstteki “Bilgileri göster”e dokun.</div>';
+const sheetClose = id => () => $(id).classList.remove('open');
+
+/* ---------- notes ---------- */
+let curNote = null, ntFileSel = null, ntFileGone = false;
+const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid';
+let ntShTouched = false;
+const PDF_ICON = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
+const fmtDT = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const fmtSize = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+function renderNotes() {
+  $('nq').hidden = hide; $('noteAdd').hidden = hide;
+  if (hide) { $('notesL').innerHTML = hiddenBox(); return; }
+  const q = $('nq').value.trim().toLocaleLowerCase('tr');
+  const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '')).toLocaleLowerCase('tr').includes(q));
+  $('notesL').innerHTML = list.length ? list.map(n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${n.file_path && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Tüm öğrencilerim görebilir' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path ? `<div class="nf"><button type="button" class="fbtn" data-open="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button></div>` : ''}</div>`).join('')
+    : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Henüz kayıt yok. “+ PDF / Not ekle” ile ilk PDF’ini yükle.'}</div>`;
+}
+$('nq').addEventListener('input', renderNotes);
+function ntFileShow() {
+  const name = ntFileSel ? ntFileSel.name : (!ntFileGone && curNote && curNote.file_path ? curNote.file_name : '');
+  const size = ntFileSel ? ntFileSel.size : (!ntFileGone && curNote ? curNote.file_size : 0);
+  $('ntFn').textContent = name ? name + (size ? ' · ' + fmtSize(size) : '') : 'Dosya seçilmedi';
+  $('ntFx').hidden = !name;
+  $('ntPick').textContent = name ? 'Değiştir' : 'PDF seç';
+}
+function openNote(n) {
+  curNote = n || null; ntFileSel = null; ntFileGone = false;
+  $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
+  $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da kısa bir not yaz; istersen bir öğrenciye bağla.';
+  $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
+  ntShTouched = false; $('ntSh').value = n ? (n.share || 'none') : 'all';
+  $('ntDel').hidden = !n; $('ntE').textContent = ''; ntFileShow();
+  $('ntScrim').classList.add('open');
+}
+async function openFile(n) {
+  if (!n || !n.file_path) return;
+  if (!sb) { toast('Dosyayı açmak için internet gerekli.'); return; }
+  const w = window.open('', '_blank');
+  const r = await sb.storage.from('notlar').createSignedUrl(n.file_path, 3600);
+  if (r.error || !r.data) { if (w) w.close(); toast('Dosya açılamadı, tekrar dene.'); return; }
+  if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl;
+}
+$('noteAdd').onclick = () => openNote(null);
+$('notesL').addEventListener('click', e => {
+  const f = e.target.closest('[data-open]');
+  if (f) { openFile(notes.find(n => n.id === f.dataset.open)); return; }
+  const c = e.target.closest('.ncard'); if (c) openNote(notes.find(n => n.id === c.dataset.id));
+});
+$('notesL').addEventListener('keydown', e => {
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ncard')) { e.preventDefault(); openNote(notes.find(n => n.id === e.target.dataset.id)); }
+});
+$('ntPick').onclick = () => $('ntFile').click();
+$('ntFile').addEventListener('change', () => {
+  const f = $('ntFile').files && $('ntFile').files[0]; $('ntFile').value = '';
+  if (!f) return;
+  if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('ntE').textContent = 'Sadece PDF dosyası yüklenebilir.'; return; }
+  if (f.size > 20 * 1048576) { $('ntE').textContent = 'Dosya 20 MB’dan büyük olamaz.'; return; }
+  ntFileSel = f; $('ntE').textContent = ''; ntFileShow();
+});
+$('ntFx').onclick = () => { if (ntFileSel) ntFileSel = null; else ntFileGone = true; ntFileShow(); };
+$('ntX').onclick = sheetClose('ntScrim');
+$('ntScrim').addEventListener('click', e => { if (e.target === $('ntScrim')) $('ntScrim').classList.remove('open'); });
+$('ntB').addEventListener('input', () => $('ntE').textContent = '');
+$('ntF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const body = $('ntB').value.trim(), student = $('ntS').value.trim(), E = $('ntE');
+  const keepOld = curNote && curNote.file_path && !ntFileGone && !ntFileSel;
+  const share = $('ntSh').value;
+  if (share === 'student' && !student) { E.textContent = '“Sadece bu öğrenci” için öğrenci adını yaz.'; return; }
+  if (!body && !ntFileSel && !keepOld) { E.textContent = 'Bir PDF seç ya da not yaz.'; return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  const btn = $('ntF').querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = ntFileSel ? 'Yükleniyor…' : 'Kaydediliyor…';
+  let newPath = null;
+  try {
+    const row = { body, student, share, student_sid: student ? sid(student) : '' };
+    if (ntFileSel) {
+      const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
+      newPath = me.id + '/' + id + '.pdf';
+      const up = await sb.storage.from('notlar').upload(newPath, ntFileSel, { contentType: 'application/pdf', upsert: false });
+      if (up.error) throw up.error;
+      Object.assign(row, { file_path: newPath, file_name: ntFileSel.name.slice(0, 200), file_size: ntFileSel.size });
+    } else if (curNote && curNote.file_path && ntFileGone) {
+      Object.assign(row, { file_path: null, file_name: null, file_size: null });
+    }
+    const r = curNote
+      ? await sb.from('notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', curNote.id).select(NCOLS).single()
+      : await sb.from('notes').insert({ user_id: me.id, ...row }).select(NCOLS).single();
+    if (r.error) throw r.error;
+    const old = curNote && curNote.file_path;
+    if (old && old !== r.data.file_path) sb.storage.from('notlar').remove([old]).catch(() => {});
+    notes = curNote ? notes.map(n => n.id === r.data.id ? r.data : n) : [r.data, ...notes];
+    $('ntScrim').classList.remove('open'); renderNotes(); saveCache(); toast(ntFileSel ? 'PDF yüklendi' : 'Kaydedildi');
+  } catch (err) {
+    if (newPath) sb.storage.from('notlar').remove([newPath]).catch(() => {});
+    E.textContent = /size|large|exceed/i.test(String(err && err.message)) ? 'Dosya çok büyük (en fazla 20 MB).' : 'Kaydedilemedi, internet bağlantını kontrol edip tekrar dene.';
+  } finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
+});
+$('ntDel').onclick = async () => {
+  if (!curNote || !sb) return;
+  const n = curNote;
+  if (n.file_path) {
+    const btn = $('ntDel'); if (btn.dataset.sure !== '1') { btn.dataset.sure = '1'; btn.textContent = 'PDF de silinsin mi? Tekrar dokun'; setTimeout(() => { btn.dataset.sure = ''; btn.textContent = 'Sil'; }, 4000); return; }
+    btn.dataset.sure = ''; btn.textContent = 'Sil';
+  }
+  const r = await sb.from('notes').delete().eq('id', n.id);
+  if (r.error) { $('ntE').textContent = 'Silinemedi, tekrar dene.'; return; }
+  notes = notes.filter(x => x.id !== n.id);
+  $('ntScrim').classList.remove('open'); renderNotes(); saveCache();
+  if (n.file_path) { sb.storage.from('notlar').remove([n.file_path]).catch(() => {}); toast('Silindi'); return; }
+  toast('Not silindi', async () => {
+    const back = await sb.from('notes').insert({ user_id: me.id, body: n.body, student: n.student, created_at: n.created_at }).select(NCOLS).single();
+    if (!back.error) { notes = [back.data, ...notes].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))); renderNotes(); saveCache(); }
+  });
+};
+
+/* ---------- student accounts ---------- */
+const SK = 'krcStu', RK = 'krcRole';
+let uiMode = null, stuData = null, spage = 'prog', asStudent = false;
+const cachedRole = uid => { try { const r = JSON.parse(localStorage.getItem(RK) || 'null'); return r && r.uid === uid ? r.role : null; } catch (e) { return null; } };
+const saveRole = rl => { try { localStorage.setItem(RK, JSON.stringify({ uid: me.id, role: rl })); } catch (e) {} };
+function readStu() {
+  try {
+    const c = JSON.parse(localStorage.getItem(SK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
+    const tu = t && (t.user || (t.currentSession && t.currentSession.user));
+    return c && tu && tu.id === c.uid ? c : null;
+  } catch (e) { return null; }
+}
+const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
+function hideAllViews() {
+  ['appV', 'stuV', 'authV'].forEach(id => $(id).hidden = true);
+  ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
+  $('claimBox').hidden = true;
+}
+function openTeacher() {
+  if (uiMode === 'teacher') { loadAll(true); return; }
+  uiMode = 'teacher'; hideAllViews();
+  $('appV').hidden = false; $('tabbar').hidden = false; showPage(page);
+  $('who').textContent = me.email ? 'Giriş yapılan hesap: ' + me.email : '';
+  render(); loadAll(false);
+}
+function openStudent() {
+  const first = uiMode !== 'student'; uiMode = 'student';
+  if (first) { hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); renderStudent(); }
+  loadStudent(!first);
+}
+function setRole(rl) { saveRole(rl); rl === 'student' ? openStudent() : openTeacher(); }
+function showClaim() {
+  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('claimBox').hidden = false;
+  $('authP').textContent = 'Öğrenci hesabın açıldı ama öğretmenine bağlanamadı. Öğretmeninden aldığın davet kodunu yaz.';
+  $('cE').textContent = '';
+}
+async function resolveRole(u) {
+  if (!sb || !u) return;
+  const r = await sb.from('profiles').select('role').maybeSingle();
+  if (!me || me.id !== u.id) return;
+  if (r.error) { if (!uiMode) setRole(cachedRole(u.id) || 'teacher'); else if (uiMode === 'teacher') loadAll(true); else loadStudent(true); return; }
+  let rl = r.data ? r.data.role : null;
+  const meta = u.user_metadata || {};
+  if (!rl && meta.role === 'student') {
+    if (meta.code) { const c = await sb.rpc('claim_student_code', { p_code: meta.code }); if (c.data && c.data.ok) rl = 'student'; }
+    if (!rl) { showClaim(); return; }
+  }
+  setRole(rl || 'teacher');
+}
+function openApp(user) {
+  me = user; uiMode = null;
+  const cr = cachedRole(user.id);
+  if (cr === 'student') openStudent();
+  else if (cr === 'teacher') openTeacher();
+  else { hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('authP').textContent = 'Yükleniyor…'; }
+  resolveRole(user);
+}
+$('cBtn').onclick = async () => {
+  const code = $('cC').value.trim().toUpperCase(), E = $('cE');
+  if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı.'; return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('cBtn').disabled = true;
+  const r = await sb.rpc('claim_student_code', { p_code: code });
+  $('cBtn').disabled = false;
+  if (r.data && r.data.ok) { setRole('student'); return; }
+  const er = r.data && r.data.error;
+  E.textContent = er === 'teacher' ? 'Bu hesapta öğretmen programı var. Öğrenci hesabı için başka bir e-postayla kayıt ol.' : er === 'self' ? 'Kendi verdiğin kodu kullanamazsın.' : 'Bu kod geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.';
+};
+$('cC').addEventListener('input', () => $('cE').textContent = '');
+$('cOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
+function setRoleChoice(st) {
+  asStudent = st;
+  $('rT').setAttribute('aria-selected', st ? 'false' : 'true'); $('rT').setAttribute('aria-checked', st ? 'false' : 'true');
+  $('rS').setAttribute('aria-selected', st ? 'true' : 'false'); $('rS').setAttribute('aria-checked', st ? 'true' : 'false');
+  $('codeX').hidden = !st; $('aErr').textContent = '';
+  if (signUp) $('aHint').textContent = st ? 'Öğretmenin seni programına eklediyse ders saatlerini ve paylaştığı PDF’leri görürsün.' : 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.';
+}
+$('rT').onclick = () => setRoleChoice(false);
+$('rS').onclick = () => setRoleChoice(true);
+$('aC').addEventListener('input', () => $('aErr').textContent = '');
+
+/* student screens */
+const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Notlarım'] };
+function showSPage(p) {
+  if (!SPAGES[p]) p = 'prog';
+  spage = p;
+  Object.entries(SPAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
+  $('sT').textContent = SPAGES[p][1];
+  document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  scrollTo(0, 0);
+}
+$('sTabbar').addEventListener('click', e => { const b = e.target.closest('button[data-spage]'); if (b) showSPage(b.dataset.spage); });
+const sMsg = t => { $('sMsg').textContent = t; $('sMsg').hidden = !t; };
+async function loadStudent(quiet) {
+  if (!sb || !me || uiMode !== 'student') return;
+  const r = await sb.rpc('student_view');
+  if (uiMode !== 'student') return;
+  if (r.error) { if (!quiet) sMsg('Bilgiler yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); return; }
+  if (!r.data) { showClaim(); return; }
+  stuData = r.data; sMsg(''); saveStu(); renderStudent();
+}
+function renderStudent() {
+  const d = stuData || {};
+  $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik');
+  $('sLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
+  $('sWho').textContent = (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
+  const hrs = d.hours || {}, today = (new Date().getDay() + 6) % 7;
+  const list = (d.lessons || []).map(l => {
+    const dk = String(l.k).slice(0, 3), di = ALL.findIndex(a => a[0] === dk);
+    const st = String(l.k).slice(4, 6) + ':' + String(l.k).slice(6, 8);
+    const row = (Array.isArray(hrs[dk]) ? hrs[dk] : []).map(String).find(r => r.startsWith(st + '-'));
+    return di >= 0 && row && TM.test(st) ? { di, st, en: row.split('-')[1], online: !!l.online } : null;
+  }).filter(Boolean).sort((a, b) => a.di - b.di || a.st.localeCompare(b.st));
+  const slotHtml = x => `<div class="slot f"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who">Ders${x.online ? '<span class="on">Online</span>' : ''}</span></div>`;
+  const tl = list.filter(x => x.di === today);
+  $('sToday').innerHTML = !list.length ? '' : tl.length
+    ? `<section class="day today"><div class="dh"><h2>Bugün · <span class="dn">${esc(ALL[today][1])}</span></h2><small>${tl.length} ders</small></div>${tl.map(slotHtml).join('')}</section>`
+    : `<div class="rest">Bugün (${esc(ALL[today][1])}) dersin yok.</div>`;
+  const byDay = {}; list.forEach(x => (byDay[x.di] = byDay[x.di] || []).push(x));
+  $('sDays').innerHTML = list.length ? Object.keys(byDay).map(Number).sort((a, b) => a - b).map(i => `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${esc(ALL[i][1])}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2></div>${byDay[i].map(slotHtml).join('')}</section>`).join('')
+    : '<div class="blank">Henüz programında ders görünmüyor. Öğretmenin seni ders programına eklediğinde burada görünecek.</div>';
+  $('sWk').hidden = !list.length;
+  const L = d.last;
+  $('sLast').innerHTML = L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : '';
+  const files = d.files || [];
+  $('sFiles').innerHTML = files.length ? files.map(n => `<div class="ncard"><small>${esc(fmtDT(n.created_at))}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf"><button type="button" class="fbtn" data-sopen="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button></div></div>`).join('')
+    : '<div class="blank">Öğretmenin henüz PDF paylaşmadı.</div>';
+}
+$('sFiles').addEventListener('click', e => { const b = e.target.closest('[data-sopen]'); if (b && stuData) openFile((stuData.files || []).find(n => n.id === b.dataset.sopen)); });
+$('sOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
+
+/* teacher: invite codes in the lesson sheet */
+const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % 32]).join('');
+const waLink = (name, code) => 'https://wa.me/?text=' + encodeURIComponent(`Merhaba! ${name} için ders programını ve ders PDF’lerini buradan görebilirsin: https://krcmatematik.github.io\n“Yeni hesap aç” → “Öğrenciyim”i seç ve şu davet kodunu yaz: ${code}`);
+let stuCodeFor = '';
+async function showStuCode(name) {
+  stuCodeFor = name || '';
+  const box = $('edStu');
+  if (!name || !sb || uiMode !== 'teacher') { box.hidden = true; return; }
+  box.hidden = false; $('edStuP').textContent = 'Yükleniyor…'; $('edStuA').innerHTML = '';
+  const r = await sb.from('student_codes').select('code,used_by,created_at').eq('sid', sid(name)).order('created_at', { ascending: false });
+  if (stuCodeFor !== name) return;
+  if (r.error) { $('edStuP').textContent = 'Kod bilgisi alınamadı.'; return; }
+  const rows = r.data || [], used = rows.filter(c => c.used_by).length, open = rows.find(c => !c.used_by);
+  let t = used ? `${name} uygulamaya bağlandı ✓ (${used} hesap). Ders saatlerini ve paylaştığın PDF’leri görebiliyor.` : `${name} kendi telefonundan ders saatlerini ve paylaştığın PDF’leri görebilsin.`;
+  if (open) t += ` Davet kodu: ${open.code}`;
+  $('edStuP').textContent = t;
+  $('edStuA').innerHTML = open
+    ? `<button type="button" class="btn sec" data-sc="copy" data-code="${esc(open.code)}">Kodu kopyala</button><a class="btn sec" target="_blank" rel="noopener" href="${esc(waLink(name, open.code))}">WhatsApp ile gönder</a>`
+    : `<button type="button" class="btn sec" data-sc="new">${used ? 'Bir kod daha oluştur (veli için)' : 'Davet kodu oluştur'}</button>`;
+}
+$('edStuA').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-sc]'); if (!b) return;
+  const name = stuCodeFor; if (!name) return;
+  if (b.dataset.sc === 'copy') {
+    try { await navigator.clipboard.writeText(b.dataset.code); toast('Kod kopyalandı: ' + b.dataset.code); } catch (err) { toast('Kod: ' + b.dataset.code); }
+    return;
+  }
+  b.disabled = true;
+  let ok = false;
+  for (let i = 0; i < 4 && !ok; i++) { const r = await sb.from('student_codes').insert({ code: newCode(), teacher_id: me.id, sid: sid(name), name }); ok = !r.error; }
+  b.disabled = false;
+  if (!ok) { $('edStuP').textContent = 'Kod oluşturulamadı, tekrar dene.'; return; }
+  showStuCode(name);
+});
+
+$('ntSh').addEventListener('change', () => { ntShTouched = true; $('ntE').textContent = ''; });
+$('ntS').addEventListener('input', () => { if (!ntShTouched && !curNote) $('ntSh').value = $('ntS').value.trim() ? 'student' : 'all'; });
+
+/* ---------- payments ---------- */
+const TL = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', maximumFractionDigits: 2, minimumFractionDigits: 0 });
+const money = v => TL.format(v || 0);
+const ym = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+let mSel = ym(new Date()), curPay = null;
+const monthName = m => { const [y, mo] = m.split('-').map(Number); return new Date(y, mo - 1, 1).toLocaleDateString('tr-TR', { month: 'long', year: 'numeric' }); };
+const shiftMonth = (m, k) => { const [y, mo] = m.split('-').map(Number); return ym(new Date(y, mo - 1 + k, 1)); };
+function parseAmt(v) {
+  v = String(v || '').replace(/[\s₺]|TL/gi, '');
+  if (!v) return null;
+  if (v.includes(',')) v = v.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(v)) v = v.replace(/\./g, '');
+  const n = Number(v);
+  return isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+}
+const amtStr = v => String(Math.round(v * 100) / 100).replace('.', ',');
+function payStudents() {
+  const m = new Map();
+  Object.values(slots).forEach(v => m.set(sid(v.name), v.name));
+  Object.entries(fees).forEach(([k, v]) => { if (!m.has(k)) m.set(k, v.name); });
+  pays.filter(p => p.month === mSel).forEach(p => { if (!m.has(p.sid)) m.set(p.sid, p.name); });
+  return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
+}
+const paidOf = k => pays.filter(p => p.month === mSel && p.sid === k).reduce((a, p) => a + p.amount, 0);
+function renderPay() {
+  $('mT').textContent = monthName(mSel);
+  if (hide) { $('pStats').innerHTML = ''; $('payL').innerHTML = hiddenBox(); return; }
+  const list = payStudents();
+  let exp = 0, got = 0, paidN = 0, feeN = 0;
+  const rows = list.map(([k, name]) => {
+    const fee = fees[k] ? fees[k].monthly : 0, paid = paidOf(k);
+    got += paid; if (fee > 0) { exp += fee; feeN++; if (paid >= fee) paidN++; }
+    const st = fee <= 0 ? (paid > 0 ? ['c-ok', 'Ödendi'] : ['c-none', 'Ücret girilmedi']) : paid >= fee ? ['c-ok', 'Ödendi'] : paid > 0 ? ['c-part', 'Kalan ' + money(fee - paid)] : ['c-no', 'Ödenmedi'];
+    return `<button type="button" class="prow" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div><div class="pl">Aylık ücret: ${fee > 0 ? esc(money(fee)) : '—'} · Bu ay ödenen: ${esc(money(paid))}</div></button>`;
+  });
+  $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Ödeyen</small><b>${paidN} / ${feeN}</b></div>`;
+  $('payL').innerHTML = rows.length ? rows.join('') : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
+}
+$('mPrev').onclick = () => { mSel = shiftMonth(mSel, -1); renderPay(); };
+$('mNext').onclick = () => { mSel = shiftMonth(mSel, 1); renderPay(); };
+function drawPayList() {
+  const l = pays.filter(p => p.month === mSel && p.sid === curPay.sid);
+  $('pyList').innerHTML = l.length ? `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>` + l.map(p => `<div class="pyl"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" data-del="${esc(p.id)}" aria-label="Ödemeyi sil">×</button></div>`).join('') : '';
+}
+$('payL').addEventListener('click', e => {
+  const b = e.target.closest('.prow'); if (!b) return;
+  curPay = { sid: b.dataset.sid, name: b.dataset.name };
+  const fee = fees[curPay.sid] ? fees[curPay.sid].monthly : 0, paid = paidOf(curPay.sid);
+  $('pyT').textContent = curPay.name; $('pyP').textContent = monthName(mSel);
+  $('pyFee').value = fee > 0 ? amtStr(fee) : '';
+  $('pyAmt').value = fee > paid ? amtStr(fee - paid) : '';
+  $('pyDate').value = ymd(new Date()); $('pyNote').value = ''; $('pyE').textContent = '';
+  drawPayList(); $('pyScrim').classList.add('open');
+});
+$('pyX').onclick = sheetClose('pyScrim');
+$('pyScrim').addEventListener('click', e => { if (e.target === $('pyScrim')) $('pyScrim').classList.remove('open'); });
+['pyFee', 'pyAmt'].forEach(id => $(id).addEventListener('input', () => $('pyE').textContent = ''));
+$('pyList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-del]'); if (!b || !sb) return;
+  const p = pays.find(x => x.id === b.dataset.del); if (!p) return;
+  const r = await sb.from('payments').delete().eq('id', p.id);
+  if (r.error) { $('pyE').textContent = 'Silinemedi, tekrar dene.'; return; }
+  pays = pays.filter(x => x.id !== p.id); drawPayList(); renderPay(); saveCache();
+  toast('Ödeme silindi', async () => {
+    const back = await sb.from('payments').insert({ user_id: me.id, sid: p.sid, name: p.name, amount: p.amount, month: p.month, paid_on: p.paid_on, note: p.note }).select('id,sid,name,amount,month,paid_on,note').single();
+    if (!back.error) { pays = [{ ...back.data, amount: Number(back.data.amount) }, ...pays]; renderPay(); saveCache(); }
+  });
+});
+$('pyF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const E = $('pyE'), fee = parseAmt($('pyFee').value), amt = parseAmt($('pyAmt').value);
+  if (Number.isNaN(fee) || (fee !== null && fee < 0)) { E.textContent = 'Aylık ücreti rakamla yaz (örn. 2000).'; return; }
+  if (Number.isNaN(amt) || (amt !== null && amt <= 0)) { E.textContent = 'Alınan tutarı rakamla yaz (örn. 1500).'; return; }
+  if (amt !== null && !$('pyDate').value) { E.textContent = 'Ödeme tarihini seç.'; return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  const k = curPay.sid, name = curPay.name, oldFee = fees[k] ? fees[k].monthly : 0;
+  $('pySave').disabled = true;
+  try {
+    if ((fee || 0) !== oldFee) {
+      const r = fee ? await sb.from('fees').upsert({ user_id: me.id, sid: k, name, monthly: fee, updated_at: new Date().toISOString() })
+                    : await sb.from('fees').delete().eq('sid', k);
+      if (r.error) throw r.error;
+      if (fee) fees[k] = { name, monthly: fee }; else delete fees[k];
+    }
+    if (amt !== null) {
+      const r = await sb.from('payments').insert({ user_id: me.id, sid: k, name, amount: amt, month: mSel, paid_on: $('pyDate').value, note: $('pyNote').value.trim() }).select('id,sid,name,amount,month,paid_on,note').single();
+      if (r.error) throw r.error;
+      pays = [{ ...r.data, amount: Number(r.data.amount) }, ...pays];
+    }
+    $('pyScrim').classList.remove('open'); renderPay(); saveCache();
+    toast(amt !== null ? name + ': ' + money(amt) + ' ödeme kaydedildi' : name + ': ücret kaydedildi');
+  } catch (err) { E.textContent = 'Kaydedilemedi, tekrar dene.'; }
+  finally { $('pySave').disabled = false; }
+});
+
+/* ---------- brand text ---------- */
+const bTxt = (v, d) => typeof v === 'string' ? v : d;
+function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); }
+function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); }
+$('brandBtn').onclick = () => {
+  if (!me) return;
+  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); bPrev(); $('bE').textContent = '';
+  $('bScrim').classList.add('open'); setTimeout(() => $('bIn1').focus(), 50);
+};
+['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
+$('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bPrev(); };
+$('bX').onclick = () => $('bScrim').classList.remove('open');
+$('bScrim').addEventListener('click', e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('open'); });
+$('bF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const a = $('bIn1').value.trim(), b = $('bIn2').value.trim();
+  if (!a && !b) { $('bE').textContent = 'En az bir kısmı doldur.'; return; }
+  if (!sb) { $('bE').textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  const def = a === 'KRC' && b === 'Matematik';
+  $('bSave').disabled = true;
+  const r = await sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, updated_at: new Date().toISOString() });
+  $('bSave').disabled = false;
+  if (r.error) { $('bE').textContent = 'Kaydedilemedi, tekrar dene.'; return; }
+  brand1 = def ? null : a; brand2 = def ? null : b; applyBrand(); saveCache();
+  $('bScrim').classList.remove('open'); toast('Başlık yazısı kaydedildi');
+});
+
+/* ---------- morning notification ---------- */
+const VAPID = 'BCNY75U9BFAo-4JJVAsl7k4Q8ni92aql9s8N3GnCqr7wX7hnnwrGmoxopLFLDVgfCxJ30EqrVvuNQAII9mEMnHU';
+const pushOk = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const b64u = v => { const r = atob((v + '='.repeat((4 - v.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, c => c.charCodeAt(0)); };
+const curSub = async () => (await navigator.serviceWorker.ready).pushManager.getSubscription();
+const nMsg = (err, ok) => { $('nE').textContent = err || ''; $('nOk').hidden = !ok; $('nOk').textContent = ok || ''; };
+$('notifB').onclick = async () => {
+  nMsg(); $('nScrim').classList.add('open');
+  if (!pushOk) { $('nOn').disabled = $('nSave').disabled = true; nMsg('Bu tarayıcı bildirimleri desteklemiyor. Uygulamayı Chrome ile açmayı dene.'); return; }
+  let on = false, t = '08:00';
+  try { const sub = await curSub(); if (sub && sb) { const r = await sb.from('push_subs').select('notify_time').eq('endpoint', sub.endpoint).maybeSingle(); if (r.data) { on = true; t = r.data.notify_time; } } } catch (e) {}
+  $('nOn').checked = on; $('nT').value = t; $('nTest').hidden = !on;
+};
+$('nX').onclick = () => $('nScrim').classList.remove('open');
+$('nScrim').addEventListener('click', e => { if (e.target === $('nScrim')) $('nScrim').classList.remove('open'); });
+$('nF').addEventListener('submit', async e => {
+  e.preventDefault(); nMsg();
+  if (!sb || !me) { nMsg('İnternete bağlanılamadı, birazdan tekrar dene.'); return; }
+  const t = $('nT').value;
+  if (!TM.test(t)) { nMsg('Saati tam yaz (örn. 08:00).'); return; }
+  $('nSave').disabled = true;
+  try {
+    if ($('nOn').checked) {
+      if (Notification.permission === 'denied') throw new Error('perm');
+      if ((await Notification.requestPermission()) !== 'granted') throw new Error('perm');
+      const reg = await navigator.serviceWorker.ready;
+      const sub = (await reg.pushManager.getSubscription()) || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(VAPID) }));
+      const j = sub.toJSON();
+      const tz = (Intl.DateTimeFormat().resolvedOptions().timeZone) || 'Europe/Istanbul';
+      const r = await sb.from('push_subs').upsert({ user_id: me.id, endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, notify_time: t, tz });
+      if (r.error) throw r.error;
+      $('nTest').hidden = false;
+      nMsg('', 'Tamam! Her sabah ' + t + '’de o günün derslerini göndereceğim.');
+    } else {
+      const sub = await curSub();
+      if (sub) { const r = await sb.from('push_subs').delete().eq('endpoint', sub.endpoint); if (r.error) throw r.error; }
+      $('nTest').hidden = true;
+      nMsg('', 'Bu cihazda sabah bildirimi kapatıldı.');
+    }
+  } catch (err) {
+    nMsg(err && err.message === 'perm' ? 'Bildirim izni verilmedi. Chrome’da bu site için bildirimlere izin verip tekrar dene.' : 'Kaydedilemedi, tekrar dene.');
+  } finally { $('nSave').disabled = false; }
+});
+$('nTest').onclick = async () => {
+  nMsg(); $('nTest').disabled = true;
+  try {
+    const { data } = await sb.auth.getSession();
+    const res = await fetch(SB_URL + '/functions/v1/morning-push', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (data.session && data.session.access_token) }, body: JSON.stringify({ test: true }) });
+    const j = await res.json();
+    nMsg(j.sent ? '' : 'Deneme bildirimi gönderilemedi. Bildirimi kapatıp yeniden açmayı dene.', j.sent ? 'Deneme bildirimi gönderildi, birkaç saniye içinde gelir.' : '');
+  } catch (e) { nMsg('Deneme bildirimi gönderilemedi, internet bağlantını kontrol et.'); }
+  finally { $('nTest').disabled = false; }
+};
+
+/* ---------- toast / msg ---------- */
+function toast(t, fn) {
+  undoFn = fn; $('toastT').textContent = t; $('undo').hidden = !fn; $('toast').classList.add('show');
+  clearTimeout(toastT); toastT = setTimeout(() => { $('toast').classList.remove('show'); undoFn = null; }, 5000);
+}
+$('undo').onclick = () => { const f = undoFn; $('toast').classList.remove('show'); undoFn = null; if (f) f(); };
+function showMsg(t) { const m = $('msg'); m.textContent = t; m.hidden = !t; }
+
+/* ---------- full screen / install ---------- */
+const standalone = () => matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+function fsUpdate() {
+  const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
+  $('fsB').hidden = !fsOk || standalone();
+  $('fsB').innerHTML = on ? '<span class="lg">Tam ekrandan çık</span><span class="sm">Küçült</span>' : 'Tam ekran';
+}
+$('fsB').onclick = async () => {
+  const el = document.documentElement;
+  try {
+    if (document.fullscreenElement || document.webkitFullscreenElement) await (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else await (el.requestFullscreen || el.webkitRequestFullscreen).call(el, { navigationUI: 'hide' });
+  } catch (e) { toast('Bu tarayıcı tam ekrana izin vermedi.'); }
+};
+document.addEventListener('fullscreenchange', fsUpdate);
+document.addEventListener('webkitfullscreenchange', fsUpdate);
+fsUpdate();
+let installEvt = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installB').hidden = standalone(); });
+$('installB').onclick = async () => {
+  if (!installEvt) return;
+  installEvt.prompt();
+  try { await installEvt.userChoice; } catch (e) {}
+  installEvt = null; $('installB').hidden = true;
+};
+addEventListener('appinstalled', () => { $('installB').hidden = true; toast('Uygulama ana ekrana eklendi'); });
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+
+/* ---------- start ---------- */
+setTab(false);
+const cached = readCache(), stuCached = readStu();
+if (stuCached) {
+  stuData = stuCached.data; me = { id: stuCached.uid, email: stuCached.email };
+  if (!cachedRole(me.id)) saveRole('student');
+  openApp(me);
+} else if (cached) {
+  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 ?? null; brand2 = cached.brand2 ?? null; applyBrand(); notes = cached.notes || []; fees = cached.fees || {}; pays = cached.pays || [];
+  me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
+  openApp(me);
+} else showAuth('Yükleniyor…');
+let started = false;
+function start() {
+  if (started) return; started = true;
+  if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
+  sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, storageKey: TK } });
+  if (!me) { $('authBox').hidden = true; }
+  sb.auth.onAuthStateChange((ev, session) => {
+    const u = session && session.user;
+    setTimeout(() => {
+      if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
+      else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
+    }, 0);
+  });
+}
+if (window.supabase) start();
+else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventListener('error', start); }
+}
+</script>
+</body>
+</html>
