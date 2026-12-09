@@ -6,7 +6,7 @@
 <title>KRC Ders Programı</title>
 <meta name="theme-color" content="#F27A1A">
 <meta name="description" content="Öğretmenler için haftalık özel ders programı">
-<link rel="manifest" href="manifest.webmanifest">
+<link rel="manifest" id="mfst" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
@@ -279,7 +279,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div id="todayV"></div>
   <div class="days" id="days"></div>
   <div class="note"><span id="who"></span>
-    <span class="acts2"><button class="ghost hot" id="icB">Öğrenci bağlantım</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
+    <span class="acts2"><button class="ghost hot" id="icB" hidden>Öğrenci bağlantım</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
   </section>
   <section id="tabNotes" hidden>
     <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ PDF / Not ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
@@ -357,7 +357,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <input class="inp" id="edK" maxlength="120" placeholder="Örn. EBOB – EKOK problemleri">
     <label for="edH">Verilen ödev</label>
     <input class="inp" id="edH" maxlength="160" placeholder="Örn. Test 3, 1–20. sorular">
-    <div id="edStu" hidden><div class="sep">Öğrenci uygulaması</div><p class="stuP" id="edStuP"></p><div class="acts" id="edStuA" style="margin-top:10px"></div></div>
+    <div id="edStu" hidden><div class="sep">Öğrenci bağlantısı</div><p class="stuP" id="edStuP"></p><div class="acts" id="edStuA" style="margin-top:10px"></div></div>
     <div class="err" id="edE"></div>
     <div class="acts">
       <button class="btn" type="submit">Kaydet</button>
@@ -501,7 +501,7 @@ function setTab(up) {
   signUp = up;
   $('tIn').setAttribute('aria-selected', up ? 'false' : 'true');
   $('tUp').setAttribute('aria-selected', up ? 'true' : 'false');
-  $('upX').hidden = !up; $('roleX').hidden = !up;
+  $('upX').hidden = !up; $('roleX').hidden = true; asStudent = false;
   $('aP').autocomplete = up ? 'new-password' : 'current-password';
   $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
   $('aHint').textContent = up ? 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.' : 'Programın sadece sana görünür.';
@@ -1067,6 +1067,50 @@ async function joinTeacher(v) {
   return er === 'teacher' ? 'Bu hesapta öğretmen programı var. Öğrenci hesabı için başka bir e-postayla kayıt ol.' : er === 'invalid' ? 'Bu kodla bir öğretmen bulunamadı.' : er === 'name' ? 'Adını yaz.' : 'Bağlanılamadı, internet bağlantını kontrol edip tekrar dene.';
 }
 
+/* ---------- öğrenci bağlantısı (hesapsız) ---------- */
+const TOKK = 'krcTokens', TSK = 'krcTokStu';
+const readTokens = () => { try { const a = JSON.parse(localStorage.getItem(TOKK) || '[]'); return Array.isArray(a) ? a.filter(t => /^[a-z0-9]{8,40}$/.test(t)) : []; } catch (e) { return []; } };
+const saveTokens = a => { try { localStorage.setItem(TOKK, JSON.stringify(a)); } catch (e) {} };
+const TOK_PARAM = (() => { try { return (new URLSearchParams(location.search).get('o') || '').split(',').map(s => s.trim().toLowerCase()).filter(t => /^[a-z0-9]{8,40}$/.test(t)); } catch (e) { return []; } })();
+if (TOK_PARAM.length) { const cur = readTokens(); TOK_PARAM.forEach(t => { if (!cur.includes(t)) cur.push(t); }); saveTokens(cur); }
+let tokenMode = false;
+const tokUrl = a => location.origin + location.pathname + '?o=' + a.join(',');
+function setManifest() {
+  const toks = tokenMode ? readTokens() : [], el = $('mfst'); if (!el) return;
+  if (!toks.length) { el.href = 'manifest.webmanifest'; return; }
+  const m = { name: 'Ders Programım', short_name: 'Ders Programım', start_url: tokUrl(toks), scope: location.origin + location.pathname, display: 'standalone', background_color: '#FFF7EC', theme_color: '#F27A1A',
+    icons: [{ src: location.origin + location.pathname + 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: location.origin + location.pathname + 'icon-512.png', sizes: '512x512', type: 'image/png' }] };
+  el.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
+}
+function openTokenStudent() {
+  tokenMode = true; const first = uiMode !== 'student'; uiMode = 'student';
+  try { history.replaceState(null, '', tokUrl(readTokens())); } catch (e) {}
+  setManifest();
+  if (!stuData) { try { stuData = JSON.parse(localStorage.getItem(TSK) || 'null'); } catch (e) { stuData = null; } }
+  if (first) { hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); }
+  if (stuData) renderStudent(); else sMsg('Yükleniyor…');
+  loadTokens(true);
+}
+async function loadTokens(quiet) {
+  if (!sb) return;
+  const toks = readTokens();
+  const rs = await Promise.all(toks.map(t => sb.rpc('token_view', { p_token: t }).then(r => r, e => ({ error: e }))));
+  if (!tokenMode) return;
+  if (rs.some(r => r.error)) { if (!quiet || !stuData) sMsg('Bilgiler yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); if (stuData) return; }
+  const keep = [], T = [];
+  rs.forEach((r, i) => { if (r.error) { keep.push(toks[i]); return; } if (r.data) { keep.push(toks[i]); T.push(r.data); } });
+  if (keep.length !== toks.length) { saveTokens(keep); try { history.replaceState(null, '', keep.length ? tokUrl(keep) : location.pathname); } catch (e) {} setManifest(); }
+  if (!T.length) {
+    if (rs.some(r => r.error)) return;
+    tokenMode = false; uiMode = null; stuData = null; try { localStorage.removeItem(TSK); } catch (e) {}
+    if (me) { openApp(me); return; }
+    showAuth(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninden yeni bağlantıyı iste.'; return;
+  }
+  stuData = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar });
+  try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (e) {}
+  sMsg(''); renderStudent();
+}
+
 /* ---------- student accounts ---------- */
 const SK = 'krcStu', RK = 'krcRole';
 let uiMode = null, stuData = null, spage = 'prog', asStudent = false;
@@ -1164,6 +1208,7 @@ function showSPage(p) {
 $('sTabbar').addEventListener('click', e => { const b = e.target.closest('button[data-spage]'); if (b) showSPage(b.dataset.spage); });
 const sMsg = t => { $('sMsg').textContent = t; $('sMsg').hidden = !t; };
 async function loadStudent(quiet) {
+  if (tokenMode) return loadTokens(quiet);
   if (!sb || !me || uiMode !== 'student') return;
   const r = await sb.rpc('student_view');
   if (uiMode !== 'student') return;
@@ -1175,10 +1220,11 @@ function renderStudent() {
   const d = stuData || {};
   $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik');
   $('sLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
-  $('sWho').textContent = (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
+  $('sWho').textContent = tokenMode ? (d.name ? 'Öğrenci: ' + d.name : '') : (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
+  $('sOut').textContent = tokenMode ? 'Bu telefondan çıkar' : 'Çıkış yap';
   const T = Array.isArray(d.teachers) && d.teachers.length ? d.teachers : [d];
   const multi = T.length > 1, today = (new Date().getDay() + 6) % 7;
-  $('sAddT').hidden = !Array.isArray(d.teachers);
+  $('sAddT').hidden = tokenMode || !Array.isArray(d.teachers);
   const tName = t => (bTxt(t.brand1, 'KRC') + ' ' + bTxt(t.brand2, 'Matematik')).trim();
   const list = [];
   T.forEach(t => {
@@ -1215,7 +1261,7 @@ function renderStudent() {
 }
 let stuFiles = [];
 function openAddTeacher() {
-  if ($('sAddT').hidden) { toast('Bu saate ders eklemek için öğretmeninle konuş.'); return; }
+  if ($('sAddT').hidden) { toast(tokenMode ? 'Yeni öğretmeninin gönderdiği bağlantıya dokunman yeterli; dersleri burada birleşir.' : 'Bu saate ders eklemek için öğretmeninle konuş.'); return; }
   $('atE').textContent = ''; $('atScrim').classList.add('open'); if (!$('atTc').value) setTimeout(() => $('atTc').focus(), 50);
 }
 $('sAddT').onclick = openAddTeacher;
@@ -1235,43 +1281,43 @@ $('atF').addEventListener('submit', async e => {
   E.textContent = r;
 });
 $('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } const b = e.target.closest('[data-sopen]'); if (b) openFile(stuFiles.find(n => n.id === b.dataset.sopen)); });
-$('sOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
+$('sOut').onclick = async () => {
+  if (tokenMode) {
+    if (!confirm('Bu telefondaki öğrenci bağlantıları silinsin mi? Tekrar görmek için öğretmeninin gönderdiği bağlantıya dokunman gerekir.')) return;
+    saveTokens([]); try { localStorage.removeItem(TSK); } catch (e) {} tokenMode = false; uiMode = null; stuData = null;
+    try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest();
+    if (me) openApp(me); else showAuth(); return;
+  }
+  if (sb) try { await sb.auth.signOut(); } catch (e) {}
+};
 
 /* teacher: invite codes in the lesson sheet */
 const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % 32]).join('');
-const waLink = (name, code) => 'https://wa.me/?text=' + encodeURIComponent(`Merhaba! ${name} için ders programını ve ders PDF’lerini buradan görebilirsin: https://krcmatematik.github.io\n“Yeni hesap aç” → “Öğrenciyim”i seç ve şu davet kodunu yaz: ${code}`);
+const waLink = (name, url) => 'https://wa.me/?text=' + encodeURIComponent(`Merhaba! ${name} için ders programı ve ders notları bu bağlantıda: ${url}\nBağlantıya dokunman yeterli, kayıt ya da şifre gerekmez. İstersen “Ana ekrana ekle” ile uygulama gibi kullanabilirsin.`);
 let stuCodeFor = '';
-async function showStuCode(name) {
+const stuUrl = tk => 'https://krcmatematik.github.io/?o=' + tk;
+async function showStuCode(name, renew) {
   stuCodeFor = name || '';
   const box = $('edStu');
-  box.hidden = true; return;
   if (!name || !sb || uiMode !== 'teacher') { box.hidden = true; return; }
   box.hidden = false; $('edStuP').textContent = 'Yükleniyor…'; $('edStuA').innerHTML = '';
-  const r = await sb.from('student_codes').select('code,used_by,created_at').eq('sid', sid(name)).order('created_at', { ascending: false });
+  let r; try { r = await sb.rpc('student_token', { p_name: name, p_new: !!renew }); } catch (e) { r = { error: e }; }
   if (stuCodeFor !== name) return;
-  if (r.error) { $('edStuP').textContent = 'Kod bilgisi alınamadı.'; return; }
-  const rows = r.data || [], used = rows.filter(c => c.used_by).length, open = rows.find(c => !c.used_by);
-  let t = used ? `${name} uygulamaya bağlandı ✓ (${used} hesap). Ders saatlerini ve paylaştığın PDF’leri görebiliyor.` : `${name} kendi telefonundan ders saatlerini ve paylaştığın PDF’leri görebilsin.`;
-  if (open) t += ` Davet kodu: ${open.code}`;
-  $('edStuP').textContent = t;
-  $('edStuA').innerHTML = open
-    ? `<button type="button" class="btn sec" data-sc="copy" data-code="${esc(open.code)}">Kodu kopyala</button><a class="btn sec" target="_blank" rel="noopener" href="${esc(waLink(name, open.code))}">WhatsApp ile gönder</a>`
-    : `<button type="button" class="btn sec" data-sc="new">${used ? 'Bir kod daha oluştur (veli için)' : 'Davet kodu oluştur'}</button>`;
+  if (r.error || !r.data) { $('edStuP').textContent = 'Bağlantı alınamadı, internet bağlantını kontrol et.'; return; }
+  const url = stuUrl(r.data);
+  $('edStuP').textContent = `${name} bu bağlantıya dokununca ders saatlerini ve paylaştığın notları görür. Kayıt ya da şifre gerekmez.`;
+  $('edStuA').innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(waLink(name, url))}">WhatsApp ile gönder</a><button type="button" class="btn sec" data-sc="copy" data-url="${esc(url)}">Kopyala</button><button type="button" class="btn sec" data-sc="new">Yenile</button>`;
 }
 $('edStuA').addEventListener('click', async e => {
   const b = e.target.closest('button[data-sc]'); if (!b) return;
   const name = stuCodeFor; if (!name) return;
   if (b.dataset.sc === 'copy') {
-    try { await navigator.clipboard.writeText(b.dataset.code); toast('Kod kopyalandı: ' + b.dataset.code); } catch (err) { toast('Kod: ' + b.dataset.code); }
+    try { await navigator.clipboard.writeText(b.dataset.url); toast('Bağlantı kopyalandı'); } catch (err) { toast(b.dataset.url); }
     return;
   }
-  b.disabled = true;
-  let ok = false;
-  for (let i = 0; i < 4 && !ok; i++) { const r = await sb.from('student_codes').insert({ code: newCode(), teacher_id: me.id, sid: sid(name), name }); ok = !r.error; }
-  b.disabled = false;
-  if (!ok) { $('edStuP').textContent = 'Kod oluşturulamadı, tekrar dene.'; return; }
-  showStuCode(name);
+  if (!confirm(name + ' için yeni bağlantı oluşturulsun mu? Eski bağlantı artık çalışmaz.')) return;
+  b.disabled = true; await showStuCode(name, true); toast('Yeni bağlantı hazır, öğrenciye tekrar gönder');
 });
 
 $('ntSh').addEventListener('change', () => { ntShTouched = true; $('ntE').textContent = ''; });
@@ -1508,7 +1554,9 @@ if ('serviceWorker' in navigator) addEventListener('load', () => navigator.servi
 /* ---------- start ---------- */
 setTab(false);
 const cached = readCache(), stuCached = readStu();
+const useTokens = !recovering && (TOK_PARAM.length > 0 || (!cached && !stuCached && readTokens().length > 0));
 if (recovering) showAuth('Yükleniyor…');
+else if (useTokens) { tokenMode = true; uiMode = null; hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); try { stuData = JSON.parse(localStorage.getItem(TSK) || 'null'); } catch (e) {} if (stuData) renderStudent(); else sMsg('Yükleniyor…'); uiMode = 'student'; }
 else if (stuCached) {
   stuData = stuCached.data; me = { id: stuCached.uid, email: stuCached.email };
   if (!cachedRole(me.id)) saveRole('student');
@@ -1524,15 +1572,17 @@ function start() {
   if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: recovering, flowType: 'implicit', storageKey: TK, lock: (name, timeout, fn) => fn() } });
   if (!me) { $('authBox').hidden = true; }
-  if (OGP) { $('aTc').value = OGP; $('atTc').value = OGP; $('cTc').value = OGP; if (!me) { setTab(true); setRoleChoice(true); } pickerLookup('a'); pickerLookup('at'); pickerLookup('c'); }
+  if (OGP) { $('atTc').value = OGP; $('cTc').value = OGP; pickerLookup('at'); pickerLookup('c'); }
   if (recErr && !recovering) {
     clearHash();
     setTimeout(() => { if (!me) { showAuth(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
   }
+  if (tokenMode) { uiMode = null; openTokenStudent(); }
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session && session.user;
     setTimeout(() => {
       if (u && recovering) { me = u; showRecover(); return; }
+      if (tokenMode) { me = u || null; return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
     }, 0);
