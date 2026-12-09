@@ -173,6 +173,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .gchips button small{font-weight:600;opacity:.75;margin-left:4px}
 .gchips button[aria-pressed=true]{background:var(--or);color:#fff}
 .grp{margin:0 0 12px}
+.slot.sadd{cursor:pointer;font:inherit;color:inherit}
+.slot .tn{display:block;font-size:13px;font-weight:600;color:var(--soft);margin-top:2px}
 .grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;padding:10px 4px;color:var(--ink)}
 .grp>summary::-webkit-details-marker{display:none}
 .grp>summary::before{content:'📁';font-size:18px}
@@ -305,8 +307,18 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <section id="sNotes" hidden style="margin-top:22px">
     <div id="sFiles" class="nlist"></div>
   </section>
-  <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sOut">Çıkış yap</button></span></div>
+  <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sAddT" hidden>+ Öğretmen ekle</button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
 </main>
+<div class="scrim" id="atScrim">
+  <form class="sheet" id="atF" autocomplete="off">
+    <h3>Öğretmen ekle</h3>
+    <p>Yeni öğretmeninden aldığın 6 karakterli davet kodunu yaz. Onun derslerini ve paylaştığı notları da burada görürsün; diğer öğretmenlerin silinmez.</p>
+    <label for="atC">Davet kodu</label>
+    <input class="inp" id="atC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+    <div class="err" id="atE" role="alert"></div>
+    <div class="acts"><button class="btn" type="submit" id="atBtn">Ekle</button><button type="button" class="btn sec" id="atX">Vazgeç</button></div>
+  </form>
+</div>
 <nav class="tabbar two" id="sTabbar" hidden aria-label="Sayfalar">
   <button type="button" data-spage="prog" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ders Programım</button>
   <button type="button" data-spage="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notlarım</button>
@@ -1072,31 +1084,68 @@ function renderStudent() {
   $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik');
   $('sLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
   $('sWho').textContent = (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
-  const hrs = d.hours || {}, today = (new Date().getDay() + 6) % 7;
-  const list = (d.lessons || []).map(l => {
-    const dk = String(l.k).slice(0, 3), di = ALL.findIndex(a => a[0] === dk);
-    const st = String(l.k).slice(4, 6) + ':' + String(l.k).slice(6, 8);
-    const row = (Array.isArray(hrs[dk]) ? hrs[dk] : []).map(String).find(r => r.startsWith(st + '-'));
-    return di >= 0 && row && TM.test(st) ? { di, st, en: row.split('-')[1], online: !!l.online } : null;
-  }).filter(Boolean).sort((a, b) => a.di - b.di || a.st.localeCompare(b.st));
-  const slotHtml = x => `<div class="slot f"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who">Ders${x.online ? '<span class="on">Online</span>' : ''}</span></div>`;
-  const tl = list.filter(x => x.di === today);
-  $('sToday').innerHTML = !list.length ? '' : tl.length
-    ? `<section class="day today"><div class="dh"><h2>Bugün · <span class="dn">${esc(ALL[today][1])}</span></h2><small>${tl.length} ders</small></div>${tl.map(slotHtml).join('')}</section>`
-    : `<div class="rest">Bugün (${esc(ALL[today][1])}) dersin yok.</div>`;
-  const byDay = {}; list.forEach(x => (byDay[x.di] = byDay[x.di] || []).push(x));
-  $('sDays').innerHTML = list.length ? Object.keys(byDay).map(Number).sort((a, b) => a - b).map(i => `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${esc(ALL[i][1])}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2></div>${byDay[i].map(slotHtml).join('')}</section>`).join('')
-    : '<div class="blank">Henüz programında ders görünmüyor. Öğretmenin seni ders programına eklediğinde burada görünecek.</div>';
-  $('sWk').hidden = !list.length;
-  const L = d.last;
-  $('sLast').innerHTML = L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : '';
-  const files = (d.files || []).filter(n => n.file_path || okLink(n.link_url));
+  const T = Array.isArray(d.teachers) && d.teachers.length ? d.teachers : [d];
+  const multi = T.length > 1, today = (new Date().getDay() + 6) % 7;
+  $('sAddT').hidden = !Array.isArray(d.teachers);
+  const tName = t => (bTxt(t.brand1, 'KRC') + ' ' + bTxt(t.brand2, 'Matematik')).trim();
+  const list = [];
+  T.forEach(t => {
+    const hrs = t.hours || {};
+    (t.lessons || []).forEach(l => {
+      const dk = String(l.k).slice(0, 3), di = ALL.findIndex(a => a[0] === dk);
+      const st = String(l.k).slice(4, 6) + ':' + String(l.k).slice(6, 8);
+      const row = (Array.isArray(hrs[dk]) ? hrs[dk] : []).map(String).find(r => r.startsWith(st + '-'));
+      if (di >= 0 && row && TM.test(st)) list.push({ di, st, en: row.split('-')[1], online: !!l.online, tn: multi ? tName(t) : '' });
+    });
+  });
+  const mins = s => +s.slice(0, 2) * 60 + +s.slice(3);
+  const dayRows = i => {
+    const les = list.filter(x => x.di === i);
+    const empty = (STD_HOURS[ALL[i][0]] || []).map(r => r.split('-')).filter(([s, e]) => !les.some(x => mins(s) < mins(x.en) && mins(x.st) < mins(e))).map(([s, e]) => ({ st: s, en: e, empty: true }));
+    return les.concat(empty).sort((a, b) => a.st.localeCompare(b.st));
+  };
+  const slotHtml = x => x.empty
+    ? `<button type="button" class="slot sadd"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who"><span class="free">Boş · Ders ekle · Öğretmen ekle</span></span></button>`
+    : `<div class="slot f"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who">Ders${x.online ? '<span class="on">Online</span>' : ''}${x.tn ? `<span class="tn">${esc(x.tn)}</span>` : ''}</span></div>`;
+  const dayHtml = (i, isToday) => { const rows = dayRows(i), n = rows.filter(x => !x.empty).length; return `<section class="day${isToday ? ' today' : ''}"><div class="dh"><h2>${isToday ? 'Bugün · <span class="dn">' + esc(ALL[i][1]) + '</span>' : esc(ALL[i][1])}</h2><small>${n} ders</small></div>${rows.map(slotHtml).join('') || '<div class="rest">Bu gün ders yok.</div>'}</section>`; };
+  $('sToday').innerHTML = dayHtml(today, true);
+  $('sDays').innerHTML = ALL.map((a, i) => i).filter(i => i !== today).map(i => dayHtml(i, false)).join('');
+  $('sWk').hidden = false; $('sWk').textContent = 'Haftalık programım';
+  $('sLast').innerHTML = T.map(t => { const L = t.last; return L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${multi ? ' · ' + esc(tName(t)) : ''}${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : ''; }).join('');
+  const files = [];
+  T.forEach(t => (t.files || []).forEach(n => { if (n.file_path || okLink(n.link_url)) files.push(Object.assign({}, n, { tn: multi ? tName(t) : '' })); }));
+  files.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  stuFiles = files;
   if (sLibG !== 'all' && !files.some(n => String(n.grade || 0) === sLibG)) sLibG = 'all';
-  const scard = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-sopen')}</div></div>`;
+  const scard = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${n.tn ? `<span class="ntag">${esc(n.tn)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-sopen')}</div></div>`;
   $('sFiles').innerHTML = files.length ? libChips(files, sLibG) + libGroups(files, sLibG, scard)
     : '<div class="blank">Öğretmenin henüz PDF paylaşmadı.</div>';
 }
-$('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } const b = e.target.closest('[data-sopen]'); if (b && stuData) openFile((stuData.files || []).find(n => n.id === b.dataset.sopen)); });
+let stuFiles = [];
+function openAddTeacher() {
+  if ($('sAddT').hidden) { toast('Bu saate ders eklemek için öğretmeninle konuş.'); return; }
+  $('atC').value = ''; $('atE').textContent = ''; $('atScrim').classList.add('open'); setTimeout(() => $('atC').focus(), 50);
+}
+$('sAddT').onclick = openAddTeacher;
+$('sProg').addEventListener('click', e => { if (e.target.closest('.sadd')) openAddTeacher(); });
+$('atX').onclick = () => $('atScrim').classList.remove('open');
+$('atScrim').addEventListener('click', e => { if (e.target === $('atScrim')) $('atScrim').classList.remove('open'); });
+$('atC').addEventListener('input', () => $('atE').textContent = '');
+$('atF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const code = $('atC').value.trim().toUpperCase(), E = $('atE');
+  if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı.'; return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('atBtn').disabled = true;
+  try {
+    const r = await sb.rpc('claim_student_code', { p_code: code });
+    if (r.data && r.data.ok) { $('atScrim').classList.remove('open'); toast('Öğretmen eklendi'); loadStudent(); return; }
+    const er = r.data && r.data.error;
+    E.textContent = er === 'self' ? 'Kendi verdiğin kodu kullanamazsın.' : 'Bu kod geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.';
+  } catch (err) { E.textContent = 'Eklenemedi, internet bağlantını kontrol edip tekrar dene.'; }
+  finally { $('atBtn').disabled = false; }
+});
+$('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } const b = e.target.closest('[data-sopen]'); if (b) openFile(stuFiles.find(n => n.id === b.dataset.sopen)); });
 $('sOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
 
 /* teacher: invite codes in the lesson sheet */
