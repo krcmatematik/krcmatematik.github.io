@@ -213,8 +213,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
             <button type="button" role="radio" id="rS" aria-selected="false" aria-checked="false">Öğrenciyim</button>
           </div>
           <div id="codeX" hidden>
-            <label for="aC">Davet kodu</label>
-            <input class="inp" id="aC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+            <label for="aTc">Öğretmen kodu</label>
+            <input class="inp" id="aTc" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Örn. krc-matematik">
+            <div class="hint" id="aTi" style="text-align:left;margin-top:6px"></div>
+            <div id="aNmX" hidden><label for="aNm">Adın</label><select class="inp" id="aNm"></select><input class="inp" id="aNm2" maxlength="60" placeholder="Adını ve soyadını yaz" hidden style="margin-top:8px"></div>
           </div>
         </div>
         <label for="aE">E-posta</label>
@@ -247,8 +249,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
       <div class="acts"><button class="btn" id="rBtn" type="submit">Şifreyi kaydet</button></div>
     </form>
     <div id="claimBox" hidden>
-      <label for="cC">Davet kodu</label>
-      <input class="inp" id="cC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+      <label for="cTc">Öğretmen kodu</label>
+            <input class="inp" id="cTc" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Örn. krc-matematik">
+            <div class="hint" id="cTi" style="text-align:left;margin-top:6px"></div>
+            <div id="cNmX" hidden><label for="cNm">Adın</label><select class="inp" id="cNm"></select><input class="inp" id="cNm2" maxlength="60" placeholder="Adını ve soyadını yaz" hidden style="margin-top:8px"></div>
       <div class="err" id="cE" role="alert"></div>
       <div class="acts"><button type="button" class="btn" id="cBtn">Bağlan</button><button type="button" class="btn sec" id="cOut">Çıkış yap</button></div>
     </div>
@@ -275,7 +279,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div id="todayV"></div>
   <div class="days" id="days"></div>
   <div class="note"><span id="who"></span>
-    <span class="acts2"><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
+    <span class="acts2"><button class="ghost hot" id="icB">Öğrenci bağlantım</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
   </section>
   <section id="tabNotes" hidden>
     <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ PDF / Not ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
@@ -309,12 +313,25 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   </section>
   <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sAddT" hidden>+ Öğretmen ekle</button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
 </main>
+<div class="scrim" id="icScrim">
+  <form class="sheet" id="icF" autocomplete="off">
+    <h3>Öğrenci bağlantım</h3>
+    <p>Bu bağlantıyı öğrencilerine ve velilere bir kez gönder. Bağlantıya dokunan öğrenci “Yeni hesap aç”ta adını listeden seçip kayıt olur; senin derslerini ve paylaştığın notları görür.</p>
+    <label for="icC">Öğretmen kodun</label>
+    <input class="inp" id="icC" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Örn. krc-matematik">
+    <div class="hint" id="icL" style="text-align:left;word-break:break-all;margin-top:8px"></div>
+    <div class="err" id="icE" role="alert"></div>
+    <div class="acts" style="flex-wrap:wrap"><button type="button" class="btn" id="icCopy">Bağlantıyı kopyala</button><a class="btn sec" id="icWa" target="_blank" rel="noopener">WhatsApp ile gönder</a><button class="btn sec" type="submit" id="icSave">Kodu kaydet</button><button type="button" class="btn sec" id="icX">Kapat</button></div>
+  </form>
+</div>
 <div class="scrim" id="atScrim">
   <form class="sheet" id="atF" autocomplete="off">
     <h3>Öğretmen ekle</h3>
-    <p>Yeni öğretmeninden aldığın 6 karakterli davet kodunu yaz. Onun derslerini ve paylaştığı notları da burada görürsün; diğer öğretmenlerin silinmez.</p>
-    <label for="atC">Davet kodu</label>
-    <input class="inp" id="atC" maxlength="6" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Örn. K7M2QX" style="text-transform:uppercase;letter-spacing:.2em;font-weight:700">
+    <p>Yeni öğretmeninin kodunu yaz ve adını seç. Onun derslerini ve paylaştığı notları da burada görürsün; diğer öğretmenlerin silinmez.</p>
+    <label for="atTc">Öğretmen kodu</label>
+            <input class="inp" id="atTc" maxlength="40" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Örn. krc-matematik">
+            <div class="hint" id="atTi" style="text-align:left;margin-top:6px"></div>
+            <div id="atNmX" hidden><label for="atNm">Adın</label><select class="inp" id="atNm"></select><input class="inp" id="atNm2" maxlength="60" placeholder="Adını ve soyadını yaz" hidden style="margin-top:8px"></div>
     <div class="err" id="atE" role="alert"></div>
     <div class="acts"><button class="btn" type="submit" id="atBtn">Ekle</button><button type="button" class="btn sec" id="atX">Vazgeç</button></div>
   </form>
@@ -518,12 +535,9 @@ $('authF').addEventListener('submit', async e => {
     if (signUp) {
       let meta = { role: 'teacher' };
       if (asStudent) {
-        const code = $('aC').value.trim().toUpperCase();
-        if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı. Öğretmeninden aldığın kodu yaz.'; return; }
-        const c = await sb.rpc('check_student_code', { p_code: code });
-        if (c.error) throw c.error;
-        if (!c.data || !c.data.ok) { E.textContent = 'Bu davet kodu geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.'; return; }
-        meta = { role: 'student', code };
+        const v = pickerValue('a');
+        if (v.err) { E.textContent = v.err; return; }
+        meta = { role: 'student', tcode: v.code, tname: v.name };
       }
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
       if (error) throw error;
@@ -595,7 +609,7 @@ async function loadAll(quiet) {
   if (!sb || !me || loading || uiMode !== 'teacher') return; loading = true;
   try {
     const [p, s, t, nt, fe, py] = await Promise.all([
-      sb.from('programs').select('hours,avatar,brand1,brand2').maybeSingle(),
+      sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw'),
       sb.from('notes').select(NCOLS).order('created_at', { ascending: false }),
@@ -609,10 +623,11 @@ async function loadAll(quiet) {
     const noHours = !p.data || p.data.hours == null;
     setHours(noHours ? STD_HOURS : p.data.hours);
     if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
+    myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
     avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
-    showMsg(''); render(); saveCache();
+    showMsg(''); render(); saveCache(); if (!myCode) ensureCode();
   } catch (err) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
   } finally { loading = false; }
@@ -975,6 +990,83 @@ $('ntDel').onclick = async () => {
   });
 };
 
+/* ---------- teacher code (öğrenci bağlantısı) ---------- */
+const OGP = (() => { try { return (new URLSearchParams(location.search).get('ogretmen') || '').trim(); } catch (e) { return ''; } })();
+const slug = s => String(s || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
+const codeLink = c => 'https://krcmatematik.github.io/?ogretmen=' + encodeURIComponent(c);
+let myCode = '';
+async function ensureCode() {
+  if (!sb || !me || myCode) return;
+  const base = slug(bTxt(brand1, 'KRC') + ' ' + bTxt(brand2, 'Matematik')) || 'ogretmen';
+  for (let i = 0; i < 6 && !myCode; i++) {
+    const c = i ? base + '-' + (i + 1) : base;
+    if (c.length < 3) continue;
+    const r = await sb.from('programs').upsert({ user_id: me.id, invite_code: c, updated_at: new Date().toISOString() });
+    if (!r.error) myCode = c; else if (!/duplicate|unique|23505/i.test(String(r.error.message || r.error.code))) return;
+  }
+}
+function icShow() {
+  const c = slug($('icC').value) || myCode;
+  $('icL').textContent = c ? codeLink(c) : '';
+  $('icWa').href = 'https://wa.me/?text=' + encodeURIComponent('Merhaba! Ders programını ve ders notlarını buradan görebilirsin: ' + codeLink(c) + '\nBağlantıya dokun, “Yeni hesap aç”ta adını seç ve kayıt ol.');
+}
+$('icB').onclick = async () => {
+  if (!myCode) await ensureCode();
+  $('icC').value = myCode; $('icE').textContent = ''; icShow(); $('icScrim').classList.add('open');
+};
+$('icC').addEventListener('input', () => { $('icE').textContent = ''; icShow(); });
+$('icX').onclick = () => $('icScrim').classList.remove('open');
+$('icScrim').addEventListener('click', e => { if (e.target === $('icScrim')) $('icScrim').classList.remove('open'); });
+$('icCopy').onclick = async () => { const l = codeLink(slug($('icC').value) || myCode); try { await navigator.clipboard.writeText(l); toast('Bağlantı kopyalandı'); } catch (e) { toast(l); } };
+$('icF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const c = slug($('icC').value), E = $('icE');
+  if (c.length < 3) { E.textContent = 'Kod en az 3 harf olmalı. Örn. krc-matematik'; return; }
+  if (c === myCode) { E.textContent = ''; toast('Kod zaten bu'); return; }
+  if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
+  $('icSave').disabled = true;
+  const r = await sb.from('programs').upsert({ user_id: me.id, invite_code: c, updated_at: new Date().toISOString() });
+  $('icSave').disabled = false;
+  if (r.error) { E.textContent = /duplicate|unique|23505/i.test(String(r.error.message || r.error.code)) ? 'Bu kodu başka bir öğretmen kullanıyor, başka bir kod dene.' : 'Kaydedilemedi, tekrar dene.'; return; }
+  myCode = c; $('icC').value = c; icShow(); toast('Kodun kaydedildi. Eski bağlantı artık çalışmaz.');
+});
+/* öğretmen kodu + ad seçimi (kayıt, bağlanma, öğretmen ekleme) */
+const pick = {};
+async function pickerLookup(p) {
+  const code = slug($(p + 'Tc').value);
+  pick[p] = null; $(p + 'NmX').hidden = true;
+  if (code.length < 3) { $(p + 'Ti').textContent = ''; return; }
+  if (!sb) { $(p + 'Ti').textContent = 'İnternete bağlanılamadı.'; return; }
+  $(p + 'Ti').textContent = 'Aranıyor…';
+  let r; try { r = await sb.rpc('teacher_by_code', { p_code: code }); } catch (e) { r = { error: e }; }
+  if (slug($(p + 'Tc').value) !== code) return;
+  if (r.error || !r.data || !r.data.ok) { $(p + 'Ti').textContent = 'Bu kodla bir öğretmen bulunamadı. Kodu öğretmenine sor.'; return; }
+  pick[p] = { code };
+  $(p + 'Ti').textContent = '✓ Öğretmen: ' + (bTxt(r.data.brand1, 'KRC') + ' ' + bTxt(r.data.brand2, 'Matematik')).trim();
+  const names = r.data.names || [];
+  $(p + 'Nm').innerHTML = (names.length ? '<option value="">Adını seç</option>' : '') + names.map(n => `<option>${esc(n)}</option>`).join('') + '<option value="__other">Listede yok, adımı yazacağım</option>';
+  if (!names.length) $(p + 'Nm').value = '__other';
+  $(p + 'Nm2').hidden = $(p + 'Nm').value !== '__other';
+  $(p + 'NmX').hidden = false;
+}
+function pickerValue(p) {
+  if (!pick[p]) return { err: slug($(p + 'Tc').value).length < 3 ? 'Öğretmeninin kodunu yaz (örn. krc-matematik).' : 'Bu kodla bir öğretmen bulunamadı. Kodu öğretmenine sor.' };
+  const v = $(p + 'Nm').value, name = v === '__other' ? $(p + 'Nm2').value.trim() : v;
+  if (!name) return { err: 'Adını listeden seç ya da yaz.' };
+  return { code: pick[p].code, name };
+}
+['a', 'c', 'at'].forEach(p => {
+  let t = 0;
+  $(p + 'Tc').addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => pickerLookup(p), 450); $(p === 'a' ? 'aErr' : p + 'E').textContent = ''; });
+  $(p + 'Nm').addEventListener('change', () => { $(p + 'Nm2').hidden = $(p + 'Nm').value !== '__other'; if (!$(p + 'Nm2').hidden) $(p + 'Nm2').focus(); });
+});
+async function joinTeacher(v) {
+  let r; try { r = await sb.rpc('join_teacher', { p_code: v.code, p_name: v.name }); } catch (e) { r = { error: e }; }
+  if (r.data && r.data.ok) return true;
+  const er = r.data && r.data.error;
+  return er === 'teacher' ? 'Bu hesapta öğretmen programı var. Öğrenci hesabı için başka bir e-postayla kayıt ol.' : er === 'invalid' ? 'Bu kodla bir öğretmen bulunamadı.' : er === 'name' ? 'Adını yaz.' : 'Bağlanılamadı, internet bağlantını kontrol edip tekrar dene.';
+}
+
 /* ---------- student accounts ---------- */
 const SK = 'krcStu', RK = 'krcRole';
 let uiMode = null, stuData = null, spage = 'prog', asStudent = false;
@@ -1008,7 +1100,8 @@ function openStudent() {
 function setRole(rl) { saveRole(rl); rl === 'student' ? openStudent() : openTeacher(); }
 function showClaim() {
   uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('claimBox').hidden = false;
-  $('authP').textContent = 'Öğrenci hesabın açıldı ama öğretmenine bağlanamadı. Öğretmeninden aldığın davet kodunu yaz.';
+  $('authP').textContent = 'Öğrenci hesabın açıldı ama öğretmenine bağlanamadı. Öğretmeninin kodunu yaz ve adını seç.';
+  if (OGP && !$('cTc').value) { $('cTc').value = OGP; pickerLookup('c'); }
   $('cE').textContent = '';
 }
 async function resolveRole(u) {
@@ -1022,7 +1115,8 @@ async function resolveRole(u) {
   let rl = r.data ? r.data.role : null;
   const meta = u.user_metadata || {};
   if (!rl && meta.role === 'student') {
-    if (meta.code) { const c = await sb.rpc('claim_student_code', { p_code: meta.code }); if (c.data && c.data.ok) rl = 'student'; }
+    if (meta.tcode) { const c = await sb.rpc('join_teacher', { p_code: meta.tcode, p_name: meta.tname || '' }); if (c.data && c.data.ok) rl = 'student'; }
+    else if (meta.code) { const c = await sb.rpc('claim_student_code', { p_code: meta.code }); if (c.data && c.data.ok) rl = 'student'; }
     if (!rl) { showClaim(); return; }
   }
   setRole(rl || 'teacher');
@@ -1036,28 +1130,26 @@ function openApp(user) {
   resolveRole(user);
 }
 $('cBtn').onclick = async () => {
-  const code = $('cC').value.trim().toUpperCase(), E = $('cE');
-  if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı.'; return; }
+  const E = $('cE'), v = pickerValue('c');
+  if (v.err) { E.textContent = v.err; return; }
   if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
   $('cBtn').disabled = true;
-  const r = await sb.rpc('claim_student_code', { p_code: code });
+  const r = await joinTeacher(v);
   $('cBtn').disabled = false;
-  if (r.data && r.data.ok) { setRole('student'); return; }
-  const er = r.data && r.data.error;
-  E.textContent = er === 'teacher' ? 'Bu hesapta öğretmen programı var. Öğrenci hesabı için başka bir e-postayla kayıt ol.' : er === 'self' ? 'Kendi verdiğin kodu kullanamazsın.' : 'Bu kod geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.';
+  if (r === true) { setRole('student'); return; }
+  E.textContent = r;
 };
-$('cC').addEventListener('input', () => $('cE').textContent = '');
 $('cOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
 function setRoleChoice(st) {
   asStudent = st;
   $('rT').setAttribute('aria-selected', st ? 'false' : 'true'); $('rT').setAttribute('aria-checked', st ? 'false' : 'true');
   $('rS').setAttribute('aria-selected', st ? 'true' : 'false'); $('rS').setAttribute('aria-checked', st ? 'true' : 'false');
   $('codeX').hidden = !st; $('aErr').textContent = '';
-  if (signUp) $('aHint').textContent = st ? 'Öğretmenin seni programına eklediyse ders saatlerini ve paylaştığı PDF’leri görürsün.' : 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.';
+  if (signUp) $('aHint').textContent = st ? 'Kayıt olunca öğretmeninin senin için yazdığı ders saatlerini ve paylaştığı notları görürsün.' : 'Şifren en az 6 karakter olsun. Programın sadece sana görünür.';
 }
 $('rT').onclick = () => setRoleChoice(false);
 $('rS').onclick = () => setRoleChoice(true);
-$('aC').addEventListener('input', () => $('aErr').textContent = '');
+
 
 /* student screens */
 const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Notlarım'] };
@@ -1124,26 +1216,23 @@ function renderStudent() {
 let stuFiles = [];
 function openAddTeacher() {
   if ($('sAddT').hidden) { toast('Bu saate ders eklemek için öğretmeninle konuş.'); return; }
-  $('atC').value = ''; $('atE').textContent = ''; $('atScrim').classList.add('open'); setTimeout(() => $('atC').focus(), 50);
+  $('atE').textContent = ''; $('atScrim').classList.add('open'); if (!$('atTc').value) setTimeout(() => $('atTc').focus(), 50);
 }
 $('sAddT').onclick = openAddTeacher;
 $('sProg').addEventListener('click', e => { if (e.target.closest('.sadd')) openAddTeacher(); });
 $('atX').onclick = () => $('atScrim').classList.remove('open');
 $('atScrim').addEventListener('click', e => { if (e.target === $('atScrim')) $('atScrim').classList.remove('open'); });
-$('atC').addEventListener('input', () => $('atE').textContent = '');
+
 $('atF').addEventListener('submit', async e => {
   e.preventDefault();
-  const code = $('atC').value.trim().toUpperCase(), E = $('atE');
-  if (!/^[A-Z2-9]{6}$/.test(code)) { E.textContent = 'Davet kodu 6 karakter olmalı.'; return; }
+  const E = $('atE'), v = pickerValue('at');
+  if (v.err) { E.textContent = v.err; return; }
   if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
   $('atBtn').disabled = true;
-  try {
-    const r = await sb.rpc('claim_student_code', { p_code: code });
-    if (r.data && r.data.ok) { $('atScrim').classList.remove('open'); toast('Öğretmen eklendi'); loadStudent(); return; }
-    const er = r.data && r.data.error;
-    E.textContent = er === 'self' ? 'Kendi verdiğin kodu kullanamazsın.' : 'Bu kod geçersiz ya da kullanılmış. Öğretmeninden yeni kod iste.';
-  } catch (err) { E.textContent = 'Eklenemedi, internet bağlantını kontrol edip tekrar dene.'; }
-  finally { $('atBtn').disabled = false; }
+  const r = await joinTeacher(v);
+  $('atBtn').disabled = false;
+  if (r === true) { $('atScrim').classList.remove('open'); toast('Öğretmen eklendi'); loadStudent(); return; }
+  E.textContent = r;
 });
 $('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } const b = e.target.closest('[data-sopen]'); if (b) openFile(stuFiles.find(n => n.id === b.dataset.sopen)); });
 $('sOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
@@ -1156,6 +1245,7 @@ let stuCodeFor = '';
 async function showStuCode(name) {
   stuCodeFor = name || '';
   const box = $('edStu');
+  box.hidden = true; return;
   if (!name || !sb || uiMode !== 'teacher') { box.hidden = true; return; }
   box.hidden = false; $('edStuP').textContent = 'Yükleniyor…'; $('edStuA').innerHTML = '';
   const r = await sb.from('student_codes').select('code,used_by,created_at').eq('sid', sid(name)).order('created_at', { ascending: false });
@@ -1434,6 +1524,7 @@ function start() {
   if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: recovering, flowType: 'implicit', storageKey: TK, lock: (name, timeout, fn) => fn() } });
   if (!me) { $('authBox').hidden = true; }
+  if (OGP) { $('aTc').value = OGP; $('atTc').value = OGP; $('cTc').value = OGP; if (!me) { setTab(true); setRoleChoice(true); } pickerLookup('a'); pickerLookup('at'); pickerLookup('c'); }
   if (recErr && !recovering) {
     clearHash();
     setTimeout(() => { if (!me) { showAuth(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
