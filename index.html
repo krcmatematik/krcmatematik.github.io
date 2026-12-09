@@ -232,6 +232,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         <div class="hint" id="forgotX"><button type="button" class="lnk" id="forgotB">Şifremi unuttum</button></div>
       </form>
     </div>
+    <div id="aInstX" hidden style="margin-top:16px;padding-top:14px;border-top:2px solid var(--line)">
+      <button type="button" class="btn sec" id="aInst" style="width:100%">📲 Uygulamayı yükle</button>
+      <div class="hint" id="aInstH" hidden style="text-align:left"></div>
+    </div>
     <form id="recBox" hidden autocomplete="on" style="text-align:left">
       <label for="rP">Yeni şifre</label>
       <input class="inp" id="rP" type="password" autocomplete="new-password" minlength="6">
@@ -1328,14 +1332,29 @@ document.addEventListener('fullscreenchange', fsUpdate);
 document.addEventListener('webkitfullscreenchange', fsUpdate);
 fsUpdate();
 let installEvt = null;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installB').hidden = standalone(); });
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function aInstShow() { $('aInstX').hidden = standalone() || !(installEvt || isIOS); }
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installB').hidden = standalone(); aInstShow(); });
+$('aInst').onclick = async () => {
+  if (installEvt) {
+    installEvt.prompt();
+    try { await installEvt.userChoice; } catch (e) {}
+    installEvt = null; $('installB').hidden = true; aInstShow(); return;
+  }
+  const H = $('aInstH');
+  H.textContent = isIOS
+    ? 'iPhone’da: Safari’de alttaki Paylaş düğmesine (kare ve yukarı ok) dokun → “Ana Ekrana Ekle” → “Ekle”. Uygulama ana ekranına gelir.'
+    : 'Tarayıcının menüsünden (⋮) “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seç.';
+  H.hidden = !H.hidden;
+};
+aInstShow();
 $('installB').onclick = async () => {
   if (!installEvt) return;
   installEvt.prompt();
   try { await installEvt.userChoice; } catch (e) {}
   installEvt = null; $('installB').hidden = true;
 };
-addEventListener('appinstalled', () => { $('installB').hidden = true; toast('Uygulama ana ekrana eklendi'); });
+addEventListener('appinstalled', () => { $('installB').hidden = true; $('aInstX').hidden = true; toast('Uygulama ana ekrana eklendi'); });
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 /* ---------- start ---------- */
