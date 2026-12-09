@@ -168,6 +168,19 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 #aC::placeholder,#cC::placeholder{text-transform:none;letter-spacing:normal;font-weight:400}
 .stuP{margin:6px 0 0!important;color:var(--soft);font-size:14px;font-weight:500}
 .shr{font-style:normal;color:var(--freeInk);font-weight:600}
+.gchips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 0 4px;-webkit-overflow-scrolling:touch}
+.gchips button{flex:none;border:0;border-radius:999px;padding:0 14px;min-height:40px;font-weight:700;font-size:14px;background:var(--empty);color:var(--soft);white-space:nowrap}
+.gchips button small{font-weight:600;opacity:.75;margin-left:4px}
+.gchips button[aria-pressed=true]{background:var(--or);color:#fff}
+.grp{margin:0 0 12px}
+.grp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px;padding:10px 4px;color:var(--ink)}
+.grp>summary::-webkit-details-marker{display:none}
+.grp>summary::before{content:'📁';font-size:18px}
+.grp[open]>summary::before{content:'📂'}
+.grp>summary small{margin-left:auto;color:var(--soft);font-weight:600;font-size:13px}
+.grp>.gl{display:grid;gap:10px}
+.lnkb{text-decoration:none;color:inherit}.lnkb svg{stroke:#1A73E8}
+.ntag{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
 .lastBox{margin-top:16px;font-weight:500;line-height:1.5}.lastBox .lbT{color:var(--orD);font-weight:700;margin-bottom:4px}.lastBox i{font-style:normal;font-weight:700}
 #claimBox{text-align:left}
 [hidden]{display:none!important}
@@ -341,7 +354,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 </div>
 <div class="scrim" id="ntScrim">
   <form class="sheet" id="ntF" autocomplete="off">
-    <h3 id="ntT">PDF / Not ekle</h3><p id="ntP">PDF yükle ya da kısa bir not yaz. Öğrenciler sadece PDF’leri görür, yazılı notları göremez.</p>
+    <h3 id="ntT">PDF / Not ekle</h3><p id="ntP"></p>
+    <label for="ntG">Sınıf</label>
+    <select class="inp" id="ntG"><option value="">Genel (sınıfsız)</option><option value="5">5. sınıf · LGS</option><option value="6">6. sınıf · LGS</option><option value="7">7. sınıf · LGS</option><option value="8">8. sınıf · LGS</option><option value="9">9. sınıf · TYT/AYT</option><option value="10">10. sınıf · TYT/AYT</option><option value="11">11. sınıf · TYT/AYT</option><option value="12">12. sınıf · TYT/AYT</option></select>
+    <label for="ntTp">Konu klasörü (isteğe bağlı)</label>
+    <input class="inp" id="ntTp" list="topics" maxlength="80" placeholder="Örn. Üslü İfadeler">
+    <datalist id="topics"></datalist>
     <label for="ntS">Öğrenci (isteğe bağlı)</label>
     <input class="inp" id="ntS" list="names" maxlength="60" placeholder="Örn. Ela">
     <label for="ntSh">Öğrencilerin görebilir mi?</label>
@@ -349,8 +367,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <label>PDF dosyası</label>
     <div class="frow"><button type="button" class="btn sec" id="ntPick">PDF seç</button><span id="ntFn">Dosya seçilmedi</span><button type="button" class="lnk" id="ntFx" hidden>Kaldır</button></div>
     <input type="file" id="ntFile" accept="application/pdf,.pdf" hidden>
+    <div class="hint" style="margin-top:4px;text-align:left">En fazla 50 MB. Daha büyük PDF’leri Google Drive’a yükleyip bağlantısını aşağıya yapıştır.</div>
+    <label for="ntL">Bağlantı (Google Drive, YouTube vb. — isteğe bağlı)</label>
+    <input class="inp" id="ntL" type="text" inputmode="url" autocapitalize="off" spellcheck="false" maxlength="1000" placeholder="https://drive.google.com/…">
     <label for="ntB">Açıklama / not (isteğe bağlı)</label>
-    <textarea class="inp" id="ntB" rows="4" maxlength="2000" placeholder="Örn. 8. sınıf EBOB-EKOK çalışma kağıdı"></textarea>
+    <textarea class="inp" id="ntB" rows="4" maxlength="2000" placeholder="Örn. EBOB-EKOK çalışma kağıdı"></textarea>
     <div class="err" id="ntE"></div>
     <div class="acts"><button class="btn" type="submit">Kaydet</button><button type="button" class="btn red" id="ntDel">Sil</button><button type="button" class="btn sec" id="ntX">Vazgeç</button></div>
   </form>
@@ -555,7 +576,7 @@ async function loadAll(quiet) {
       sb.from('programs').select('hours,avatar,brand1,brand2').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw'),
-      sb.from('notes').select('id,body,student,created_at,file_path,file_name,file_size,share,student_sid').order('created_at', { ascending: false }),
+      sb.from('notes').select(NCOLS).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly'),
       sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false })
     ]);
@@ -779,18 +800,48 @@ const sheetClose = id => () => $(id).classList.remove('open');
 
 /* ---------- notes ---------- */
 let curNote = null, ntFileSel = null, ntFileGone = false;
-const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid';
+const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid,grade,topic,link_url';
 let ntShTouched = false;
 const PDF_ICON = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
 const fmtDT = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const fmtSize = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1048576).toFixed(1).replace('.', ',') + ' MB';
+const LINK_ICON = '<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
+const okLink = u => /^https:\/\/[^\s<>"]+$/i.test(String(u || ''));
+const gName = g => g ? g + '. sınıf' : 'Genel';
+const gFull = g => g ? g + '. sınıf · ' + (g <= 8 ? 'LGS' : 'TYT/AYT') : 'Genel';
+const linkHost = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'Bağlantı'; } };
+let libG = 'all', sLibG = 'all';
+function libChips(list, cur) {
+  if (!list.length) return '';
+  const cnt = {}; list.forEach(n => { const k = String(n.grade || 0); cnt[k] = (cnt[k] || 0) + 1; });
+  const keys = [5, 6, 7, 8, 9, 10, 11, 12, 0].map(String).filter(k => cnt[k]);
+  if (keys.length < 2 && cur === 'all') return '';
+  return `<div class="gchips" role="group" aria-label="Sınıf seç"><button type="button" data-g="all" aria-pressed="${cur === 'all'}">Tümü<small>${list.length}</small></button>${keys.map(k => `<button type="button" data-g="${k}" aria-pressed="${cur === k}">${esc(gName(+k))}<small>${cnt[k]}</small></button>`).join('')}</div>`;
+}
+function libGroups(list, cur, card) {
+  const shown = cur === 'all' ? list : list.filter(n => String(n.grade || 0) === cur);
+  const groups = new Map();
+  shown.forEach(n => { const k = (n.grade || 99) + '|' + (n.topic || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); });
+  const keys = [...groups.keys()].sort((a, b) => { const [ga, ta] = a.split('|'), [gb, tb] = b.split('|'); return (+ga - +gb) || (ta === '' ? 1 : tb === '' ? -1 : ta.localeCompare(tb, 'tr')); });
+  if (keys.length === 1 && !keys[0].split('|')[1] && cur !== 'all') return groups.get(keys[0]).map(card).join('');
+  return keys.map(k => {
+    const [g, t] = k.split('|'), items = groups.get(k);
+    const title = (cur === 'all' ? gFull(g === '99' ? 0 : +g) + (t ? ' › ' : '') : '') + (t || (cur === 'all' ? '' : 'Diğer'));
+    return `<details class="grp" open><summary>${esc(title)}<small>${items.length}</small></summary><div class="gl">${items.map(card).join('')}</div></details>`;
+  }).join('');
+}
+const fileBtns = (n, attr) => (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
+  + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
 function renderNotes() {
   $('nq').hidden = hide; $('noteAdd').hidden = hide;
   if (hide) { $('notesL').innerHTML = hiddenBox(); return; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
-  const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '')).toLocaleLowerCase('tr').includes(q));
-  $('notesL').innerHTML = list.length ? list.map(n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${n.file_path && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Tüm öğrencilerim görebilir' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path ? `<div class="nf"><button type="button" class="fbtn" data-open="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button></div>` : ''}</div>`).join('')
+  const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
+  if (libG !== 'all' && !list.some(n => String(n.grade || 0) === libG)) libG = 'all';
+  const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Tüm öğrencilerim görebilir' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
+  $('notesL').innerHTML = list.length ? libChips(list, libG) + libGroups(list, libG, card)
     : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Henüz kayıt yok. “+ PDF / Not ekle” ile ilk PDF’ini yükle.'}</div>`;
+  $('topics').innerHTML = [...new Set(notes.map(n => n.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')).map(t => `<option value="${esc(t)}">`).join('');
 }
 $('nq').addEventListener('input', renderNotes);
 function ntFileShow() {
@@ -803,8 +854,10 @@ function ntFileShow() {
 function openNote(n) {
   curNote = n || null; ntFileSel = null; ntFileGone = false;
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
-  $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da kısa bir not yaz; istersen bir öğrenciye bağla.';
+  $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da bağlantı ekle; sınıf ve konu seçersen kitaplıkta o klasörde görünür.';
   $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
+  $('ntG').value = n ? (n.grade ? String(n.grade) : '') : (libG !== 'all' && libG !== '0' ? libG : '');
+  $('ntTp').value = n ? (n.topic || '') : ''; $('ntL').value = n ? (n.link_url || '') : '';
   ntShTouched = false; $('ntSh').value = n ? (n.share || 'none') : 'all';
   $('ntDel').hidden = !n; $('ntE').textContent = ''; ntFileShow();
   $('ntScrim').classList.add('open');
@@ -819,6 +872,8 @@ async function openFile(n) {
 }
 $('noteAdd').onclick = () => openNote(null);
 $('notesL').addEventListener('click', e => {
+  const gb = e.target.closest('.gchips button'); if (gb) { libG = gb.dataset.g; renderNotes(); return; }
+  if (e.target.closest('a.fbtn') || e.target.closest('summary')) return;
   const f = e.target.closest('[data-open]');
   if (f) { openFile(notes.find(n => n.id === f.dataset.open)); return; }
   const c = e.target.closest('.ncard'); if (c) openNote(notes.find(n => n.id === c.dataset.id));
@@ -831,7 +886,7 @@ $('ntFile').addEventListener('change', () => {
   const f = $('ntFile').files && $('ntFile').files[0]; $('ntFile').value = '';
   if (!f) return;
   if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('ntE').textContent = 'Sadece PDF dosyası yüklenebilir.'; return; }
-  if (f.size > 20 * 1048576) { $('ntE').textContent = 'Dosya 20 MB’dan büyük olamaz.'; return; }
+  if (f.size > 50 * 1048576) { $('ntE').textContent = 'Dosya 50 MB’dan büyük. Google Drive’a yükleyip bağlantısını “Bağlantı” kutusuna yapıştır.'; return; }
   ntFileSel = f; $('ntE').textContent = ''; ntFileShow();
 });
 $('ntFx').onclick = () => { if (ntFileSel) ntFileSel = null; else ntFileGone = true; ntFileShow(); };
@@ -843,13 +898,18 @@ $('ntF').addEventListener('submit', async e => {
   const body = $('ntB').value.trim(), student = $('ntS').value.trim(), E = $('ntE');
   const keepOld = curNote && curNote.file_path && !ntFileGone && !ntFileSel;
   const share = $('ntSh').value;
+  const grade = $('ntG').value ? +$('ntG').value : null, topic = $('ntTp').value.trim().replace(/\s+/g, ' ');
+  let link = $('ntL').value.trim();
+  if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
+  link = link.replace(/^http:\/\//i, 'https://');
   if (share === 'student' && !student) { E.textContent = '“Sadece bu öğrenci” için öğrenci adını yaz.'; return; }
-  if (!body && !ntFileSel && !keepOld) { E.textContent = 'Bir PDF seç ya da not yaz.'; return; }
+  if (link && !okLink(link)) { E.textContent = 'Bağlantı geçerli görünmüyor. https:// ile başlayan tam adresi yapıştır.'; return; }
+  if (!body && !ntFileSel && !keepOld && !link) { E.textContent = 'Bir PDF seç, bağlantı ekle ya da not yaz.'; return; }
   if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar dene.'; return; }
   const btn = $('ntF').querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = ntFileSel ? 'Yükleniyor…' : 'Kaydediliyor…';
   let newPath = null;
   try {
-    const row = { body, student, share, student_sid: student ? sid(student) : '' };
+    const row = { body, student, share, student_sid: student ? sid(student) : '', grade, topic, link_url: link || null };
     if (ntFileSel) {
       const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
       newPath = me.id + '/' + id + '.pdf';
@@ -869,7 +929,7 @@ $('ntF').addEventListener('submit', async e => {
     $('ntScrim').classList.remove('open'); renderNotes(); saveCache(); toast(ntFileSel ? 'PDF yüklendi' : 'Kaydedildi');
   } catch (err) {
     if (newPath) sb.storage.from('notlar').remove([newPath]).catch(() => {});
-    E.textContent = /size|large|exceed/i.test(String(err && err.message)) ? 'Dosya çok büyük (en fazla 20 MB).' : 'Kaydedilemedi, internet bağlantını kontrol edip tekrar dene.';
+    E.textContent = /size|large|exceed/i.test(String(err && err.message)) ? 'Dosya çok büyük (en fazla 50 MB). Google Drive bağlantısı ekleyebilirsin.' : 'Kaydedilemedi, internet bağlantını kontrol edip tekrar dene.';
   } finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 $('ntDel').onclick = async () => {
@@ -885,7 +945,7 @@ $('ntDel').onclick = async () => {
   $('ntScrim').classList.remove('open'); renderNotes(); saveCache();
   if (n.file_path) { sb.storage.from('notlar').remove([n.file_path]).catch(() => {}); toast('Silindi'); return; }
   toast('Not silindi', async () => {
-    const back = await sb.from('notes').insert({ user_id: me.id, body: n.body, student: n.student, created_at: n.created_at }).select(NCOLS).single();
+    const back = await sb.from('notes').insert({ user_id: me.id, body: n.body, student: n.student, created_at: n.created_at, grade: n.grade || null, topic: n.topic || '', link_url: n.link_url || null, share: n.share || 'none', student_sid: n.student_sid || '' }).select(NCOLS).single();
     if (!back.error) { notes = [back.data, ...notes].sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))); renderNotes(); saveCache(); }
   });
 };
@@ -1017,11 +1077,13 @@ function renderStudent() {
   $('sWk').hidden = !list.length;
   const L = d.last;
   $('sLast').innerHTML = L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : '';
-  const files = d.files || [];
-  $('sFiles').innerHTML = files.length ? files.map(n => `<div class="ncard"><small>${esc(fmtDT(n.created_at))}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf"><button type="button" class="fbtn" data-sopen="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button></div></div>`).join('')
+  const files = (d.files || []).filter(n => n.file_path || okLink(n.link_url));
+  if (sLibG !== 'all' && !files.some(n => String(n.grade || 0) === sLibG)) sLibG = 'all';
+  const scard = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-sopen')}</div></div>`;
+  $('sFiles').innerHTML = files.length ? libChips(files, sLibG) + libGroups(files, sLibG, scard)
     : '<div class="blank">Öğretmenin henüz PDF paylaşmadı.</div>';
 }
-$('sFiles').addEventListener('click', e => { const b = e.target.closest('[data-sopen]'); if (b && stuData) openFile((stuData.files || []).find(n => n.id === b.dataset.sopen)); });
+$('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } const b = e.target.closest('[data-sopen]'); if (b && stuData) openFile((stuData.files || []).find(n => n.id === b.dataset.sopen)); });
 $('sOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
 
 /* teacher: invite codes in the lesson sheet */
