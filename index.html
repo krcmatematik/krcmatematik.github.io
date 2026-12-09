@@ -397,7 +397,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
 <script>
-{
+(function () {
 const SB_URL = 'https://krvfryxhuaiweuqzskry.supabase.co';
 const SB_KEY = 'sb_publishable_80QzNZZSKn65sHJHbrFLNg_BO7_E0Dw';
 const ALL = [['pzt','Pazartesi'],['sal','Salı'],['car','Çarşamba'],['per','Perşembe'],['cum','Cuma'],['cmt','Cumartesi'],['paz','Pazar']];
@@ -1310,7 +1310,7 @@ function start() {
 }
 if (window.supabase) start();
 else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventListener('error', start); }
-}
+})();
 </script>
 </body>
 </html>
