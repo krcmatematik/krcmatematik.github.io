@@ -16,6 +16,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script id="sbjs" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script>
+window.__errs=[];
+window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
+setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
+</script>
 <style>
 :root{--bg:#FFF7EC;--card:#FFFFFF;--ink:#1B1F2A;--soft:#6B6359;--or:#F27A1A;--orD:#C85A05;--fill:#FFD3A6;--empty:#F1ECE5;--line:#EADFD1;--freeBg:#D3F1DF;--freeInk:#157040}
 @supports (color:light-dark(red,red)){
