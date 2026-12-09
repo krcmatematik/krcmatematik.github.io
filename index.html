@@ -451,6 +451,12 @@ function readCache() {
   } catch (e) { return null; }
 }
 
+/* standart haftalık program: 40 dk ders + 10 dk ara */
+function stdRows(from, to) {
+  const m = t => +t.slice(0, 2) * 60 + +t.slice(3), f = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
+  const out = []; for (let s = m(from); s + 40 <= m(to); s += 50) out.push(f(s) + '-' + f(s + 40)); return out;
+}
+const STD_HOURS = (() => { const wd = stdRows('17:00', '21:00'), we = stdRows('10:00', '18:00'); return { pzt: wd, sal: wd, car: wd, per: wd, cum: wd, cmt: we, paz: we }; })();
 function setHours(h) {
   hours = h;
   DAYS = ALL.map(([d, n]) => [d, n, (Array.isArray(h && h[d]) ? h[d] : []).map(r => String(r).split('-')).filter(p => p.length === 2 && TM.test(p[0]) && TM.test(p[1])).sort((a, b) => a[0].localeCompare(b[0]))]);
@@ -588,7 +594,10 @@ async function loadAll(quiet) {
     if (!nt.error) notes = nt.data || [];
     if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0 }); fees = f; }
     if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 }));
-    setHours(p.data ? p.data.hours : null); avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
+    const noHours = !p.data || p.data.hours == null;
+    setHours(noHours ? STD_HOURS : p.data.hours);
+    if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
+    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
     showMsg(''); render(); saveCache();
@@ -1366,7 +1375,7 @@ else if (stuCached) {
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
-  setHours(cached.hours || null); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = cached.notes || []; fees = cached.fees || {}; pays = cached.pays || [];
+  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = cached.notes || []; fees = cached.fees || {}; pays = cached.pays || [];
   me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');
