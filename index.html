@@ -236,7 +236,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         <div class="hint" id="forgotX"><button type="button" class="lnk" id="forgotB">Şifremi unuttum</button></div>
       </form>
     </div>
-    <div id="aInstX" hidden style="margin-top:16px;padding-top:14px;border-top:2px solid var(--line)">
+    <div style="margin-top:16px;padding-top:14px;border-top:2px solid var(--line)">
+      <button type="button" class="btn sec" id="aLib" style="width:100%">📚 Kitaplığa göz at</button>
+      <div class="hint">Ders notlarını görmek için giriş gerekmez.</div>
+    </div>
+    <div id="aInstX" hidden style="margin-top:12px">
       <button type="button" class="btn sec" id="aInst" style="width:100%">📲 Uygulamayı yükle</button>
       <div class="hint" id="aInstH" hidden style="text-align:left"></div>
     </div>
@@ -293,7 +297,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 </main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sayfalar">
   <button type="button" data-page="prog" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ders Programım</button>
-  <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notlarım</button>
+  <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Kitaplık</button>
   <button type="button" data-page="pay"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Ödeme Bilgisi</button>
 </nav>
 <main class="wrap" id="stuV" hidden>
@@ -312,6 +316,18 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <div id="sFiles" class="nlist"></div>
   </section>
   <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sAddT" hidden>+ Öğretmen ekle</button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
+</main>
+<main class="wrap" id="pubV" hidden>
+  <header>
+    <div class="logo" role="img" aria-label="KRC Matematik"></div>
+    <div class="htxt"><div class="brand"><b>KRC</b> <span>Matematik</span></div><h1>Kitaplık</h1></div>
+  </header>
+  <div class="msg" id="pMsg" hidden></div>
+  <section style="margin-top:22px">
+    <input class="inp" id="pq" type="search" placeholder="Kitaplıkta ara (konu, sınıf, dosya adı)" autocomplete="off" style="margin-bottom:12px">
+    <div id="pubL" class="nlist"></div>
+  </section>
+  <div class="note"><span>Herkese açık notlar · giriş gerekmez</span><span class="acts2"><button class="ghost" id="pubBack">Giriş yap</button></span></div>
 </main>
 <div class="scrim" id="icScrim">
   <form class="sheet" id="icF" autocomplete="off">
@@ -338,7 +354,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 </div>
 <nav class="tabbar two" id="sTabbar" hidden aria-label="Sayfalar">
   <button type="button" data-spage="prog" aria-current="page"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Ders Programım</button>
-  <button type="button" data-spage="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Notlarım</button>
+  <button type="button" data-spage="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Kitaplık</button>
 </nav>
 
 <div class="scrim" id="scrim">
@@ -396,7 +412,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <label for="ntS">Öğrenci (isteğe bağlı)</label>
     <input class="inp" id="ntS" list="names" maxlength="60" placeholder="Örn. Ela">
     <label for="ntSh">Öğrencilerin görebilir mi?</label>
-    <select class="inp" id="ntSh"><option value="none">Hayır, sadece ben</option><option value="student">Sadece bu öğrenci</option><option value="all">Tüm öğrencilerim</option></select>
+    <select class="inp" id="ntSh"><option value="none">Hayır, sadece ben</option><option value="student">Sadece bu öğrenci</option><option value="all">Herkes (Kitaplıkta herkese açık)</option></select>
     <label>PDF dosyası</label>
     <div class="frow"><button type="button" class="btn sec" id="ntPick">PDF seç</button><span id="ntFn">Dosya seçilmedi</span><button type="button" class="lnk" id="ntFx" hidden>Kaldır</button></div>
     <input type="file" id="ntFile" accept="application/pdf,.pdf" hidden>
@@ -632,7 +648,7 @@ async function loadAll(quiet) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.');
   } finally { loading = false; }
 }
-const refresh = q => uiMode === 'student' ? loadStudent(q) : loadAll(q);
+const refresh = q => uiMode === 'student' ? loadStudent(q) : uiMode === 'public' ? loadPublic() : loadAll(q);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); });
 setInterval(() => { if (!document.hidden && me && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
 
@@ -825,7 +841,7 @@ $('pF').addEventListener('submit', async e => {
 });
 
 /* ---------- pages ---------- */
-const PAGES = { prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Notlarım'], pay: ['tabPay', 'Ödeme Bilgisi'] };
+const PAGES = { prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödeme Bilgisi'] };
 function showPage(p) {
   if (!PAGES[p]) p = 'prog';
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
@@ -878,7 +894,7 @@ function renderNotes() {
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
   const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   if (libG !== 'all' && !list.some(n => String(n.grade || 0) === libG)) libG = 'all';
-  const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Tüm öğrencilerim görebilir' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
+  const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
   $('notesL').innerHTML = list.length ? libChips(list, libG) + libGroups(list, libG, card)
     : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Henüz kayıt yok. “+ PDF / Not ekle” ile ilk PDF’ini yükle.'}</div>`;
   $('topics').innerHTML = [...new Set(notes.map(n => n.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')).map(t => `<option value="${esc(t)}">`).join('');
@@ -1067,6 +1083,48 @@ async function joinTeacher(v) {
   return er === 'teacher' ? 'Bu hesapta öğretmen programı var. Öğrenci hesabı için başka bir e-postayla kayıt ol.' : er === 'invalid' ? 'Bu kodla bir öğretmen bulunamadı.' : er === 'name' ? 'Adını yaz.' : 'Bağlanılamadı, internet bağlantını kontrol edip tekrar dene.';
 }
 
+/* ---------- herkese açık kitaplık ---------- */
+let pubData = null, pubG = 'all', pubPrev = null;
+const PUB_PARAM = (() => { try { return new URLSearchParams(location.search).has('kitaplik'); } catch (e) { return false; } })();
+function openPublic() {
+  pubPrev = uiMode; uiMode = 'public'; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
+  $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap';
+  try { if (!PUB_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?kitaplik'); } catch (e) {}
+  renderPublic(); loadPublic();
+}
+async function loadPublic() {
+  if (!sb) { $('pMsg').textContent = 'Yükleniyor…'; $('pMsg').hidden = false; return; }
+  let r; try { r = await sb.rpc('public_library'); } catch (e) { r = { error: e }; }
+  if (r.error) { $('pMsg').textContent = 'Kitaplık yüklenemedi. İnternet bağlantını kontrol edip sayfayı yenile.'; $('pMsg').hidden = false; return; }
+  $('pMsg').hidden = true; pubData = Array.isArray(r.data) ? r.data : []; renderPublic();
+}
+function renderPublic() {
+  if (uiMode !== 'public') return;
+  if (!pubData) { $('pubL').innerHTML = '<div class="blank">Yükleniyor…</div>'; return; }
+  const q = $('pq').value.trim().toLocaleLowerCase('tr');
+  const list = pubData.filter(n => n.file_path || okLink(n.link_url)).filter(n => !q || ((n.body || '') + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade) + ' ' + (n.teacher || '')).toLocaleLowerCase('tr').includes(q));
+  if (pubG !== 'all' && !list.some(n => String(n.grade || 0) === pubG)) pubG = 'all';
+  const multi = new Set(pubData.map(n => n.teacher)).size > 1;
+  const card = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${multi && n.teacher ? `<span class="ntag">${esc(n.teacher)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-popen')}</div></div>`;
+  $('pubL').innerHTML = list.length ? libChips(list, pubG) + libGroups(list, pubG, card)
+    : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Kitaplıkta henüz paylaşılmış not yok.'}</div>`;
+}
+$('aLib').onclick = openPublic;
+$('pq').addEventListener('input', renderPublic);
+$('pubL').addEventListener('click', e => {
+  const gb = e.target.closest('.gchips button'); if (gb) { pubG = gb.dataset.g; renderPublic(); return; }
+  const b = e.target.closest('[data-popen]'); if (b && pubData) openFile(pubData.find(n => n.id === b.dataset.popen));
+});
+function closePublic() {
+  try { if (location.search.includes('kitaplik')) history.replaceState(null, '', location.pathname); } catch (e) {}
+  uiMode = null;
+  if (tokenMode) { openTokenStudent(); return; }
+  if (me) { openApp(me); return; }
+  showAuth();
+}
+$('pubBack').onclick = closePublic;
+addEventListener('popstate', () => { if (uiMode === 'public') closePublic(); });
+
 /* ---------- öğrenci bağlantısı (hesapsız) ---------- */
 const TOKK = 'krcTokens', TSK = 'krcTokStu';
 const readTokens = () => { try { const a = JSON.parse(localStorage.getItem(TOKK) || '[]'); return Array.isArray(a) ? a.filter(t => /^[a-z0-9]{8,40}$/.test(t)) : []; } catch (e) { return []; } };
@@ -1125,7 +1183,7 @@ function readStu() {
 }
 const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
 function hideAllViews() {
-  ['appV', 'stuV', 'authV'].forEach(id => $(id).hidden = true);
+  ['appV', 'stuV', 'authV', 'pubV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
   $('claimBox').hidden = true; $('recBox').hidden = true;
 }
@@ -1196,7 +1254,7 @@ $('rS').onclick = () => setRoleChoice(true);
 
 
 /* student screens */
-const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Notlarım'] };
+const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Kitaplık'] };
 function showSPage(p) {
   if (!SPAGES[p]) p = 'prog';
   spage = p;
@@ -1577,12 +1635,13 @@ function start() {
     clearHash();
     setTimeout(() => { if (!me) { showAuth(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
   }
-  if (tokenMode) { uiMode = null; openTokenStudent(); }
+  if (PUB_PARAM && !tokenMode) { openPublic(); }
+  else if (tokenMode) { uiMode = null; openTokenStudent(); }
   sb.auth.onAuthStateChange((ev, session) => {
     const u = session && session.user;
     setTimeout(() => {
       if (u && recovering) { me = u; showRecover(); return; }
-      if (tokenMode) { me = u || null; return; }
+      if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap'; return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
     }, 0);
