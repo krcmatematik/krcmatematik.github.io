@@ -181,6 +181,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .grp[open]>summary::before{content:'📂'}
 .grp>summary small{margin-left:auto;color:var(--soft);font-weight:600;font-size:13px}
 .grp>.gl{display:grid;gap:10px}
+.grp .grp{margin:0 0 6px 12px}.grp.lv0>summary{font-size:18px}
+.grp>summary .rn{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--orD);padding:6px 4px;cursor:pointer}
+.gl>.gEmpty{color:var(--soft);font-size:14px;font-weight:500;padding:2px 4px 6px}
+.gchips+.gchips{margin-top:-4px}
 .lnkb{text-decoration:none;color:inherit}.lnkb svg{stroke:#1A73E8}
 .ntag{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
 .lastBox{margin-top:16px;font-weight:500;line-height:1.5}.lastBox .lbT{color:var(--orD);font-weight:700;margin-bottom:4px}.lastBox i{font-style:normal;font-weight:700}
@@ -405,10 +409,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <form class="sheet" id="ntF" autocomplete="off">
     <h3 id="ntT">PDF / Not ekle</h3><p id="ntP"></p>
     <label for="ntG">Sınıf</label>
-    <select class="inp" id="ntG"><option value="">Genel (sınıfsız)</option><option value="5">5. sınıf · LGS</option><option value="6">6. sınıf · LGS</option><option value="7">7. sınıf · LGS</option><option value="8">8. sınıf · LGS</option><option value="9">9. sınıf · TYT/AYT</option><option value="10">10. sınıf · TYT/AYT</option><option value="11">11. sınıf · TYT/AYT</option><option value="12">12. sınıf · TYT/AYT</option></select>
-    <label for="ntTp">Konu klasörü (isteğe bağlı)</label>
-    <input class="inp" id="ntTp" list="topics" maxlength="80" placeholder="Örn. Üslü İfadeler">
-    <datalist id="topics"></datalist>
+    <select class="inp" id="ntG"><option value="">Genel (sınıfsız)</option><optgroup label="Ortaokul"><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf · LGS</option></optgroup><optgroup label="Lise"><option value="9">9. sınıf</option><option value="10">10. sınıf</option><option value="11">11. sınıf</option><option value="12">12. sınıf</option></optgroup><option value="y">YKS (TYT / AYT)</option></select>
+    <label for="ntFo">Klasör</label>
+    <select class="inp" id="ntFo"></select>
+    <div id="ntNew" hidden><label for="ntTp">Yeni klasörün adı</label>
+    <input class="inp" id="ntTp" maxlength="80" placeholder="Örn. Üslü İfadeler"></div>
     <label for="ntS">Öğrenci (isteğe bağlı)</label>
     <input class="inp" id="ntS" list="names" maxlength="60" placeholder="Örn. Ela">
     <label for="ntSh">Öğrencilerin görebilir mi?</label>
@@ -864,27 +869,142 @@ const fmtSize = b => !b ? '' : b < 1048576 ? Math.max(1, Math.round(b / 1024)) +
 const LINK_ICON = '<svg viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1"/><path d="M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>';
 const okLink = u => /^https:\/\/[^\s<>"]+$/i.test(String(u || ''));
 const gName = g => g ? g + '. sınıf' : 'Genel';
-const gFull = g => g ? g + '. sınıf · ' + (g <= 8 ? 'LGS' : 'TYT/AYT') : 'Genel';
 const linkHost = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'Bağlantı'; } };
 let libG = 'all', sLibG = 'all';
-function libChips(list, cur) {
-  if (!list.length) return '';
-  const cnt = {}; list.forEach(n => { const k = String(n.grade || 0); cnt[k] = (cnt[k] || 0) + 1; });
-  const keys = [5, 6, 7, 8, 9, 10, 11, 12, 0].map(String).filter(k => cnt[k]);
-  if (keys.length < 2 && cur === 'all') return '';
-  return `<div class="gchips" role="group" aria-label="Sınıf seç"><button type="button" data-g="all" aria-pressed="${cur === 'all'}">Tümü<small>${list.length}</small></button>${keys.map(k => `<button type="button" data-g="${k}" aria-pressed="${cur === k}">${esc(gName(+k))}<small>${cnt[k]}</small></button>`).join('')}</div>`;
+/* Kitaplık klasör yapısı: kademe › sınıf (YKS'de ders) › tema / konu klasörü.
+   Veritabanında yeni alan yok: sınıf "grade"de, klasör "topic"te durur. YKS = 12 + "TYT Matematik / 08 Oran-Orantı". */
+const KADEME = [['o', 'Ortaokul'], ['l', 'Lise'], ['y', 'YKS'], ['g', 'Genel']];
+const YKS_DERS = ['TYT Matematik', 'TYT-AYT Geometri', 'AYT Matematik', 'YKS Denemeleri'];
+const YKS_RE = /^(TYT|AYT|YKS)[\s-]/;
+const TEMA_N = 6;
+const temas = () => { const a = []; for (let i = 1; i <= TEMA_N; i++) a.push('Tema ' + i); return a; };
+const numd = a => a.map((t, i) => (i < 9 ? '0' : '') + (i + 1) + ' ' + t);
+const LIB_SKEL = {
+  '5': temas().concat(['Yazılılar', 'Denemeler']), '6': temas().concat(['Yazılılar', 'Denemeler']), '7': temas().concat(['Yazılılar', 'Denemeler']),
+  '8': numd(['Çarpanlar ve Katlar', 'Üslü İfadeler', 'Kareköklü İfadeler', 'Veri Analizi', 'Olasılık', 'Cebirsel İfadeler ve Özdeşlikler', 'Doğrusal Denklemler', 'Eşitsizlikler', 'Üçgenler', 'Eşlik ve Benzerlik', 'Dönüşüm Geometrisi', 'Geometrik Cisimler']).concat(['Yazılılar', 'LGS Denemeleri']),
+  '9': temas().concat(['Yazılılar']), '10': temas().concat(['Yazılılar']), '11': temas().concat(['Yazılılar']),
+  '12': numd(['Üstel ve Logaritmik Fonksiyonlar', 'Diziler', 'Trigonometri', 'Dönüşümler', 'Türev', 'İntegral', 'Çemberin Analitik İncelemesi']).concat(['Yazılılar']),
+  'TYT Matematik': numd(['Temel Kavramlar ve Sayılar', 'Bölme-Bölünebilme-EBOB-EKOK', 'Rasyonel Sayılar', 'Denklem ve Eşitsizlikler', 'Mutlak Değer', 'Üslü ve Köklü Sayılar', 'Çarpanlara Ayırma', 'Oran-Orantı', 'Problemler', 'Veri ve Grafik', 'Mantık', 'Kümeler', 'Fonksiyonlar', 'Polinomlar', 'İkinci Dereceden Denklemler', 'Sayma ve Olasılık']),
+  'TYT-AYT Geometri': numd(['Doğruda ve Üçgende Açılar', 'Özel Üçgenler', 'Üçgende Yardımcı Doğrular', 'Benzerlik', 'Üçgende Alan', 'Çokgenler ve Dörtgenler', 'Çember ve Daire', 'Katı Cisimler', 'Analitik Geometri', 'Dönüşümler']),
+  'AYT Matematik': numd(['Polinomlar ve Parabol', 'Eşitsizlikler', 'Trigonometri', 'Logaritma', 'Diziler', 'Limit ve Süreklilik', 'Türev', 'İntegral']),
+  'YKS Denemeleri': []
+};
+const subsOf = k => k === 'o' ? ['5', '6', '7', '8'] : k === 'l' ? ['9', '10', '11', '12'] : k === 'y' ? YKS_DERS : [''];
+const subName = (k, s) => k === 'y' ? s : k === 'g' ? 'Genel' : gName(+s) + (s === '8' ? ' · LGS' : '');
+function libPath(n) {
+  const g = +n.grade || 0, t = String(n.topic || '').trim();
+  if (!g) return { k: 'g', s: '', f: t };
+  if (g === 12 && YKS_RE.test(t)) { const i = t.indexOf(' / '); return { k: 'y', s: i < 0 ? t : t.slice(0, i), f: i < 0 ? '' : t.slice(i + 3) }; }
+  return { k: g <= 8 ? 'o' : 'l', s: String(g), f: t };
 }
-function libGroups(list, cur, card) {
-  const shown = cur === 'all' ? list : list.filter(n => String(n.grade || 0) === cur);
-  const groups = new Map();
-  shown.forEach(n => { const k = (n.grade || 99) + '|' + (n.topic || ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(n); });
-  const keys = [...groups.keys()].sort((a, b) => { const [ga, ta] = a.split('|'), [gb, tb] = b.split('|'); return (+ga - +gb) || (ta === '' ? 1 : tb === '' ? -1 : ta.localeCompare(tb, 'tr')); });
-  if (keys.length === 1 && !keys[0].split('|')[1] && cur !== 'all') return groups.get(keys[0]).map(card).join('');
-  return keys.map(k => {
-    const [g, t] = k.split('|'), items = groups.get(k);
-    const title = (cur === 'all' ? gFull(g === '99' ? 0 : +g) + (t ? ' › ' : '') : '') + (t || (cur === 'all' ? '' : 'Diğer'));
-    return `<details class="grp" open><summary>${esc(title)}<small>${items.length}</small></summary><div class="gl">${items.map(card).join('')}</div></details>`;
-  }).join('');
+/* bir klasörün veritabanındaki karşılığı: grade + topic */
+const fDb = (k, s, f) => k === 'y' ? { g: 12, t: s + (f ? ' / ' + f : '') } : k === 'g' ? { g: 0, t: f } : { g: +s, t: f };
+const slotKey = f => { let m = /^Tema (\d+)/.exec(f); if (m) return 'T' + (+m[1]); m = /^(\d+) /.exec(f); if (m) return 'N' + (+m[1]); return 'x' + f.toLocaleLowerCase('tr'); };
+function fOrder(s, f) {
+  if (!f) return 99999;
+  let m = /^Tema (\d+)/.exec(f); if (m) return +m[1];
+  const sk = LIB_SKEL[s] || [], i = sk.indexOf(f); if (i >= 0) return 1000 + i;
+  m = /^(\d+) /.exec(f); if (m) return 1000 + (+m[1]) - 1;
+  const j = sk.map(slotKey).indexOf(slotKey(f)); if (j >= 0) return 1000 + j;
+  return 50000;
+}
+const LNK = 'krcLibNames';
+const libNames = () => { try { return JSON.parse(localStorage.getItem(LNK) || '{}') || {}; } catch (e) { return {}; } };
+/* list → { k: { s: { f: [notlar] } } }; skel: boş klasörleri de ekle (öğretmen görünümü) */
+function libTree(list, skel) {
+  const T = {};
+  const put = (k, s, f) => { T[k] = T[k] || {}; T[k][s] = T[k][s] || {}; T[k][s][f] = T[k][s][f] || []; return T[k][s][f]; };
+  list.forEach(n => { const p = libPath(n); put(p.k, p.s, p.f).push(n); });
+  if (skel) {
+    const ren = libNames();
+    KADEME.forEach(x => subsOf(x[0]).forEach(s => {
+      put(x[0], s, '').length; if (!T[x[0]][s][''].length) delete T[x[0]][s][''];
+      const used = Object.keys(T[x[0]][s]).map(slotKey);
+      (LIB_SKEL[s] || []).forEach(f0 => { const d = fDb(x[0], s, f0), f = ren[d.g + '|' + d.t] ? libPath({ grade: d.g, topic: ren[d.g + '|' + d.t] }).f : f0; if (used.indexOf(slotKey(f)) < 0) { put(x[0], s, f); used.push(slotKey(f)); } });
+    }));
+  }
+  return T;
+}
+const cntOf = o => Array.isArray(o) ? o.length : Object.keys(o).reduce((a, k) => a + cntOf(o[k]), 0);
+const subKeys = (k, o) => subsOf(k).filter(s => o[s]).concat(Object.keys(o).filter(s => subsOf(k).indexOf(s) < 0).sort((a, b) => a.localeCompare(b, 'tr')));
+const fKeys = (s, o) => Object.keys(o).sort((a, b) => (fOrder(s, a) - fOrder(s, b)) || a.localeCompare(b, 'tr', { numeric: true }));
+const scopeOf = cur => { if (!cur || cur === 'all') return { k: '', s: null }; const i = cur.indexOf('|'); return i < 0 ? { k: cur, s: null } : { k: cur.slice(0, i), s: cur.slice(i + 1) }; };
+/* seçili kademe/sınıf listede yoksa "Tümü"ne dön */
+function libFix(list, cur, skel) {
+  if (cur === 'all' || skel) return cur;
+  const c = scopeOf(cur), P = list.map(libPath);
+  if (c.s !== null && P.some(p => p.k === c.k && p.s === c.s)) return cur;
+  return P.some(p => p.k === c.k) ? c.k : 'all';
+}
+function libChips(list, cur, skel) {
+  if (!list.length && !skel) return '';
+  const T = libTree(list, skel), c = scopeOf(cur);
+  const btn = (g, label, n, on) => `<button type="button" data-g="${esc(g)}" aria-pressed="${on}">${esc(label)}<small>${n}</small></button>`;
+  const ks = KADEME.filter(x => T[x[0]]);
+  let h = '';
+  if (ks.length > 1 || cur !== 'all') h += `<div class="gchips" role="group" aria-label="Kademe seç">${btn('all', 'Tümü', list.length, cur === 'all')}${ks.map(x => btn(x[0], x[1], cntOf(T[x[0]]), c.k === x[0])).join('')}</div>`;
+  if (c.k && c.k !== 'g' && T[c.k]) {
+    const subs = subKeys(c.k, T[c.k]);
+    if (subs.length > 1 || c.s !== null) h += `<div class="gchips" role="group" aria-label="Sınıf seç">${subs.map(s => btn(c.s === s ? c.k : c.k + '|' + s, c.k === 'y' ? s : gName(+s), cntOf(T[c.k][s]), c.s === s)).join('')}</div>`;
+  }
+  return h;
+}
+/* opt: { skel: boş klasörleri göster, edit: klasör adı düzenlenebilir, open: hepsini açık göster (arama) } */
+function libGroups(list, cur, card, opt) {
+  opt = opt || {};
+  const T = libTree(list, opt.skel), c = scopeOf(cur), op = opt.open ? ' open' : '';
+  const sum = (title, n, extra) => `<summary>${esc(title)}<small>${n}</small>${extra || ''}</summary>`;
+  const folder = (k, s, f, items, solo) => {
+    if (!f && solo) return items.map(card).join('');
+    const d = fDb(k, s, f);
+    const rn = opt.edit && f ? `<button type="button" class="rn" data-rg="${d.g}" data-rt="${esc(d.t)}" aria-label="Klasör adını düzenle">✎</button>` : '';
+    const body = items.length ? items.map(card).join('') : '<div class="gEmpty">Bu klasör boş.</div>';
+    return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', items.length, rn)}<div class="gl">${body}</div></details>`;
+  };
+  const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? fs.map(f => folder(k, s, f, o[f], solo)).join('') : '<div class="gEmpty">Bu klasör boş.</div>'; };
+  const subs = k => subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sum(subName(k, s), cntOf(T[k][s]))}<div class="gl">${folders(k, s)}</div></details>`).join('');
+  const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
+  if (c.k && !T[c.k]) return none;
+  if (c.k && c.s !== null) return T[c.k][c.s] ? folders(c.k, c.s) : none;
+  if (c.k) return subs(c.k) || none;
+  return KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]))}<div class="gl">${subs(x[0])}</div></details>`).join('');
+}
+/* yükleme formu: seçili sınıfın klasörleri */
+function fillFolders(gv, sel) {
+  const k = gv === 'y' ? 'y' : gv ? (+gv <= 8 ? 'o' : 'l') : 'g', T = libTree(notes, true);
+  const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
+  let h = '';
+  if (k === 'y') YKS_DERS.forEach(d => { const o = (T.y && T.y[d]) || {}; h += `<optgroup label="${esc(d)}">${opt(d, d + ' (klasörsüz)')}${fKeys(d, o).filter(Boolean).map(f => opt(d + ' / ' + f, f)).join('')}${opt('new|' + d, '+ Yeni klasör…')}</optgroup>`; });
+  else { const s = k === 'g' ? '' : gv, o = (T[k] && T[k][s]) || {}; h = opt('', 'Klasörsüz') + fKeys(s, o).filter(Boolean).map(f => opt(f, f)).join('') + opt('new|', '+ Yeni klasör…'); }
+  $('ntFo').innerHTML = h;
+  if (sel != null && ![].slice.call($('ntFo').options).some(o => o.value === sel)) $('ntFo').insertAdjacentHTML('afterbegin', opt(sel, (k === 'y' ? sel.replace(/^[^/]*\/ /, '') : sel) || 'Klasörsüz'));
+  $('ntFo').value = sel != null ? sel : (k === 'y' ? 'TYT Matematik' : '');
+  ntNewShow();
+}
+function ntNewShow() { const nw = $('ntFo').value.indexOf('new|') === 0; $('ntNew').hidden = !nw; if (!nw) $('ntTp').value = ''; }
+async function renameFolder(g, t) {
+  const i = g === 12 && YKS_RE.test(t) ? t.indexOf(' / ') : -1, pre = i < 0 ? '' : t.slice(0, i + 3), f = t.slice(pre.length);
+  const m = /^(Tema \d+|\d+)(?:(?: · | )(.*))?$/.exec(f), keep = m ? m[1] : '', rest = m ? (m[2] || '') : f;
+  const name = window.prompt(keep ? `“${keep}” kısmı sırayı korumak için kalır. Klasörün adı:` : 'Klasörün yeni adı:', rest);
+  if (name == null) return;
+  const nn = name.trim().replace(/\s+/g, ' ').replace(/ \/ /g, ' - ').slice(0, 70);
+  const nf = keep ? keep + (nn ? (/^Tema/.test(keep) ? ' · ' : ' ') + nn : '') : nn;
+  if (!nf) { toast('Klasör adı boş olamaz.'); return; }
+  const nt = pre + nf;
+  if (nt === t) return;
+  const own = notes.filter(n => (+n.grade || 0) === g && String(n.topic || '').trim() === t), ids = own.map(n => n.id), ren = libNames();
+  if (own.length) {
+    if (!sb) { toast('İnternete bağlanılamadı, birazdan tekrar dene.'); return; }
+    const r = await sb.from('notes').update({ topic: nt, updated_at: new Date().toISOString() }).in('id', ids);
+    if (r.error) { toast('Klasör adı değiştirilemedi, tekrar dene.'); return; }
+    notes = notes.map(n => ids.indexOf(n.id) >= 0 ? Object.assign({}, n, { topic: nt }) : n);
+    saveCache();
+  }
+  Object.keys(ren).forEach(o => { if (ren[o] === t) ren[o] = nt; });
+  const sk = libPath({ grade: g, topic: t }), base = (LIB_SKEL[sk.s] || []).filter(x => slotKey(x) === slotKey(sk.f))[0];
+  if (base) { const d = fDb(sk.k, sk.s, base); ren[d.g + '|' + d.t] = nt; }
+  try { localStorage.setItem(LNK, JSON.stringify(ren)); } catch (e) {}
+  renderNotes(); toast('Klasör adı değişti');
 }
 const fileBtns = (n, attr) => (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
@@ -893,11 +1013,10 @@ function renderNotes() {
   if (hide) { $('notesL').innerHTML = hiddenBox(); return; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
   const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
-  if (libG !== 'all' && !list.some(n => String(n.grade || 0) === libG)) libG = 'all';
+  libG = libFix(list, libG, !q);
   const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
-  $('notesL').innerHTML = list.length ? libChips(list, libG) + libGroups(list, libG, card)
-    : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Henüz kayıt yok. “+ PDF / Not ekle” ile ilk PDF’ini yükle.'}</div>`;
-  $('topics').innerHTML = [...new Set(notes.map(n => n.topic).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr')).map(t => `<option value="${esc(t)}">`).join('');
+  $('notesL').innerHTML = list.length || !q ? libChips(list, libG, !q) + libGroups(list, libG, card, { skel: !q, edit: true, open: !!q })
+    : '<div class="blank">Aramana uyan kayıt yok.</div>';
 }
 $('nq').addEventListener('input', renderNotes);
 function ntFileShow() {
@@ -912,8 +1031,11 @@ function openNote(n) {
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
   $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da bağlantı ekle; sınıf ve konu seçersen kitaplıkta o klasörde görünür.';
   $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
-  $('ntG').value = n ? (n.grade ? String(n.grade) : '') : (libG !== 'all' && libG !== '0' ? libG : '');
-  $('ntTp').value = n ? (n.topic || '') : ''; $('ntL').value = n ? (n.link_url || '') : '';
+  const sc = scopeOf(libG), np = n ? libPath(n) : null;
+  const gv = np ? (np.k === 'y' ? 'y' : n.grade ? String(n.grade) : '') : sc.k === 'y' ? 'y' : (sc.k === 'o' || sc.k === 'l') && sc.s ? sc.s : '';
+  $('ntG').value = gv;
+  fillFolders(gv, n ? String(n.topic || '').trim() : (sc.k === 'y' && sc.s ? sc.s : null));
+  $('ntTp').value = ''; $('ntL').value = n ? (n.link_url || '') : '';
   ntShTouched = false; $('ntSh').value = n ? (n.share || 'none') : 'all';
   $('ntDel').hidden = !n; $('ntE').textContent = ''; ntFileShow();
   $('ntScrim').classList.add('open');
@@ -929,6 +1051,7 @@ async function openFile(n) {
 $('noteAdd').onclick = () => openNote(null);
 $('notesL').addEventListener('click', e => {
   const gb = e.target.closest('.gchips button'); if (gb) { libG = gb.dataset.g; renderNotes(); return; }
+  const rb = e.target.closest('[data-rt]'); if (rb) { e.preventDefault(); renameFolder(+rb.dataset.rg, rb.dataset.rt); return; }
   if (e.target.closest('a.fbtn') || e.target.closest('summary')) return;
   const f = e.target.closest('[data-open]');
   if (f) { openFile(notes.find(n => n.id === f.dataset.open)); return; }
@@ -937,6 +1060,8 @@ $('notesL').addEventListener('click', e => {
 $('notesL').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ncard')) { e.preventDefault(); openNote(notes.find(n => n.id === e.target.dataset.id)); }
 });
+$('ntG').addEventListener('change', () => fillFolders($('ntG').value, null));
+$('ntFo').addEventListener('change', () => { ntNewShow(); if (!$('ntNew').hidden) $('ntTp').focus(); });
 $('ntPick').onclick = () => $('ntFile').click();
 $('ntFile').addEventListener('change', () => {
   const f = $('ntFile').files && $('ntFile').files[0]; $('ntFile').value = '';
@@ -954,7 +1079,13 @@ $('ntF').addEventListener('submit', async e => {
   const body = $('ntB').value.trim(), student = $('ntS').value.trim(), E = $('ntE');
   const keepOld = curNote && curNote.file_path && !ntFileGone && !ntFileSel;
   const share = $('ntSh').value;
-  const grade = $('ntG').value ? +$('ntG').value : null, topic = $('ntTp').value.trim().replace(/\s+/g, ' ');
+  const gv = $('ntG').value, fo = $('ntFo').value, grade = gv === 'y' ? 12 : gv ? +gv : null;
+  let topic = fo;
+  if (fo.indexOf('new|') === 0) {
+    const nm = $('ntTp').value.trim().replace(/\s+/g, ' ').replace(/ \/ /g, ' - ');
+    if (!nm) { E.textContent = 'Yeni klasörün adını yaz.'; return; }
+    topic = fo.slice(4) ? fo.slice(4) + ' / ' + nm : nm;
+  }
   let link = $('ntL').value.trim();
   if (link && !/^https?:\/\//i.test(link)) link = 'https://' + link;
   link = link.replace(/^http:\/\//i, 'https://');
@@ -1103,10 +1234,10 @@ function renderPublic() {
   if (!pubData) { $('pubL').innerHTML = '<div class="blank">Yükleniyor…</div>'; return; }
   const q = $('pq').value.trim().toLocaleLowerCase('tr');
   const list = pubData.filter(n => n.file_path || okLink(n.link_url)).filter(n => !q || ((n.body || '') + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade) + ' ' + (n.teacher || '')).toLocaleLowerCase('tr').includes(q));
-  if (pubG !== 'all' && !list.some(n => String(n.grade || 0) === pubG)) pubG = 'all';
+  pubG = libFix(list, pubG);
   const multi = new Set(pubData.map(n => n.teacher)).size > 1;
   const card = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${multi && n.teacher ? `<span class="ntag">${esc(n.teacher)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-popen')}</div></div>`;
-  $('pubL').innerHTML = list.length ? libChips(list, pubG) + libGroups(list, pubG, card)
+  $('pubL').innerHTML = list.length ? libChips(list, pubG) + libGroups(list, pubG, card, { open: !!q })
     : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Kitaplıkta henüz paylaşılmış not yok.'}</div>`;
 }
 $('aLib').onclick = openPublic;
@@ -1312,7 +1443,7 @@ function renderStudent() {
   T.forEach(t => (t.files || []).forEach(n => { if (n.file_path || okLink(n.link_url)) files.push(Object.assign({}, n, { tn: multi ? tName(t) : '' })); }));
   files.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
   stuFiles = files;
-  if (sLibG !== 'all' && !files.some(n => String(n.grade || 0) === sLibG)) sLibG = 'all';
+  sLibG = libFix(files, sLibG);
   const scard = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${n.tn ? `<span class="ntag">${esc(n.tn)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-sopen')}</div></div>`;
   $('sFiles').innerHTML = files.length ? libChips(files, sLibG) + libGroups(files, sLibG, scard)
     : '<div class="blank">Öğretmenin henüz PDF paylaşmadı.</div>';
