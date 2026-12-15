@@ -130,9 +130,10 @@ html,body{overscroll-behavior-x:none}
 .addc:active{transform:scale(.92)}.addc[hidden]{display:none}
 .lhead .search{flex:1 1 auto;min-width:0;max-width:280px;margin-left:auto}
 @media(max-width:700px){#appV.lib .lhead{padding-right:54px;margin-top:6px}.lhead h1{font-size:24px}.lhead .search{min-height:40px;padding:8px 14px}}
-@media(max-width:819px){body .abar{bottom:calc(190px + env(safe-area-inset-bottom))}}
-/* kitaplık eylem düğmeleri: genişte kutunun hemen sağında, çerçevesiz */
-@media(min-width:820px){#tAbar,#pAbar,#sAbar{right:auto;left:calc(50% + 336px)}#tAbar button,#pAbar button,#sAbar button{background:transparent;border:0;box-shadow:none;width:48px;height:48px}#tAbar svg,#pAbar svg,#sAbar svg{width:32px;height:32px}}
+body .abar{bottom:calc(190px + env(safe-area-inset-bottom))}
+/* geniş ekranda: kutunun hemen sağında, çerçevesiz (konum JS ile) */
+body .abar.side{right:auto}
+.abar.side button{background:transparent;border:0;box-shadow:none;width:48px;height:48px}.abar.side svg{width:32px;height:32px}
 #appV.payp #tabPay{padding-top:44px}
 #appV.reels>header{min-height:0;margin:0}
 #appV.reels .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
@@ -881,6 +882,16 @@ function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
+  placeBars();
+}
+/* sağdaki düğmeler: yer varsa kutunun hemen sağına */
+function placeBars() {
+  [['#todayV .abar', 'tFeed'], ['#tAbar', 'nFeed'], ['#pAbar', 'pFeed'], ['#sAbar', 'sNFeed']].forEach(([bs, fid]) => {
+    const b = document.querySelector(bs), f = $(fid); if (!b) return;
+    let x = null;
+    if (f && f.offsetParent && innerWidth >= 700) { const r = (f.querySelector('.post .day') || f).getBoundingClientRect(); if (r.right + 66 <= innerWidth) x = Math.round(r.right + 14); }
+    b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : '';
+  });
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
 function feedInit(id) {
