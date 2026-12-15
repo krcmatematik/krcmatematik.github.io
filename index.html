@@ -94,6 +94,8 @@ html,body{overscroll-behavior-x:none}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 .post{display:flex;flex-direction:column}
 .lpage .grp{margin-bottom:8px}
+.lpage .yazadd{display:block;width:100%;margin:0 0 12px;background:var(--or);color:#fff;box-shadow:none}
+.lpage>.ncard{margin-bottom:10px}
 .lpage>.dh{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;margin-bottom:14px}
 .lpage>.dh h2{font-size:30px!important}
 .lpage>.dh small{font-size:15px}
@@ -487,8 +489,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <form class="sheet" id="ntF" autocomplete="off">
     <h3 id="ntT">PDF / Not ekle</h3><p id="ntP"></p>
     <label for="ntG">Sınıf</label>
-    <select class="inp" id="ntG"><option value="">Genel (sınıfsız)</option><optgroup label="Ortaokul"><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf · LGS</option></optgroup><optgroup label="Lise"><option value="9">9. sınıf</option><option value="10">10. sınıf</option><option value="11">11. sınıf</option><option value="12">12. sınıf</option></optgroup><option value="y">YKS (TYT / AYT)</option></select>
-    <label for="ntFo">Klasör</label>
+    <select class="inp" id="ntG"><option value="">Genel (sınıfsız)</option><optgroup label="Ortaokul"><option value="5">5. sınıf</option><option value="6">6. sınıf</option><option value="7">7. sınıf</option><option value="8">8. sınıf · LGS</option></optgroup><optgroup label="Lise"><option value="9">9. sınıf</option><option value="10">10. sınıf</option><option value="11">11. sınıf</option><option value="12">12. sınıf</option></optgroup><option value="y">YKS (TYT / AYT)</option><option value="yaz">Yazılıya Hazırlık</option></select>
+    <label for="ntFo" id="ntFoL">Klasör</label>
     <select class="inp" id="ntFo"></select>
     <div id="ntNew" hidden><label for="ntTp">Yeni klasörün adı</label>
     <input class="inp" id="ntTp" maxlength="80" placeholder="Örn. Üslü İfadeler"></div>
@@ -1152,8 +1154,11 @@ function libPager(list, card, opt, id) {
   const pages = LIB_PAGES.map(([g, title, sub], i) => {
     let body;
     if (g === 'yaz') {
-      const yl = list.filter(n => /yazılı/i.test(libPath(n).f));
-      body = yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '<div class="blank">Henüz yazılıya hazırlık dosyası yok. Bir sınıfın “Yazılılar” klasörüne PDF ekleyince burada görünür.</div>';
+      const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
+      body = (opt.edit ? '<button type="button" class="btn yazadd" data-yazadd="1">+ Dosya ekle</button>' : '')
+        + dl.map(card).join('')
+        + (yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '')
+        + (dl.length || yl.length ? '' : '<div class="blank">Henüz yazılıya hazırlık dosyası yok.</div>');
     } else {
       body = libGroups(list, g, card, opt);
     }
@@ -1163,7 +1168,11 @@ function libPager(list, card, opt, id) {
 }
 
 /* yükleme formu: seçili sınıfın klasörleri */
+const YAZ = 'Yazılıya Hazırlık';
+const isYaz = n => !(+n.grade) && String(n.topic || '').trim() === YAZ;
 function fillFolders(gv, sel) {
+  const yz = gv === 'yaz'; $('ntFoL').hidden = $('ntFo').hidden = yz;
+  if (yz) { $('ntFo').innerHTML = `<option value="${YAZ}">${YAZ}</option>`; $('ntFo').value = YAZ; ntNewShow(); return; }
   const k = gv === 'y' ? 'y' : gv ? (+gv <= 8 ? 'o' : 'l') : 'g', T = libTree(notes, true);
   const opt = (v, label) => `<option value="${esc(v)}">${esc(label)}</option>`;
   let h = '';
@@ -1220,13 +1229,13 @@ function ntFileShow() {
   $('ntFx').hidden = !name;
   $('ntPick').textContent = name ? 'Değiştir' : 'PDF seç';
 }
-function openNote(n) {
+function openNote(n, pre) {
   curNote = n || null; ntFileSel = null; ntFileGone = false;
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
   $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da bağlantı ekle; sınıf ve konu seçersen kitaplıkta o klasörde görünür.';
   $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
   const sc = scopeOf(libG), np = n ? libPath(n) : null;
-  const gv = np ? (np.k === 'y' ? 'y' : n.grade ? String(n.grade) : '') : sc.k === 'y' ? 'y' : (sc.k === 'o' || sc.k === 'l') && sc.s ? sc.s : '';
+  const gv = pre ? pre : n && isYaz(n) ? 'yaz' : np ? (np.k === 'y' ? 'y' : n.grade ? String(n.grade) : '') : sc.k === 'y' ? 'y' : (sc.k === 'o' || sc.k === 'l') && sc.s ? sc.s : '';
   $('ntG').value = gv;
   fillFolders(gv, n ? String(n.topic || '').trim() : (sc.k === 'y' && sc.s ? sc.s : null));
   $('ntTp').value = ''; $('ntL').value = n ? (n.link_url || '') : '';
@@ -1245,6 +1254,7 @@ async function openFile(n) {
 $('noteAdd').onclick = () => openNote(null);
 $('notesL').addEventListener('click', e => {
   const gb = e.target.closest('.gchips button'); if (gb) { libG = gb.dataset.g; renderNotes(); return; }
+  if (e.target.closest('[data-yazadd]')) { openNote(null, 'yaz'); return; }
   const rb = e.target.closest('[data-rt]'); if (rb) { e.preventDefault(); renameFolder(+rb.dataset.rg, rb.dataset.rt); return; }
   if (e.target.closest('a.fbtn') || e.target.closest('summary')) return;
   const f = e.target.closest('[data-open]');
@@ -1273,7 +1283,7 @@ $('ntF').addEventListener('submit', async e => {
   const body = $('ntB').value.trim(), student = $('ntS').value.trim(), E = $('ntE');
   const keepOld = curNote && curNote.file_path && !ntFileGone && !ntFileSel;
   const share = $('ntSh').value;
-  const gv = $('ntG').value, fo = $('ntFo').value, grade = gv === 'y' ? 12 : gv ? +gv : null;
+  const gv = $('ntG').value, fo = gv === 'yaz' ? YAZ : $('ntFo').value, grade = gv === 'y' ? 12 : gv && gv !== 'yaz' ? +gv : null;
   let topic = fo;
   if (fo.indexOf('new|') === 0) {
     const nm = $('ntTp').value.trim().replace(/\s+/g, ' ').replace(/ \/ /g, ' - ');
