@@ -109,7 +109,7 @@ html,body{overscroll-behavior-x:none}
 .pt{background:var(--bg);border-radius:14px;padding:10px 12px}
 .pt small{display:block;color:var(--soft);font-size:13px;font-weight:600}.pt b{font-size:20px}
 .pt.ok b{color:#16833f}.pt.no b{color:#c8321f}.pt.warn b{color:var(--orD)}
-.btn.prow.pact{display:block;width:100%;text-align:center;margin-top:auto;background:var(--or);color:#fff;box-shadow:none;padding:14px}
+.btn.prow.pact{display:block;flex:none;width:100%;text-align:center;margin-top:auto;background:var(--or);color:#fff;box-shadow:none;padding:14px}
 .ppage{display:flex;flex-direction:column}
 .lpage .dh h2{font-size:24px}
 .post>.day{flex:1 0 auto;box-sizing:border-box}
@@ -364,8 +364,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <div id="notesL" class="nlist"></div>
   </section>
   <section id="tabPay" hidden>
-    <div class="mbar"><button type="button" class="ghost" id="mPrev" aria-label="Önceki ay">‹</button><h2 id="mT"></h2><button type="button" class="ghost" id="mNext" aria-label="Sonraki ay">›</button></div>
-    <div class="pstats" id="pStats"></div>
+    <div class="mbar" hidden><button type="button" class="ghost" id="mPrev" aria-label="Önceki ay">‹</button><h2 id="mT"></h2><button type="button" class="ghost" id="mNext" aria-label="Sonraki ay">›</button></div>
+    <div class="pstats" id="pStats" hidden></div>
     <div id="payL" class="plist"></div>
   </section>
 </main>
