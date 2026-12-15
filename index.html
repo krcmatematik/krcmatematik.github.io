@@ -82,6 +82,7 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .tbox .day{padding:18px 16px 14px}
 .tbox .dh h2{font-size:clamp(24px,4vw,32px);font-weight:800}
 .tbox .dh h2 .dn{color:var(--orD)}
+html,body{overscroll-behavior-x:none}
 .stories{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .stories::-webkit-scrollbar,.feed::-webkit-scrollbar{display:none}
 .story{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;font:inherit;color:var(--soft);font-size:12px;font-weight:600;cursor:pointer;min-width:58px}
@@ -793,6 +794,29 @@ $('todayV').addEventListener('click', e => {
   else if (act === 'avatar') $('meLogo').click();
   else if (act === 'brand') $('brandBtn').click();
 });
+
+/* ---------- sağa/sola kaydırarak sekme değiştirme ---------- */
+(() => {
+  let sx = 0, sy = 0, ok = false;
+  const skip = t => t.closest('.gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
+  addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || document.querySelector('.scrim.open')) { ok = false; return; }
+    ok = !skip(e.target); sx = e.touches[0].clientX; sy = e.touches[0].clientY;
+  }, { passive: true });
+  addEventListener('touchend', e => {
+    if (!ok) return; ok = false;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+    const dir = dx < 0 ? 1 : -1;
+    if (uiMode === 'teacher' && !$('appV').hidden) {
+      const ks = Object.keys(PAGES), n = ks.indexOf(page) + dir;
+      if (n >= 0 && n < ks.length) showPage(ks[n]);
+    } else if (uiMode === 'student' && !$('stuV').hidden) {
+      const ks = Object.keys(SPAGES), n = ks.indexOf(spage) + dir;
+      if (n >= 0 && n < ks.length) showSPage(ks[n]);
+    }
+  }, { passive: true });
+})();
 
 /* ---------- ders yapıldı / iptal ---------- */
 async function setMark(k, di, status) {
