@@ -112,10 +112,11 @@ html,body{overscroll-behavior-x:none}
 .rows2.two .slot{grid-template-columns:1fr;gap:3px;align-items:start;padding:8px 10px;margin:4px 0;min-height:0}
 .rows2.two .t{display:flex;align-items:baseline;gap:6px}.rows2.two .t b{display:inline;font-size:17px}
 .rows2.two .who{font-size:15px}
-.mk{display:flex;gap:6px;margin-top:6px}
-.mb{width:34px;height:30px;border-radius:9px;display:grid;place-items:center;font-weight:900;font-size:16px;line-height:1;background:rgba(255,255,255,.65);border:2px solid transparent;cursor:pointer;user-select:none}
-.mb.ok{color:#16833f}.mb.no{color:#c8321f}
-.mb.ok.on{background:#16833f;color:#fff}.mb.no.on{background:#c8321f;color:#fff}
+.slot>span:last-child{display:block;min-width:0}
+.mk{display:flex;align-items:center;gap:14px;margin-top:8px}
+.mb{box-sizing:border-box;flex:none;width:40px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;margin:0;font-weight:900;font-size:16px;line-height:1;background:rgba(255,255,255,.65);border:2px solid transparent;cursor:pointer;user-select:none}
+.mb.ok{color:#16833f;margin:0;font-size:16px}.mb.no{color:#c8321f}
+.mb.ok.sel{background:#16833f;color:#fff}.mb.no.sel{background:#c8321f;color:#fff}
 .slot.done{box-shadow:inset 0 0 0 3px #16833f}
 .slot.cancel{box-shadow:inset 0 0 0 3px #c8321f;opacity:.75}
 .slot.cancel .who{text-decoration:line-through}
@@ -724,7 +725,7 @@ function render() {
       const hit = q && v && v.name.toLocaleLowerCase('tr').includes(q);
       const mkS = big && v ? (marks[weekDate(i) + '|' + k] || {}).status : '';
       const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '');
-      const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' on' : ''}" data-mark="done" aria-label="Ders yapıldı">✓</span><span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' on' : ''}" data-mark="cancel" aria-label="Ders iptal edildi">✕</span></span>` : '';
+      const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="Ders yapıldı">✓</span><span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="Ders iptal edildi">✕</span></span>` : '';
       const st = v && studs[sid(v.name)];
       const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) : '<span class="no">yok</span>'}</span></span>`
                  : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
