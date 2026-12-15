@@ -98,11 +98,11 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .pname{background:none;border:0;padding:0;font:inherit;font-weight:800;font-size:20px;color:var(--ink);cursor:pointer;text-align:left;display:block}
 .pname b{color:var(--or)}
 .poster small{display:block;color:var(--soft);font-size:15px;font-weight:600;margin-top:2px}
-#appV.reels>header .logo,#appV.reels>header .htxt{display:none}
+#appV.reels>header .logo,#appV.reels>header .brand{display:none}
 #appV.reels>header{min-height:0;margin:0}
 #appV.reels .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
 #appV.reels .feed{height:calc(100dvh - 90px - env(safe-area-inset-bottom))}
-#stuV.reels>header{display:none}
+#stuV.reels>header .logo,#stuV.reels>header .brand{display:none}
 #stuV .feed{height:calc(100dvh - 120px - env(safe-area-inset-bottom))}
 .post .rows2{grid-template-columns:1fr}
 .post .rows2.two{grid-template-columns:1fr 1fr;gap:0 8px}
@@ -740,7 +740,7 @@ const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt
 function feedHtml(idx, label, count, body, id) {
   const today = (new Date().getDay() + 6) % 7;
   const order = idx.slice().sort((a, b) => ((a - today + 7) % 7) - ((b - today + 7) % 7));
-  return `<div class="stories" data-feed="${id}">${idx.map(i => `<button type="button" class="story${i === today ? ' today cur' : ''}" data-go="${i}"><i>${esc(SHORT[label(i)] || label(i).slice(0, 3))}</i>${count(i) ? count(i) + ' ders' : '—'}</button>`).join('')}</div>`
+  return ''
     + `<div class="feed" id="${id}">${order.map(i => `<div class="post" data-day="${i}">${body(i)}</div>`).join('')}</div>`;
 }
 function feedMark(id, d) {
