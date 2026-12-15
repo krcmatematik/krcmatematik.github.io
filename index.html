@@ -89,16 +89,18 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .story.today i{border-color:var(--or)}
 .story.cur i{background:var(--or);color:#fff;border-color:var(--orD)}
 .story.cur{color:var(--ink)}
-.feed{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
-.post{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;padding:0 2px;box-sizing:border-box}
+.feed{display:grid;gap:16px}
+.post{min-width:0;scroll-margin-top:12px}
+.post .rows2{grid-template-columns:1fr}
 .post .day{margin:0}
-.abar{display:flex;align-items:center;gap:2px;padding:6px 2px 0}
-.abar button{width:46px;height:46px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+.abar{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:5}
+#tabProg{padding-right:64px}
+.abar button{width:52px;height:52px;border-radius:50%;border:2px solid var(--line);background:var(--card);box-shadow:0 6px 18px rgba(0,0,0,.18);display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
 .abar button:active{transform:scale(.9)}
 .abar button[aria-pressed=true]{color:var(--or)}
 .abar svg,.hmore svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .hmore svg circle{fill:currentColor}
-.abar .sp{flex:1}
+.abar .sp{display:none}
 .dots{display:flex;justify-content:center;gap:6px;padding:8px 0 2px}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
 .dots i.on{background:var(--or)}
@@ -704,7 +706,7 @@ function render() {
   $('todayV').innerHTML = !any
     ? `<div class="rest empty"><h2>Programın henüz boş</h2><p>Önce ders verdiğin günleri ve saatleri ekle, sonra her saate öğrencini yaz.</p><button type="button" class="btn" data-hours>Ders saatlerini ekle</button></div>`
     : feedHtml(DAYS.map((x, i) => i), i => DAYS[i][1], i => DAYS[i][2].length,
-        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>`) + abar, 'tFeed');
+        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>`), 'tFeed') + abar;
   feedInit('tFeed');
   $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
@@ -717,30 +719,26 @@ const feedPos = {};
 const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt: 'Cmt', paz: 'Paz', Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
 function feedHtml(idx, label, count, body, id) {
   const today = (new Date().getDay() + 6) % 7;
-  const cur = feedPos[id] != null ? feedPos[id] : idx.indexOf(today) >= 0 ? idx.indexOf(today) : 0;
-  return `<div class="stories" data-feed="${id}">${idx.map((i, n) => `<button type="button" class="story${i === today ? ' today' : ''}${n === cur ? ' cur' : ''}" data-go="${n}"><i>${esc(SHORT[label(i)] || label(i).slice(0, 3))}</i>${count(i) ? count(i) + ' ders' : '—'}</button>`).join('')}</div>`
-    + `<div class="feed" id="${id}">${idx.map(i => `<div class="post">${body(i)}</div>`).join('')}</div>`
-    + `<div class="dots" data-dots="${id}">${idx.map((i, n) => `<i class="${n === cur ? 'on' : ''}"></i>`).join('')}</div>`;
+  const order = idx.slice().sort((a, b) => ((a - today + 7) % 7) - ((b - today + 7) % 7));
+  return `<div class="stories" data-feed="${id}">${idx.map(i => `<button type="button" class="story${i === today ? ' today cur' : ''}" data-go="${i}"><i>${esc(SHORT[label(i)] || label(i).slice(0, 3))}</i>${count(i) ? count(i) + ' ders' : '—'}</button>`).join('')}</div>`
+    + `<div class="feed" id="${id}">${order.map(i => `<div class="post" data-day="${i}">${body(i)}</div>`).join('')}</div>`;
 }
-function feedMark(id, n) {
-  feedPos[id] = n;
-  document.querySelectorAll(`[data-feed="${id}"] .story`).forEach((b, k) => b.classList.toggle('cur', k === n));
-  document.querySelectorAll(`[data-dots="${id}"] i`).forEach((d, k) => d.classList.toggle('on', k === n));
-  const s = document.querySelector(`[data-feed="${id}"] .story.cur`); if (s) { const r = s.parentNode; const x = s.offsetLeft - r.clientWidth / 2 + s.clientWidth / 2; r.scrollTo({ left: Math.max(0, x), behavior: 'smooth' }); }
+function feedMark(id, d) {
+  feedPos[id] = d;
+  document.querySelectorAll(`[data-feed="${id}"] .story`).forEach(b => b.classList.toggle('cur', +b.dataset.go === d));
 }
-function feedGo(id, n, smooth) { const f = $(id); if (!f) return; f.scrollTo({ left: n * f.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); feedMark(id, n); }
+function feedGo(id, d) { const p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); feedMark(id, d); }
+const feedObs = {};
 function feedInit(id) {
-  const f = $(id); if (!f) return;
-  const n = feedPos[id] != null ? feedPos[id] : Math.max(0, [...f.children].findIndex(p => p.querySelector('.day.today')));
-  requestAnimationFrame(() => { f.scrollLeft = n * f.clientWidth; feedMark(id, n); });
-  let t = 0;
-  f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const k = Math.round(f.scrollLeft / Math.max(1, f.clientWidth)); if (k !== feedPos[id]) feedMark(id, k); }, 60); }, { passive: true });
+  const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
+  if (feedObs[id]) feedObs[id].disconnect();
+  const o = feedObs[id] = new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) feedMark(id, +en.target.dataset.day); }); }, { rootMargin: '-35% 0px -60% 0px' });
+  [...f.children].forEach(p => o.observe(p));
 }
 document.addEventListener('click', e => {
   const g = e.target.closest('.story[data-go]'); if (!g) return;
-  feedGo(g.parentNode.dataset.feed, +g.dataset.go, true);
+  feedGo(g.parentNode.dataset.feed, +g.dataset.go);
 });
-addEventListener('resize', () => Object.keys(feedPos).forEach(id => { const f = $(id); if (f) f.scrollLeft = feedPos[id] * f.clientWidth; }));
 $('moreB').onclick = () => $('menuScrim').classList.add('open');
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
@@ -813,7 +811,7 @@ $('edF').addEventListener('submit', e => {
 });
 $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
 $('edN').addEventListener('input', () => $('edE').textContent = '');
-$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const k = [...f.children].findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', k, true); });
+$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const k = [...f.children].findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +f.children[k].dataset.day); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
 
 /* ---------- hours editor ---------- */
