@@ -94,6 +94,15 @@ html,body{overscroll-behavior-x:none}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 .post{display:flex;flex-direction:column}
 .lpage .grp{margin-bottom:8px}
+.lpage>.dh{flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2px;margin-bottom:14px}
+.lpage>.dh h2{font-size:30px!important}
+.lpage>.dh small{font-size:15px}
+.lpage .grp>summary{font-size:18px;padding:14px 8px;border-radius:14px}
+.lpage .grp.lv0>summary,.lpage .grp.lv1>summary{background:var(--bg);margin:6px 0}
+.lpage{padding:20px 16px!important}
+#appV.lib>header .logo,#appV.lib>header .brand{display:none}
+#appV.lib #tabNotes>.bar{margin:10px 0 12px;flex-wrap:nowrap;gap:10px}
+#appV.lib #noteAdd{padding:0 14px;min-height:46px;font-size:14px}
 .ppage .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
 .ppage .ph b{font-size:24px;overflow-wrap:anywhere}
 .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
@@ -341,7 +350,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 
   </section>
   <section id="tabNotes" hidden>
-    <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ PDF / Not ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
+    <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ Ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
     <div id="notesL" class="nlist"></div>
   </section>
   <section id="tabPay" hidden>
@@ -1005,6 +1014,7 @@ function showPage(p) {
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = PAGES[p][1];
   $('appV').classList.toggle('reels', p === 'prog');
+  $('appV').classList.toggle('lib', p === 'notes');
   requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
