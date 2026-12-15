@@ -89,8 +89,9 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .story.today i{border-color:var(--or)}
 .story.cur i{background:var(--or);color:#fff;border-color:var(--orD)}
 .story.cur{color:var(--ink)}
-.feed{display:grid;gap:16px}
-.post{min-width:0;scroll-margin-top:12px}
+.feed{height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
+.post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
+.post>.day{min-height:calc(100% - 16px);box-sizing:border-box}
 .post .rows2{grid-template-columns:1fr}
 .post .day{margin:0}
 .abar{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:5}
@@ -727,12 +728,12 @@ function feedMark(id, d) {
   feedPos[id] = d;
   document.querySelectorAll(`[data-feed="${id}"] .story`).forEach(b => b.classList.toggle('cur', +b.dataset.go === d));
 }
-function feedGo(id, d) { const p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (p) p.scrollIntoView({ behavior: 'smooth', block: 'start' }); feedMark(id, d); }
+function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
 const feedObs = {};
 function feedInit(id) {
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
   if (feedObs[id]) feedObs[id].disconnect();
-  const o = feedObs[id] = new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) feedMark(id, +en.target.dataset.day); }); }, { rootMargin: '-35% 0px -60% 0px' });
+  const o = feedObs[id] = new IntersectionObserver(es => { es.forEach(en => { if (en.isIntersecting) feedMark(id, +en.target.dataset.day); }); }, { root: f, threshold: 0.55 });
   [...f.children].forEach(p => o.observe(p));
 }
 document.addEventListener('click', e => {
