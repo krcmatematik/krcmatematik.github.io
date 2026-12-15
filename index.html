@@ -223,6 +223,8 @@ textarea.inp{resize:vertical;min-height:120px;line-height:1.5}
 .ncard small b{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
 .ncard .nb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
 .ncard{cursor:pointer}
+.fthumb{display:block;width:100%;max-width:260px;padding:0;margin:4px 0 8px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;cursor:pointer}.fthumb img{display:block;width:100%;height:auto}
+#ntTh{display:block;max-width:160px;margin:8px 0 0;border:1px solid var(--line);border-radius:10px}#ntTh[hidden]{display:none}
 .nf{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .fbtn{display:inline-flex;align-items:center;gap:8px;background:var(--empty);border:0;border-radius:12px;padding:8px 12px;min-height:44px;font-weight:600;font-size:14px;text-align:left;max-width:100%;overflow-wrap:anywhere}
 .fbtn svg{width:22px;height:22px;flex:none;fill:none;stroke:#C0392B;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -498,7 +500,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <label for="ntSh">Kitaplıkta herkese açık olsun mu?</label>
     <select class="inp" id="ntSh"><option value="all">Evet, herkes görsün</option><option value="none">Hayır, sadece ben</option><option value="student" hidden>Sadece bir öğrenci (eski)</option></select>
     <label>PDF dosyası</label>
-    <div class="frow"><button type="button" class="btn sec" id="ntPick">PDF seç</button><span id="ntFn">Dosya seçilmedi</span><button type="button" class="lnk" id="ntFx" hidden>Kaldır</button></div>
+    <div class="frow"><button type="button" class="btn sec" id="ntPick">PDF seç</button><span id="ntFn">Dosya seçilmedi</span><button type="button" class="lnk" id="ntFx" hidden>Kaldır</button></div><img id="ntTh" alt="İlk sayfa" hidden>
     <input type="file" id="ntFile" accept="application/pdf,.pdf" hidden>
     <div class="hint" style="margin-top:4px;text-align:left">En fazla 50 MB. Daha büyük PDF’leri Google Drive’a yükleyip bağlantısını aşağıya yapıştır.</div>
     <label for="ntL">Bağlantı (Google Drive, YouTube vb. — isteğe bağlı)</label>
@@ -1038,8 +1040,29 @@ const hiddenBox = () => '<div class="blank">Bilgiler gizli. Görmek için üstte
 const sheetClose = id => () => $(id).classList.remove('open');
 
 /* ---------- notes ---------- */
-let curNote = null, ntFileSel = null, ntFileGone = false;
-const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid,grade,topic,link_url';
+let curNote = null, ntFileSel = null, ntFileGone = false, ntThumb = null;
+/* PDF'in ilk sayfasından küçük resim (pdf.js yalnızca gerektiğinde yüklenir) */
+const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';
+let pdfjsP = null;
+function loadPdfjs() {
+  if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+  if (!pdfjsP) pdfjsP = new Promise((ok, no) => { const s = document.createElement('script'); s.src = PDFJS + 'pdf.min.js'; s.onload = () => { if (window.pdfjsLib) { window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.js'; ok(window.pdfjsLib); } else no(new Error('pdfjs')); }; s.onerror = () => { pdfjsP = null; no(new Error('pdfjs')); }; document.head.appendChild(s); });
+  return pdfjsP;
+}
+async function pdfThumb(buf) {
+  const lib = await loadPdfjs();
+  const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
+  try {
+    const pg = await doc.getPage(1), v1 = pg.getViewport({ scale: 1 }), sc = 420 / v1.width, vp = pg.getViewport({ scale: sc });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: x, viewport: vp }).promise;
+    let q = 0.72, d = c.toDataURL('image/jpeg', q);
+    while (d.length > 190000 && q > 0.3) { q -= 0.15; d = c.toDataURL('image/jpeg', q); }
+    return d.length <= 190000 ? d : null;
+  } finally { doc.destroy(); }
+}
+const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid,grade,topic,link_url,thumb';
 let ntShTouched = false;
 const PDF_ICON = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
 const fmtDT = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -1208,7 +1231,7 @@ async function renameFolder(g, t) {
   try { localStorage.setItem(LNK, JSON.stringify(ren)); } catch (e) {}
   renderNotes(); toast('Klasör adı değişti');
 }
-const fileBtns = (n, attr) => (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
+const fileBtns = (n, attr) => (n.file_path && n.thumb ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
 function renderNotes() {
   $('nq').hidden = hide; $('noteAdd').hidden = hide;
@@ -1228,9 +1251,11 @@ function ntFileShow() {
   $('ntFn').textContent = name ? name + (size ? ' · ' + fmtSize(size) : '') : 'Dosya seçilmedi';
   $('ntFx').hidden = !name;
   $('ntPick').textContent = name ? 'Değiştir' : 'PDF seç';
+  const th = ntFileSel ? ntThumb : (!ntFileGone && curNote && curNote.file_path ? curNote.thumb : null);
+  $('ntTh').hidden = !th; if (th) $('ntTh').src = th; else $('ntTh').removeAttribute('src');
 }
 function openNote(n, pre) {
-  curNote = n || null; ntFileSel = null; ntFileGone = false;
+  curNote = n || null; ntFileSel = null; ntFileGone = false; ntThumb = null;
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
   $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükle ya da bağlantı ekle; sınıf ve konu seçersen kitaplıkta o klasörde görünür.';
   $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
@@ -1272,9 +1297,16 @@ $('ntFile').addEventListener('change', () => {
   if (!f) return;
   if (!/\.pdf$/i.test(f.name) && f.type !== 'application/pdf') { $('ntE').textContent = 'Sadece PDF dosyası yüklenebilir.'; return; }
   if (f.size > 50 * 1048576) { $('ntE').textContent = 'Dosya 50 MB’dan büyük. Google Drive’a yükleyip bağlantısını “Bağlantı” kutusuna yapıştır.'; return; }
-  ntFileSel = f; $('ntE').textContent = ''; ntFileShow();
+  /* dosyayı hemen belleğe al: Android'de seçilen dosya sonradan okunamayabiliyor */
+  $('ntE').textContent = ''; $('ntFn').textContent = 'Dosya okunuyor…';
+  const rd = f.arrayBuffer ? f.arrayBuffer() : new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(r.error); r.readAsArrayBuffer(f); });
+  rd.then(buf => {
+    ntFileSel = new File([buf], f.name, { type: 'application/pdf' }); ntThumb = null; ntFileShow();
+    const mine = ntFileSel;
+    pdfThumb(buf).then(t => { if (ntFileSel === mine) { ntThumb = t; ntFileShow(); } }).catch(() => {});
+  }).catch(() => { ntFileSel = null; ntFileShow(); $('ntE').textContent = 'Dosya okunamadı. PDF’i önce telefonuna indirip (İndirilenler) oradan seç.'; });
 });
-$('ntFx').onclick = () => { if (ntFileSel) ntFileSel = null; else ntFileGone = true; ntFileShow(); };
+$('ntFx').onclick = () => { if (ntFileSel) { ntFileSel = null; ntThumb = null; } else ntFileGone = true; ntFileShow(); };
 $('ntX').onclick = sheetClose('ntScrim');
 $('ntScrim').addEventListener('click', e => { if (e.target === $('ntScrim')) $('ntScrim').classList.remove('open'); });
 $('ntB').addEventListener('input', () => $('ntE').textContent = '');
@@ -1306,9 +1338,9 @@ $('ntF').addEventListener('submit', async e => {
       newPath = me.id + '/' + id + '.pdf';
       const up = await sb.storage.from('notlar').upload(newPath, ntFileSel, { contentType: 'application/pdf', upsert: false });
       if (up.error) throw up.error;
-      Object.assign(row, { file_path: newPath, file_name: ntFileSel.name.slice(0, 200), file_size: ntFileSel.size });
+      Object.assign(row, { file_path: newPath, file_name: ntFileSel.name.slice(0, 200), file_size: ntFileSel.size, thumb: ntThumb || null });
     } else if (curNote && curNote.file_path && ntFileGone) {
-      Object.assign(row, { file_path: null, file_name: null, file_size: null });
+      Object.assign(row, { file_path: null, file_name: null, file_size: null, thumb: null });
     }
     const r = curNote
       ? await sb.from('notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', curNote.id).select(NCOLS).single()
@@ -1320,7 +1352,8 @@ $('ntF').addEventListener('submit', async e => {
     $('ntScrim').classList.remove('open'); renderNotes(); saveCache(); toast(ntFileSel ? 'PDF yüklendi' : 'Kaydedildi');
   } catch (err) {
     if (newPath) sb.storage.from('notlar').remove([newPath]).catch(() => {});
-    E.textContent = /size|large|exceed/i.test(String(err && err.message)) ? 'Dosya çok büyük (en fazla 50 MB). Google Drive bağlantısı ekleyebilirsin.' : 'Kaydedilemedi, internet bağlantını kontrol edip tekrar dene.';
+    const em = String(err && (err.message || err.error || err) || '');
+    E.textContent = /size|large|exceed/i.test(em) ? 'Dosya çok büyük (en fazla 50 MB). Google Drive bağlantısı ekleyebilirsin.' : /fetch|network|load failed/i.test(em) ? 'Dosya gönderilemedi. İnternetini kontrol et; sorun sürerse PDF’i telefonuna indirip oradan seç.' : 'Kaydedilemedi: ' + em.slice(0, 160);
   } finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 $('ntDel').onclick = async () => {
