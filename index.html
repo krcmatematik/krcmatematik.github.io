@@ -888,9 +888,12 @@ function feedSize(id) {
 function placeBars() {
   [['#todayV .abar', 'tFeed'], ['#tAbar', 'nFeed'], ['#pAbar', 'pFeed'], ['#sAbar', 'sNFeed']].forEach(([bs, fid]) => {
     const b = document.querySelector(bs), f = $(fid); if (!b) return;
-    let x = null;
-    if (f && f.offsetParent && innerWidth >= 700) { const r = (f.querySelector('.post .day') || f).getBoundingClientRect(); if (r.right + 66 <= innerWidth) x = Math.round(r.right + 14); }
-    b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : '';
+    let x = null, y = null;
+    if (f && f.offsetParent && innerWidth >= 700) {
+      const r = (f.querySelector('.post .day') || f).getBoundingClientRect(), fr = f.getBoundingClientRect();
+      if (r.right + 66 <= innerWidth) { x = Math.round(r.right + 14); y = Math.max(20, Math.round(innerHeight - Math.min(r.bottom, fr.bottom))); }
+    }
+    b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : ''; b.style.bottom = y !== null ? y + 'px' : '';
   });
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
