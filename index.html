@@ -781,7 +781,7 @@ function render() {
 }
 
 /* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
-const poster = day => `<div class="poster"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button><small>Ders Programım · ${esc(day)}</small></div></div>`;
+const poster = (day, sec) => `<div class="poster"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button><small>${esc(sec || 'Ders Programım')} · ${esc(day)}</small></div></div>`;
 const feedPos = {};
 const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt: 'Cmt', paz: 'Paz', Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
 function feedHtml(idx, label, count, body, id) {
@@ -816,6 +816,7 @@ document.addEventListener('click', e => {
 $('moreB').onclick = () => $('menuScrim').classList.add('open');
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
+['tabNotes', 'tabPay'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
@@ -1156,7 +1157,7 @@ function libPager(list, card, opt, id) {
     } else {
       body = libGroups(list, g, card, opt);
     }
-    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh"><h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section></div>`;
+    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh"><h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit ? poster(title, 'Kitaplık') : ''}</div>`;
   }).join('');
   return `<div class="feed" id="${id}">${pages}</div>`;
 }
@@ -1699,7 +1700,7 @@ function renderPay() {
       <div class="pgrid">${tile('✓ Yapılan ders', done, 'ok')}${tile('✕ İptal', canc, 'no')}${tile(f.per > 0 || !(f.monthly > 0) ? 'Ders başı ücret' : 'Aylık ücret', f.per > 0 ? esc(money(f.per)) : f.monthly > 0 ? esc(money(f.monthly)) : '—')}${tile('Bu ay borç', esc(money(fee)))}${tile('Ödenen', esc(money(paid)))}${tile('Kalan', esc(money(Math.max(0, fee - paid))), fee > paid ? 'warn' : '')}</div>
       <div class="sep">${esc(monthName(mSel))} ödemeleri</div>
       ${pl.length ? pl.map(p => `<div class="pyl"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
-      <button type="button" class="btn prow pact" data-sid="${esc(k)}" data-name="${esc(name)}">Ödeme ekle / ücret düzenle</button></section></div>`;
+      <button type="button" class="btn prow pact" data-sid="${esc(k)}" data-name="${esc(name)}">Ödeme ekle / ücret düzenle</button></section>${poster(name, 'Ödeme Bilgisi')}</div>`;
   });
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
