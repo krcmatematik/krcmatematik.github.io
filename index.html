@@ -251,8 +251,8 @@ body.noToday .pav::before,body.noToday #meLogo::before{background:var(--line)}
 .tw .bm svg{width:28px;height:28px;stroke:#fff}.tw .bm.on svg{fill:#fff;stroke:#fff}
 .tw .bm span{display:block;font-size:10px;font-weight:700;color:#fff}
 .bm span{display:none}
-#pAbar button.on svg,#sAbar button.on svg{fill:var(--or);stroke:var(--or)}#pAbar:not(.has) button,#sAbar:not(.has) button{opacity:.55}
-#pubL .ncard,#sFiles .ncard{cursor:pointer;transition:box-shadow .15s}#pubL .ncard.sel,#sFiles .ncard.sel{box-shadow:0 0 0 3px var(--or)}
+#pAbar button.on svg,#sAbar button.on svg,#tAbar button.on svg{fill:var(--or);stroke:var(--or)}#pAbar:not(.has) button,#sAbar:not(.has) button,#tAbar:not(.has) button{opacity:.55}
+#pubL .ncard,#sFiles .ncard,#notesL .ncard{cursor:pointer;transition:box-shadow .15s}#pubL .ncard.sel,#sFiles .ncard.sel,#notesL .ncard.sel{box-shadow:0 0 0 3px var(--or)}
 .svd{font-style:normal;margin-left:auto}
 .bm{margin-left:auto;background:none;border:0;padding:2px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
 .bm svg{width:20px;height:20px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linejoin:round}.bm.on svg{fill:var(--or);stroke:var(--or)}
@@ -406,6 +406,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <section id="tabNotes" hidden>
     <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ Ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
     <div id="notesL" class="nlist"></div>
+    <div class="abar" id="tAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button><button type="button" data-pa="edit" aria-label="Düzenle"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button></div>
   </section>
   <section id="tabPay" hidden>
     <div class="mbar" hidden><button type="button" class="ghost" id="mPrev" aria-label="Önceki ay">‹</button><h2 id="mT"></h2><button type="button" class="ghost" id="mNext" aria-label="Sonraki ay">›</button></div>
@@ -1266,8 +1267,8 @@ function toggleSave(id) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
 function libPager(list, card, opt, id) {
   opt = opt || {};
-  if (!opt.edit) libCtx[id] = { list, card };
-  const pages = LIB_PAGES.concat(opt.edit ? [] : [['sv', 'Kaydedilenler', 'Kaydettiğin dosyalar']]).map(([g, title, sub], i) => {
+  libCtx[id] = { list, card };
+  const pages = LIB_PAGES.concat([['sv', 'Kaydedilenler', 'Kaydettiğin dosyalar']]).map(([g, title, sub], i) => {
     let body;
     if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
     else if (g === 'yaz') {
@@ -1334,7 +1335,7 @@ function renderNotes() {
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
   const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   libG = libFix(list, libG, !q);
-  const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
+  const card = n => `<div class="ncard${LSEL.tea.sel === n.id ? ' sel' : ''}" data-id="${esc(n.id)}" data-pid="${esc(n.id)}" role="button" tabindex="0" aria-label="Seç"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}${isSaved(n.id) ? '<i class="svd" aria-label="Kaydedildi">🔖</i>' : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
   $('notesL').innerHTML = q ? (list.length ? libGroups(list, 'all', card, { edit: true, open: true }) : '<div class="blank">Aramana uyan kayıt yok.</div>')
     : libPager(list, card, { skel: true, edit: true }, 'nFeed');
   if (!q) feedInit('nFeed');
@@ -1377,10 +1378,9 @@ $('notesL').addEventListener('click', e => {
   if (e.target.closest('[data-yazadd]')) { openNote(null, 'yaz'); return; }
   const rb = e.target.closest('[data-rt]'); if (rb) { e.preventDefault(); renameFolder(+rb.dataset.rg, rb.dataset.rt); return; }
   if (e.target.closest('a.fbtn') || e.target.closest('summary')) return;
-  const f = e.target.closest('[data-open]');
-  if (f) { openFile(notes.find(n => n.id === f.dataset.open)); return; }
-  const c = e.target.closest('.ncard'); if (c) openNote(notes.find(n => n.id === c.dataset.id));
+  libTap(e, 'tea');
 });
+$('tAbar').addEventListener('click', e => libAct(e, 'tea'));
 $('notesL').addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ncard')) { e.preventDefault(); openNote(notes.find(n => n.id === e.target.dataset.id)); }
 });
@@ -1571,7 +1571,7 @@ $('pubL').addEventListener('click', e => {
   if (pubData) libTap(e, 'pub');
 });
 /* kitaplık: dosya seç + sağ alttaki Kaydet / İndir / Paylaş */
-const LSEL = { pub: { list: () => pubData || [], bar: 'pAbar', root: 'pubL', attr: 'popen', sel: null }, stu: { list: () => stuFiles, bar: 'sAbar', root: 'sFiles', attr: 'sopen', sel: null } };
+const LSEL = { tea: { list: () => notes, bar: 'tAbar', root: 'notesL', attr: 'open', sel: null }, pub: { list: () => pubData || [], bar: 'pAbar', root: 'pubL', attr: 'popen', sel: null }, stu: { list: () => stuFiles, bar: 'sAbar', root: 'sFiles', attr: 'sopen', sel: null } };
 function libTap(e, w) {
   const C = LSEL[w], L = C.list();
   const fb = e.target.closest(`.fbtn[data-${C.attr}]`); if (fb) { openFile(L.find(n => n.id === fb.dataset[C.attr])); return; }
@@ -1593,6 +1593,7 @@ async function libAct(e, w) {
   const C = LSEL[w], n = C.sel ? C.list().find(x => x.id === C.sel) : null;
   if (!n) { toast('Önce bir dosyaya dokun, sonra bu düğmeyi kullan.'); return; }
   const a = b.dataset.pa;
+  if (a === 'edit') { openNote(n); return; }
   if (a === 'save') { toggleSave(n.id); svdMark(n, C.root); document.querySelectorAll(`#${C.root} .ncard[data-pid]`).forEach(x => x.classList.toggle('sel', x.dataset.pid === C.sel)); libBar(w); return; }
   if (a === 'share') {
     const url = location.origin + location.pathname + '?kitaplik', title = n.file_name || n.body || 'KRC Matematik Kitaplık';
