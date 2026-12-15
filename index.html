@@ -138,9 +138,15 @@ html,body{overscroll-behavior-x:none}
 .rows2.three .t{gap:0 5px}.rows2.three .t b{font-size:16px}.rows2.three .who{font-size:14px}
 .rows2.two .slot{grid-template-columns:1fr;gap:3px;align-items:start;padding:8px 10px;margin:4px 0;min-height:0}
 .rows2.two .t{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:7px;white-space:normal}.rows2.two .t b{display:inline;font-size:17px}
-.slot .t .nm{font-weight:800;font-size:26px;line-height:1.1;color:#000!important;overflow-wrap:anywhere}
+.slot .t .nm{font-weight:800;font-size:26px;line-height:1.1;color:#000!important;color:light-dark(#000,#fff)!important;overflow-wrap:anywhere}
 .rows2.two .t s{flex-basis:100%;order:3}
 .slot.cancel .t .nm{text-decoration:line-through}
+.rows2.two .t.tn{display:flex;flex-wrap:wrap;align-items:center;column-gap:12px}
+.t.tn .tc{display:flex;flex-direction:column;flex:0 1 auto;min-width:0;max-width:55%}
+.t.tn .tc s{flex-basis:auto;order:0}
+.t.tn .tc em{display:block;font-style:normal;font-weight:500;font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin-top:1px}
+.slot .t.tn .nm{flex:1 1 auto;min-width:0;font-size:clamp(24px,4.4vw,48px);line-height:1.05;overflow-wrap:normal;word-break:normal}
+.slot.f .mk{justify-content:flex-end}
 .rows2.two .who{font-size:15px}
 .slot>span:last-child{display:block;min-width:0}
 .mk{display:flex;align-items:center;gap:14px;margin-top:8px}
@@ -764,9 +770,9 @@ function render() {
       const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) : '<span class="no">yok</span>'}</span></span>`
                  : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
       const nmIn = big && v && !(hide && i !== today);
-      const body = v && hide && i !== today ? '<span class="who">Dolu</span>' : v ? `<span class="who">${nmIn ? '' : esc(v.name)}${v.online ? '<span class="on">Online</span>' : ''}${v.note ? `<em>${esc(v.note)}</em>` : ''}${last}</span>`
+      const body = v && hide && i !== today ? '<span class="who">Dolu</span>' : v ? `<span class="who">${nmIn ? '' : esc(v.name)}${v.online ? '<span class="on">Online</span>' : ''}${v.note && !nmIn ? `<em>${esc(v.note)}</em>` : ''}${last}</span>`
                      : hide && i !== today ? '<span class="free">Boş</span>' : big ? '<span class="free">Boş +</span>' : `<span class="free">Boş · öğrenci ekle</span>`;
-      return `<button type="button" class="${cls}" data-k="${k}" data-d="${i}" data-s="${s[0]}–${s[1]}"><span class="t"><b>${s[0]}</b>${nmIn ? `<span class="nm">${esc(v.name)}</span>` : ''}<s>${s[1]}</s></span><span>${body}${mkUI}</span></button>`;
+      return `<button type="button" class="${cls}" data-k="${k}" data-d="${i}" data-s="${s[0]}–${s[1]}">${nmIn ? `<span class="t tn"><span class="tc"><b>${s[0]}</b><s>${s[1]}</s>${v.note ? `<em>${esc(v.note)}</em>` : ''}</span><span class="nm">${esc(v.name)}</span></span>` : `<span class="t"><b>${s[0]}</b><s>${s[1]}</s></span>`}<span>${body}${mkUI}</span></button>`;
     }).join('');
     const title = name + (big ? `<span class="dt">${esc(fmtD(weekDate(i)))}</span>` : '') + (i === today ? '<span class="tag">Bugün</span>' : '');
     return `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${title}</h2><small>${n}/${list.length} dolu</small></div>${big ? `<div class="rows2${list.length > 6 ? ' two three' : ' two'}">${rows}</div>` : rows}</section>${big ? poster(name) : ''}`;
