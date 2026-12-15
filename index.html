@@ -196,7 +196,20 @@ body .abar.side{right:auto}
 .sheet{background:var(--card);border-radius:24px;padding:22px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100dvh - 24px);overflow:auto}
 .sep{margin:18px 0 0;padding-top:14px;border-top:2px solid var(--line);font-weight:700;color:var(--orD)}
 .lb{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;font-weight:500;line-height:1.35}
-.lb>span{display:block}.lb i{font-style:normal;font-weight:700;color:var(--orD)}.lb .no{color:var(--soft)}
+.lb>span{display:block}
+/* sığdırma kademeleri */
+.post.d1>.day{padding-top:12px;padding-bottom:12px}.post.d1 .dh{padding-bottom:6px}
+.post.d1 .rows2.two{gap:6px}.post.d1>.day .rows2 .slot{padding:6px 9px!important}
+.post.d1 .slot .t.tn .nm{font-size:clamp(20px,3.4vw,36px)!important}
+.post.d1 .lb{font-size:13px;margin-top:5px;padding-top:5px;gap:2px}.post.d1 .mk{margin-top:5px}.post.d1 .mb{height:30px;width:36px}
+.post.d1 .poster{padding-top:8px}.post.d1 .pav{width:46px;height:46px}.post.d1 .pname{font-size:17px}
+.post.d2>.day .rows2 .slot .t b{font-size:15px}.post.d2 .slot .t.tn .nm{font-size:clamp(18px,2.8vw,28px)!important}
+.post.d2 .lb{font-size:12px;line-height:1.25}.post.d2 .mb{height:26px;width:32px;font-size:13px}
+.post.d2>.day .rows2 .slot .who{font-size:14px}.post.d2 .t.tn .tc em{font-size:11px}
+.post.d2 .poster small{font-size:13px}
+.post.d3 .lb>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.post.d3 .slot .t.tn .nm{font-size:clamp(16px,2.4vw,24px)!important}
+.post.d3>.day .rows2 .slot{padding:4px 8px!important}.post.d3 .mk{margin-top:3px}
+.post.d4 .rows2.two{grid-template-columns:repeat(3,minmax(0,1fr))}@media(min-width:760px){.post.d1 .rows2.two{grid-template-columns:repeat(3,minmax(0,1fr))}}.post.d5 .lb{display:none}.lb i{font-style:normal;font-weight:700;color:var(--orD)}.lb .no{color:var(--soft)}
 .last{display:block;font-size:13px;font-weight:500;line-height:1.35;margin-top:3px}.last i{font-style:normal;color:var(--orD);font-weight:700}
 .sheet h3{margin:0 0 2px;font-size:22px}.sheet p{margin:0 0 16px;color:var(--soft)}
 label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
@@ -882,7 +895,16 @@ function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
+  if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
   placeBars();
+}
+/* çok dersli günler: kutu reels sayfasına sığana kadar yazıları küçült */
+function fitPosts(f) {
+  const H = f.clientHeight; if (!H) return;
+  [...f.children].forEach(p => {
+    p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5');
+    for (let l = 1; l <= 5 && p.scrollHeight > H + 1; l++) p.classList.add('d' + l);
+  });
 }
 /* sağdaki düğmeler: yer varsa kutunun hemen sağına */
 function placeBars() {
@@ -898,6 +920,7 @@ function placeBars() {
   });
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
+try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
 function feedInit(id) {
   feedBars(id); feedMark(id, $(id) && $(id).children[0] ? +$(id).children[0].dataset.day : 0);
   feedSize(id); requestAnimationFrame(() => feedSize(id));
