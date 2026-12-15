@@ -912,8 +912,11 @@ function placeBars() {
     const b = document.querySelector(bs), f = $(fid); if (!b) return;
     let x = null, y = null;
     if (f && f.offsetParent) {
-      const r = (f.querySelector('.post .day') || f).getBoundingClientRect(), fr = f.getBoundingClientRect();
-      y = Math.max(20, Math.round(innerHeight - Math.min(r.bottom, fr.bottom)) + (innerWidth >= 700 && r.right + 66 <= innerWidth ? 0 : 12));
+      const fr = f.getBoundingClientRect();
+      let cur = null, best = 1e9; [...f.children].forEach(p => { const d = Math.abs(p.getBoundingClientRect().top - fr.top); if (d < best) { best = d; cur = p; } });
+      const r = ((cur && cur.querySelector('.day')) || f).getBoundingClientRect();
+      y = Math.round(innerHeight - Math.min(Math.max(r.bottom, fr.top + 260), fr.bottom)) + (innerWidth >= 700 && r.right + 66 <= innerWidth ? 0 : 12);
+      y = Math.min(Math.max(20, y), innerHeight - 260);
       if (innerWidth >= 700 && r.right + 66 <= innerWidth) x = Math.round(r.right + 14);
     }
     b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : ''; b.style.bottom = y !== null ? y + 'px' : '';
@@ -921,6 +924,8 @@ function placeBars() {
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
 try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
+let pbT = null;
+document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
 function feedInit(id) {
   feedBars(id); feedMark(id, $(id) && $(id).children[0] ? +$(id).children[0].dataset.day : 0);
   feedSize(id); requestAnimationFrame(() => feedSize(id));
