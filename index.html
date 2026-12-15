@@ -91,7 +91,18 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .story.cur{color:var(--ink)}
 .feed{height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
-.post>.day{min-height:calc(100% - 16px);box-sizing:border-box}
+.post>.day{min-height:calc(100% - 16px);box-sizing:border-box;display:flex;flex-direction:column}
+.poster{margin-top:auto;padding-top:14px;display:flex;align-items:center;gap:10px}
+.pav{width:42px;height:42px;border-radius:50%;flex:none;border:2px solid var(--or);background:url(krc-logo.webp) center/cover no-repeat;padding:0;cursor:pointer}
+.pname{background:none;border:0;padding:0;font:inherit;font-weight:800;font-size:16px;color:var(--ink);cursor:pointer;text-align:left;display:block}
+.pname b{color:var(--or)}
+.poster small{display:block;color:var(--soft);font-size:13px;font-weight:600}
+#appV.reels>header .logo,#appV.reels>header .htxt{display:none}
+#appV.reels>header{min-height:0;margin:0}
+#appV.reels .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
+#appV.reels .feed{height:calc(100dvh - 90px - env(safe-area-inset-bottom))}
+#stuV.reels>header{display:none}
+#stuV .feed{height:calc(100dvh - 120px - env(safe-area-inset-bottom))}
 .post .rows2{grid-template-columns:1fr}
 .post .day{margin:0}
 .abar{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:5}
@@ -700,14 +711,14 @@ function render() {
       return `<button type="button" class="${cls}" data-k="${k}" data-d="${i}" data-s="${s[0]}–${s[1]}"><span class="t"><b>${s[0]}</b><s>${s[1]}</s></span>${body}</button>`;
     }).join('');
     const title = name + (i === today ? '<span class="tag">Bugün</span>' : '');
-    return `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${title}</h2><small>${n}/${list.length} dolu</small></div>${big ? `<div class="rows2">${rows}</div>` : rows}</section>`;
+    return `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${title}</h2><small>${n}/${list.length} dolu</small></div>${big ? `<div class="rows2">${rows}</div>` : rows}${big ? poster(name) : ''}</section>`;
   };
   DAYS.forEach((x, i) => { if (x[2].length) card(i, false); });
   const abar = `<div class="abar"><button type="button" data-act="hide" aria-pressed="${hide}" aria-label="${hide ? 'Bilgileri göster' : 'Bilgileri gizle'}"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-act="hours" aria-label="Ders saatlerini düzenle"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" data-act="share" aria-label="Boş saatlerimi gönder"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button><span class="sp"></span><button type="button" data-act="notif" aria-label="Sabah bildirimi"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button></div>`;
   $('todayV').innerHTML = !any
     ? `<div class="rest empty"><h2>Programın henüz boş</h2><p>Önce ders verdiğin günleri ve saatleri ekle, sonra her saate öğrencini yaz.</p><button type="button" class="btn" data-hours>Ders saatlerini ekle</button></div>`
     : feedHtml(DAYS.map((x, i) => i), i => DAYS[i][1], i => DAYS[i][2].length,
-        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>`), 'tFeed') + abar;
+        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div>${poster(DAYS[i][1])}</section>`), 'tFeed') + abar;
   feedInit('tFeed');
   $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
@@ -716,6 +727,7 @@ function render() {
 }
 
 /* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
+const poster = day => `<div class="poster"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button><small>Ders Programım · ${esc(day)}</small></div></div>`;
 const feedPos = {};
 const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt: 'Cmt', paz: 'Paz', Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
 function feedHtml(idx, label, count, body, id) {
@@ -750,6 +762,8 @@ $('todayV').addEventListener('click', e => {
   else if (act === 'hours') openHours();
   else if (act === 'share') $('icB').click();
   else if (act === 'notif') $('notifB').click();
+  else if (act === 'avatar') $('meLogo').click();
+  else if (act === 'brand') $('brandBtn').click();
 });
 
 /* ---------- slot editor ---------- */
@@ -864,7 +878,7 @@ $('hF').addEventListener('submit', async e => {
 
 /* ---------- profile photo ---------- */
 function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
-function applyAvatar() { $('meLogo').style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }
+function applyAvatar() { $('meLogo').style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
 function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
 function closePic() { $('pScrim').classList.remove('open'); }
 $('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
@@ -907,6 +921,7 @@ function showPage(p) {
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = PAGES[p][1];
+  $('appV').classList.toggle('reels', p === 'prog');
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1413,6 +1428,7 @@ function showSPage(p) {
   spage = p;
   Object.entries(SPAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('sT').textContent = SPAGES[p][1];
+  $('stuV').classList.toggle('reels', p === 'prog');
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1455,7 +1471,7 @@ function renderStudent() {
   const slotHtml = x => x.empty
     ? `<button type="button" class="slot sadd"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who"><span class="free">Boş · Ders ekle · Öğretmen ekle</span></span></button>`
     : `<div class="slot f"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who">Ders${x.online ? '<span class="on">Online</span>' : ''}${x.tn ? `<span class="tn">${esc(x.tn)}</span>` : ''}</span></div>`;
-  const dayHtml = (i, isToday) => { const rows = dayRows(i), n = rows.filter(x => !x.empty).length; return `<section class="day${isToday ? ' today' : ''}"><div class="dh"><h2>${isToday ? 'Bugün · <span class="dn">' + esc(ALL[i][1]) + '</span>' : esc(ALL[i][1])}</h2><small>${n} ders</small></div>${rows.map(slotHtml).join('') || '<div class="rest">Bu gün ders yok.</div>'}</section>`; };
+  const dayHtml = (i, isToday) => { const rows = dayRows(i), n = rows.filter(x => !x.empty).length; return `<section class="day${isToday ? ' today' : ''}"><div class="dh"><h2>${isToday ? 'Bugün · <span class="dn">' + esc(ALL[i][1]) + '</span>' : esc(ALL[i][1])}</h2><small>${n} ders</small></div>${rows.map(slotHtml).join('') || '<div class="rest">Bu gün ders yok.</div>'}<div class="poster"><span class="pav" style="${okPic(T[0].avatar) ? `background-image:url('${esc(T[0].avatar)}')` : ''}"></span><div><span class="pname"><b>${esc(bTxt(T[0].brand1, 'KRC'))}</b> ${esc(bTxt(T[0].brand2, 'Matematik'))}${multi ? ' +' + (T.length - 1) : ''}</span><small>Ders Programım · ${esc(ALL[i][1])}</small></div></div></section>`; };
   $('sToday').innerHTML = feedHtml([0, 1, 2, 3, 4, 5, 6], i => ALL[i][0], i => list.filter(x => x.di === i).length, i => dayHtml(i, i === today), 'sFeed');
   $('sToday').classList.remove('tbox');
   $('sDays').innerHTML = ''; $('sWk').hidden = true;
@@ -1613,7 +1629,7 @@ $('pyF').addEventListener('submit', async e => {
 
 /* ---------- brand text ---------- */
 const bTxt = (v, d) => typeof v === 'string' ? v : d;
-function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); }
+function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); document.querySelectorAll('.pname[data-act]').forEach(b => b.innerHTML = '<b>' + esc(bTxt(brand1, 'KRC')) + '</b> ' + esc(bTxt(brand2, 'Matematik'))); }
 function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); }
 $('brandBtn').onclick = () => {
   if (!me) return;
