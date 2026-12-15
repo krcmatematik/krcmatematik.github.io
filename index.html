@@ -229,7 +229,8 @@ textarea.inp{resize:vertical;min-height:120px;line-height:1.5}
 .ncard small b{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
 .ncard .nb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.5}
 .ncard{cursor:pointer}
-.sbars{display:flex;gap:4px;margin:0 2px 8px;height:3px}.sbars[hidden]{display:none}.sbars i{flex:1;border-radius:3px;background:var(--line);transition:background .25s}.sbars i.on{background:var(--or)}
+.sbars{display:flex;gap:4px;margin:0 0 8px;height:3px;box-sizing:border-box}
+.nlist>.sbars,.plist>.sbars{grid-column:1/-1;width:100%;max-width:640px;margin:0 auto 8px}.sbars[hidden]{display:none}.sbars i{flex:1;border-radius:3px;background:var(--line);transition:background .25s}.sbars i.on{background:var(--or)}
 .popck{position:fixed;z-index:60;transform:translate(-50%,-50%) scale(.2);font-size:96px;font-weight:900;color:#fff;text-shadow:0 4px 18px rgba(0,0,0,.35);pointer-events:none;animation:popck .85s ease-out forwards}
 @keyframes popck{0%{transform:translate(-50%,-50%) scale(.2);opacity:0}25%{transform:translate(-50%,-50%) scale(1.15);opacity:1}45%{transform:translate(-50%,-50%) scale(.95)}80%{opacity:1}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
 .poster,header{isolation:isolate}
