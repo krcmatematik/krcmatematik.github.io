@@ -94,6 +94,14 @@ html,body{overscroll-behavior-x:none}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 .post{display:flex;flex-direction:column}
 .lpage .grp{margin-bottom:8px}
+.ppage .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+.ppage .ph b{font-size:24px;overflow-wrap:anywhere}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.pt{background:var(--bg);border-radius:14px;padding:10px 12px}
+.pt small{display:block;color:var(--soft);font-size:13px;font-weight:600}.pt b{font-size:20px}
+.pt.ok b{color:#16833f}.pt.no b{color:#c8321f}.pt.warn b{color:var(--orD)}
+.btn.prow.pact{display:block;width:100%;text-align:center;margin-top:auto;background:var(--or);color:#fff;box-shadow:none;padding:14px}
+.ppage{display:flex;flex-direction:column}
 .lpage .dh h2{font-size:24px}
 .post>.day{flex:1 0 auto;box-sizing:border-box}
 .poster{padding:14px 6px 2px;display:flex;align-items:center;gap:12px}
@@ -205,9 +213,10 @@ textarea.inp{resize:vertical;min-height:120px;line-height:1.5}
 .mbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 0 14px}
 .mbar h2{margin:0;font-size:22px;font-weight:700;text-align:center;flex:1}
 .mbar .ghost{min-width:48px;font-size:22px;line-height:1;padding:6px 12px}
-.pstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin:0 0 18px}
+.pstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
 .pstats div{background:var(--card);border-radius:18px;padding:12px 16px;box-shadow:0 2px 0 var(--line)}
-.pstats small{display:block;color:var(--soft);font-size:13px;font-weight:500}.pstats b{font-size:22px}
+.pstats small{display:block;color:var(--soft);font-size:12px;font-weight:500}.pstats b{font-size:18px}
+.pstats div{padding:10px 12px!important}
 .plist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px;align-items:start}
 .prow{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:14px 16px;box-shadow:0 2px 0 var(--line)}
 .prow .ph{display:flex;justify-content:space-between;align-items:center;gap:10px}
@@ -772,7 +781,7 @@ function feedSize(id) {
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
 }
-addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed'].forEach(feedSize));
+addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
 function feedInit(id) {
   feedSize(id); requestAnimationFrame(() => feedSize(id));
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
@@ -996,7 +1005,7 @@ function showPage(p) {
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = PAGES[p][1];
   $('appV').classList.toggle('reels', p === 'prog');
-  requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : ''));
+  requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1663,10 +1672,17 @@ function renderPay() {
     doneAll += done;
     got += paid; if (fee > 0) { exp += fee; feeN++; if (paid >= fee) paidN++; }
     const st = fee <= 0 ? (paid > 0 ? ['c-ok', 'Ödendi'] : ['c-none', f.per > 0 ? 'Ders yok' : 'Ücret girilmedi']) : paid >= fee ? ['c-ok', 'Ödendi'] : paid > 0 ? ['c-part', 'Kalan ' + money(fee - paid)] : ['c-no', 'Ödenmedi'];
-    return `<button type="button" class="prow" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div><div class="pl">${f.per > 0 ? `✓ ${done} ders yapıldı${canc ? ` · ✕ ${canc} iptal` : ''} × ${esc(money(f.per))} = <b>${esc(money(fee))}</b>` : f.monthly > 0 ? `Aylık ücret: ${esc(money(f.monthly))} · ✓ ${done} ders${canc ? ` · ✕ ${canc} iptal` : ''}` : `✓ ${done} ders yapıldı${canc ? ` · ✕ ${canc} iptal` : ''} · Ders ücreti girilmedi`}<br>Bu ay ödenen: ${esc(money(paid))}</div></button>`;
+    const pl = pays.filter(p => p.month === mSel && p.sid === k);
+    const tile = (l, v, cls) => `<div class="pt${cls ? ' ' + cls : ''}"><small>${l}</small><b>${v}</b></div>`;
+    return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div>
+      <div class="pgrid">${tile('✓ Yapılan ders', done, 'ok')}${tile('✕ İptal', canc, 'no')}${tile(f.per > 0 || !(f.monthly > 0) ? 'Ders başı ücret' : 'Aylık ücret', f.per > 0 ? esc(money(f.per)) : f.monthly > 0 ? esc(money(f.monthly)) : '—')}${tile('Bu ay borç', esc(money(fee)))}${tile('Ödenen', esc(money(paid)))}${tile('Kalan', esc(money(Math.max(0, fee - paid))), fee > paid ? 'warn' : '')}</div>
+      <div class="sep">${esc(monthName(mSel))} ödemeleri</div>
+      ${pl.length ? pl.map(p => `<div class="pyl"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
+      <button type="button" class="btn prow pact" data-sid="${esc(k)}" data-name="${esc(name)}">Ödeme ekle / ücret düzenle</button></section></div>`;
   });
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
-  $('payL').innerHTML = rows.length ? rows.join('') : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
+  $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
+  if (rows.length) feedInit('payFeed');
 }
 $('mPrev').onclick = () => { mSel = shiftMonth(mSel, -1); renderPay(); };
 $('mNext').onclick = () => { mSel = shiftMonth(mSel, 1); renderPay(); };
