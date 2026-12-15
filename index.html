@@ -1146,7 +1146,7 @@ function libGroups(list, cur, card, opt) {
   return KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]))}<div class="gl">${subs(x[0])}</div></details>`).join('');
 }
 /* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
-const LIB_PAGES = [['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT'], ['o|8', 'LGS', '8. sınıf'], ['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları']];
+const LIB_PAGES = [['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT'], ['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları']];
 function libPager(list, card, opt, id) {
   opt = opt || {};
   const pages = LIB_PAGES.map(([g, title, sub], i) => {
