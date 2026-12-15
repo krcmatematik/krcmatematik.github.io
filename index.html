@@ -82,6 +82,29 @@ h1{margin:0;font-size:clamp(26px,4.2vw,38px);line-height:1.08;font-weight:600;te
 .tbox .day{padding:18px 16px 14px}
 .tbox .dh h2{font-size:clamp(24px,4vw,32px);font-weight:800}
 .tbox .dh h2 .dn{color:var(--orD)}
+.stories{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.stories::-webkit-scrollbar,.feed::-webkit-scrollbar{display:none}
+.story{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;background:none;border:0;padding:0;font:inherit;color:var(--soft);font-size:12px;font-weight:600;cursor:pointer;min-width:58px}
+.story i{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:800;font-size:15px;color:var(--ink);background:var(--card);border:3px solid var(--line);box-shadow:inset 0 0 0 3px var(--card)}
+.story.today i{border-color:var(--or)}
+.story.cur i{background:var(--or);color:#fff;border-color:var(--orD)}
+.story.cur{color:var(--ink)}
+.feed{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.post{flex:0 0 100%;min-width:0;scroll-snap-align:center;scroll-snap-stop:always;padding:0 2px;box-sizing:border-box}
+.post .day{margin:0}
+.abar{display:flex;align-items:center;gap:2px;padding:6px 2px 0}
+.abar button{width:46px;height:46px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--ink);cursor:pointer;padding:0}
+.abar button:active{transform:scale(.9)}
+.abar button[aria-pressed=true]{color:var(--or)}
+.abar svg,.hmore svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hmore svg circle{fill:currentColor}
+.abar .sp{flex:1}
+.dots{display:flex;justify-content:center;gap:6px;padding:8px 0 2px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--or)}
+.hmore{margin-left:auto;width:46px;height:46px;border-radius:50%;border:0;background:none;display:grid;place-items:center;color:var(--ink);cursor:pointer}
+.menu .acts2,.menu{display:grid;gap:10px}
+.menu .ghost{width:100%;text-align:left;border-radius:16px;min-height:52px;font-size:15px}
 .rows2{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:0 12px}
 .tbox .slot{min-height:72px}.tbox .t b{font-size:22px}.tbox .who{font-size:19px}
 .wk{font-size:20px;font-weight:700;margin:0 0 12px}
@@ -262,11 +285,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <header>
     <button type="button" class="logo pic" id="meLogo" aria-label="Profil fotoğrafını değiştir" title="Profil fotoğrafını değiştir"></button>
     <div class="htxt"><button type="button" class="brand brandBtn" id="brandBtn" title="Başlık yazısını değiştir"><b id="brA">KRC</b> <span id="brB">Matematik</span></button><h1 id="pageT">Ders Programım</h1></div>
-    <div class="hbtns">
-      <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
-      <button class="ghost" id="fsB" hidden>Tam ekran</button>
-      <button class="ghost" id="hideB" aria-pressed="false"><span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span></button>
-    </div>
+    <button type="button" class="hmore" id="moreB" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </header>
   <div class="msg" id="msg" hidden></div>
   <section id="tabProg">
@@ -276,9 +295,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <input class="search" id="q" type="search" placeholder="Öğrenci ara" aria-label="Öğrenci ara">
   </div>
   <div id="todayV"></div>
-  <div class="days" id="days"></div>
-  <div class="note"><span id="who"></span>
-    <span class="acts2"><button class="ghost hot" id="icB">Boş saatlerimi gönder</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button></span></div>
+  <div id="days" hidden></div>
+
   </section>
   <section id="tabNotes" hidden>
     <div class="bar"><button type="button" class="btn" id="noteAdd" style="flex:none">+ PDF / Not ekle</button><input class="search" id="nq" type="search" placeholder="Notlarda ara" aria-label="Notlarda ara"></div>
@@ -333,6 +351,19 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <section id="bosL" style="margin-top:22px"></section>
   <div class="note"><span>Ders ayırtmak için öğretmenle iletişime geç.</span><span class="acts2"><button class="ghost" id="bosLib">📚 Kitaplık</button></span></div>
 </main>
+<div class="scrim" id="menuScrim">
+  <div class="sheet">
+    <h3>Ayarlar</h3>
+    <p id="who"></p>
+    <div class="menu">
+      <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
+      <button class="ghost" id="fsB" hidden>Tam ekran</button>
+      <button class="ghost" id="hideB" aria-pressed="false"><span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span></button>
+      <button class="ghost hot" id="icB">Boş saatlerimi gönder</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button>
+      <button type="button" class="ghost" id="menuX" style="text-align:center">Kapat</button>
+    </div>
+  </div>
+</div>
 <div class="scrim" id="icScrim">
   <div class="sheet">
     <h3>Boş saatlerim</h3>
@@ -665,18 +696,62 @@ function render() {
                      : hide && i !== today ? '<span class="free">Boş</span>' : `<span class="free">Boş · öğrenci ekle</span>`;
       return `<button type="button" class="${cls}" data-k="${k}" data-d="${i}" data-s="${s[0]}–${s[1]}"><span class="t"><b>${s[0]}</b><s>${s[1]}</s></span>${body}</button>`;
     }).join('');
-    const title = big ? `Bugün · <span class="dn">${name}</span>` : name + (i === today ? '<span class="tag">Bugün</span>' : '');
+    const title = name + (i === today ? '<span class="tag">Bugün</span>' : '');
     return `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${title}</h2><small>${n}/${list.length} dolu</small></div>${big ? `<div class="rows2">${rows}</div>` : rows}</section>`;
   };
-  $('days').innerHTML = DAYS.map((x, i) => x[2].length ? card(i, false) : '').join('');
+  DAYS.forEach((x, i) => { if (x[2].length) card(i, false); });
+  const abar = `<div class="abar"><button type="button" data-act="hide" aria-pressed="${hide}" aria-label="${hide ? 'Bilgileri göster' : 'Bilgileri gizle'}"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button><button type="button" data-act="hours" aria-label="Ders saatlerini düzenle"><svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button><button type="button" data-act="share" aria-label="Boş saatlerimi gönder"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button><span class="sp"></span><button type="button" data-act="notif" aria-label="Sabah bildirimi"><svg viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/></svg></button></div>`;
   $('todayV').innerHTML = !any
     ? `<div class="rest empty"><h2>Programın henüz boş</h2><p>Önce ders verdiğin günleri ve saatleri ekle, sonra her saate öğrencini yaz.</p><button type="button" class="btn" data-hours>Ders saatlerini ekle</button></div>`
-    : `<div class="tbox">${DAYS[today][2].length ? card(today, true) : `<div class="rest">Bugün (${DAYS[today][1]}) ders yok. İyi dinlenmeler!</div>`}</div><h2 class="wk">Haftanın tamamı</h2>`;
+    : feedHtml(DAYS.map((x, i) => i), i => DAYS[i][1], i => DAYS[i][2].length,
+        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>`) + abar, 'tFeed');
+  feedInit('tFeed');
   $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
   $('names').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'tr')).map(n => `<option value="${esc(n)}">`).join('');
   renderNotes(); renderPay();
 }
+
+/* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
+const feedPos = {};
+const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt: 'Cmt', paz: 'Paz', Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
+function feedHtml(idx, label, count, body, id) {
+  const today = (new Date().getDay() + 6) % 7;
+  const cur = feedPos[id] != null ? feedPos[id] : idx.indexOf(today) >= 0 ? idx.indexOf(today) : 0;
+  return `<div class="stories" data-feed="${id}">${idx.map((i, n) => `<button type="button" class="story${i === today ? ' today' : ''}${n === cur ? ' cur' : ''}" data-go="${n}"><i>${esc(SHORT[label(i)] || label(i).slice(0, 3))}</i>${count(i) ? count(i) + ' ders' : '—'}</button>`).join('')}</div>`
+    + `<div class="feed" id="${id}">${idx.map(i => `<div class="post">${body(i)}</div>`).join('')}</div>`
+    + `<div class="dots" data-dots="${id}">${idx.map((i, n) => `<i class="${n === cur ? 'on' : ''}"></i>`).join('')}</div>`;
+}
+function feedMark(id, n) {
+  feedPos[id] = n;
+  document.querySelectorAll(`[data-feed="${id}"] .story`).forEach((b, k) => b.classList.toggle('cur', k === n));
+  document.querySelectorAll(`[data-dots="${id}"] i`).forEach((d, k) => d.classList.toggle('on', k === n));
+  const s = document.querySelector(`[data-feed="${id}"] .story.cur`); if (s) { const r = s.parentNode; const x = s.offsetLeft - r.clientWidth / 2 + s.clientWidth / 2; r.scrollTo({ left: Math.max(0, x), behavior: 'smooth' }); }
+}
+function feedGo(id, n, smooth) { const f = $(id); if (!f) return; f.scrollTo({ left: n * f.clientWidth, behavior: smooth ? 'smooth' : 'auto' }); feedMark(id, n); }
+function feedInit(id) {
+  const f = $(id); if (!f) return;
+  const n = feedPos[id] != null ? feedPos[id] : Math.max(0, [...f.children].findIndex(p => p.querySelector('.day.today')));
+  requestAnimationFrame(() => { f.scrollLeft = n * f.clientWidth; feedMark(id, n); });
+  let t = 0;
+  f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(() => { const k = Math.round(f.scrollLeft / Math.max(1, f.clientWidth)); if (k !== feedPos[id]) feedMark(id, k); }, 60); }, { passive: true });
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('.story[data-go]'); if (!g) return;
+  feedGo(g.parentNode.dataset.feed, +g.dataset.go, true);
+});
+addEventListener('resize', () => Object.keys(feedPos).forEach(id => { const f = $(id); if (f) f.scrollLeft = feedPos[id] * f.clientWidth; }));
+$('moreB').onclick = () => $('menuScrim').classList.add('open');
+$('menuX').onclick = () => $('menuScrim').classList.remove('open');
+$('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
+$('todayV').addEventListener('click', e => {
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  const act = a.dataset.act;
+  if (act === 'hide') $('hideB').click();
+  else if (act === 'hours') openHours();
+  else if (act === 'share') $('icB').click();
+  else if (act === 'notif') $('notifB').click();
+});
 
 /* ---------- slot editor ---------- */
 $('appV').addEventListener('click', e => {
@@ -738,7 +813,7 @@ $('edF').addEventListener('submit', e => {
 });
 $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
 $('edN').addEventListener('input', () => $('edE').textContent = '');
-$('q').addEventListener('input', render);
+$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const k = [...f.children].findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', k, true); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
 
 /* ---------- hours editor ---------- */
@@ -1382,9 +1457,10 @@ function renderStudent() {
     ? `<button type="button" class="slot sadd"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who"><span class="free">Boş · Ders ekle · Öğretmen ekle</span></span></button>`
     : `<div class="slot f"><span class="t"><b>${esc(x.st)}</b><s>${esc(x.en)}</s></span><span class="who">Ders${x.online ? '<span class="on">Online</span>' : ''}${x.tn ? `<span class="tn">${esc(x.tn)}</span>` : ''}</span></div>`;
   const dayHtml = (i, isToday) => { const rows = dayRows(i), n = rows.filter(x => !x.empty).length; return `<section class="day${isToday ? ' today' : ''}"><div class="dh"><h2>${isToday ? 'Bugün · <span class="dn">' + esc(ALL[i][1]) + '</span>' : esc(ALL[i][1])}</h2><small>${n} ders</small></div>${rows.map(slotHtml).join('') || '<div class="rest">Bu gün ders yok.</div>'}</section>`; };
-  $('sToday').innerHTML = dayHtml(today, true);
-  $('sDays').innerHTML = ALL.map((a, i) => i).filter(i => i !== today).map(i => dayHtml(i, false)).join('');
-  $('sWk').hidden = false; $('sWk').textContent = 'Haftalık programım';
+  $('sToday').innerHTML = feedHtml([0, 1, 2, 3, 4, 5, 6], i => ALL[i][0], i => list.filter(x => x.di === i).length, i => dayHtml(i, i === today), 'sFeed');
+  $('sToday').classList.remove('tbox');
+  $('sDays').innerHTML = ''; $('sWk').hidden = true;
+  feedInit('sFeed');
   $('sLast').innerHTML = T.map(t => { const L = t.last; return L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${multi ? ' · ' + esc(tName(t)) : ''}${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : ''; }).join('');
   const files = [];
   T.forEach(t => (t.files || []).forEach(n => { if (n.file_path || okLink(n.link_url)) files.push(Object.assign({}, n, { tn: multi ? tName(t) : '' })); }));
