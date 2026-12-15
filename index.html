@@ -93,6 +93,8 @@ html,body{overscroll-behavior-x:none}
 .feed{height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 .post{display:flex;flex-direction:column}
+.lpage .grp{margin-bottom:8px}
+.lpage .dh h2{font-size:24px}
 .post>.day{flex:1 0 auto;box-sizing:border-box}
 .poster{padding:14px 6px 2px;display:flex;align-items:center;gap:12px}
 .pav{width:58px;height:58px;border-radius:50%;flex:none;border:2px solid var(--or);background:url(krc-logo.webp) center/cover no-repeat;padding:0;cursor:pointer}
@@ -770,7 +772,7 @@ function feedSize(id) {
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
 }
-addEventListener('resize', () => ['tFeed', 'sFeed'].forEach(feedSize));
+addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed'].forEach(feedSize));
 function feedInit(id) {
   feedSize(id); requestAnimationFrame(() => feedSize(id));
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
@@ -994,7 +996,7 @@ function showPage(p) {
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = PAGES[p][1];
   $('appV').classList.toggle('reels', p === 'prog');
-  if (p === 'prog') requestAnimationFrame(() => feedSize('tFeed'));
+  requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : ''));
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1112,6 +1114,23 @@ function libGroups(list, cur, card, opt) {
   if (c.k) return subs(c.k) || none;
   return KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]))}<div class="gl">${subs(x[0])}</div></details>`).join('');
 }
+/* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
+const LIB_PAGES = [['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT'], ['o|8', 'LGS', '8. sınıf'], ['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları']];
+function libPager(list, card, opt, id) {
+  opt = opt || {};
+  const pages = LIB_PAGES.map(([g, title, sub], i) => {
+    let body;
+    if (g === 'yaz') {
+      const yl = list.filter(n => /yazılı/i.test(libPath(n).f));
+      body = yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '<div class="blank">Henüz yazılıya hazırlık dosyası yok. Bir sınıfın “Yazılılar” klasörüne PDF ekleyince burada görünür.</div>';
+    } else {
+      body = libGroups(list, g, card, opt);
+    }
+    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh"><h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section></div>`;
+  }).join('');
+  return `<div class="feed" id="${id}">${pages}</div>`;
+}
+
 /* yükleme formu: seçili sınıfın klasörleri */
 function fillFolders(gv, sel) {
   const k = gv === 'y' ? 'y' : gv ? (+gv <= 8 ? 'o' : 'l') : 'g', T = libTree(notes, true);
@@ -1158,8 +1177,9 @@ function renderNotes() {
   const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   libG = libFix(list, libG, !q);
   const card = n => `<div class="ncard" data-id="${esc(n.id)}" role="button" tabindex="0" aria-label="Düzenle"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
-  $('notesL').innerHTML = list.length || !q ? libChips(list, libG, !q) + libGroups(list, libG, card, { skel: !q, edit: true, open: !!q })
-    : '<div class="blank">Aramana uyan kayıt yok.</div>';
+  $('notesL').innerHTML = q ? (list.length ? libGroups(list, 'all', card, { edit: true, open: true }) : '<div class="blank">Aramana uyan kayıt yok.</div>')
+    : libPager(list, card, { skel: true, edit: true }, 'nFeed');
+  if (!q) feedInit('nFeed');
 }
 $('nq').addEventListener('input', renderNotes);
 function ntFileShow() {
@@ -1358,8 +1378,9 @@ function renderPublic() {
   pubG = libFix(list, pubG);
   const multi = new Set(pubData.map(n => n.teacher)).size > 1;
   const card = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${multi && n.teacher ? `<span class="ntag">${esc(n.teacher)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-popen')}</div></div>`;
-  $('pubL').innerHTML = list.length ? libChips(list, pubG) + libGroups(list, pubG, card, { open: !!q })
-    : `<div class="blank">${q ? 'Aramana uyan kayıt yok.' : 'Kitaplıkta henüz paylaşılmış not yok.'}</div>`;
+  $('pubL').innerHTML = q ? (list.length ? libGroups(list, 'all', card, { open: true }) : '<div class="blank">Aramana uyan kayıt yok.</div>')
+    : libPager(list, card, {}, 'pFeed');
+  if (!q) feedInit('pFeed');
 }
 $('aLib').onclick = openPublic;
 $('pq').addEventListener('input', renderPublic);
@@ -1502,7 +1523,7 @@ function showSPage(p) {
   Object.entries(SPAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('sT').textContent = SPAGES[p][1];
   $('stuV').classList.toggle('reels', p === 'prog');
-  if (p === 'prog') requestAnimationFrame(() => feedSize('sFeed'));
+  requestAnimationFrame(() => feedSize(p === 'prog' ? 'sFeed' : 'sNFeed'));
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1557,8 +1578,8 @@ function renderStudent() {
   stuFiles = files;
   sLibG = libFix(files, sLibG);
   const scard = n => `<div class="ncard" style="cursor:default"><small>${esc(fmtDT(n.created_at))}${n.tn ? `<span class="ntag">${esc(n.tn)}</span>` : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-sopen')}</div></div>`;
-  $('sFiles').innerHTML = files.length ? libChips(files, sLibG) + libGroups(files, sLibG, scard)
-    : '<div class="blank">Öğretmenin henüz PDF paylaşmadı.</div>';
+  $('sFiles').innerHTML = libPager(files, scard, {}, 'sNFeed');
+  feedInit('sNFeed');
 }
 let stuFiles = [];
 function openAddTeacher() { toast(tokenMode ? 'Yeni öğretmeninin gönderdiği bağlantıya dokunman yeterli; dersleri burada birleşir.' : 'Bu saate ders eklemek için öğretmeninle konuş.'); }
