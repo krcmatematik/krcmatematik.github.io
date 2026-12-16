@@ -41,7 +41,7 @@ FAKE = """
   }
   window.supabase = { createClient(){ return {
     auth: {
-      onAuthStateChange(cb){ setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
+      onAuthStateChange(cb){ window.__authcb=cb; setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
       getSession(){ return res({session:{user}}) }, signOut(){ return res(null) }, updateUser(){ return res({user}) },
       resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }
     },
@@ -241,6 +241,14 @@ with sync_playwright() as p:
     elif MODE == 'teachwin':
         pg.wait_for_timeout(800)
         print('teacher view', pg.is_visible('#appV'), 'student view', pg.is_visible('#stuV'), 'url', pg.url)
+    elif MODE == 'sessdrop':
+        pg.wait_for_timeout(500)
+        pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))")
+        pg.evaluate("window.__authcb && window.__authcb('SIGNED_OUT', null)"); pg.wait_for_timeout(500)
+        print('teacher still', pg.is_visible('#appV'), 'auth', pg.is_visible('#authV'), 'cache', pg.evaluate("!!localStorage.getItem('krcCache')"))
+        pg.context.set_offline(False)
+        pg.click('#moreB'); pg.wait_for_timeout(300); pg.click('#outB'); pg.evaluate("window.__authcb('SIGNED_OUT', null)"); pg.wait_for_timeout(500)
+        print('after real logout auth', pg.is_visible('#authV'), 'cache', pg.evaluate("!!localStorage.getItem('krcCache')"))
     elif MODE == 'libfeed':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'lib1.png'))

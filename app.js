@@ -163,10 +163,11 @@ $('recBox').addEventListener('submit', async e => {
   } catch (err) { E.textContent = /same|different/i.test(String(err && err.message)) ? 'Yeni şifre eskisiyle aynı olamaz.' : trErr(err && err.message); }
   finally { $('rBtn').disabled = false; }
 });
-$('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
+$('outB').onclick = async () => { userOut = true; if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
 
 /* ---------- data ---------- */
 let lastSig = '';
+let userOut = false, sessWait = false, sessGone = false;
 const QK = 'krcQueue';
 let queue = (() => { try { return JSON.parse(localStorage.getItem(QK) || '[]') || []; } catch (e) { return []; } })(), flushing = false;
 async function loadAll(quiet) {
@@ -1266,7 +1267,7 @@ function openApp(user) {
   else { hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('authP').textContent = 'Yükleniyor…'; }
   resolveRole(user);
 }
-$('cOut').onclick = async () => { if (sb) try { await sb.auth.signOut(); } catch (e) {} };
+$('cOut').onclick = async () => { userOut = true; if (sb) try { await sb.auth.signOut(); } catch (e) {} };
 function setRoleChoice(st) {
   asStudent = st;
   $('rT').setAttribute('aria-selected', st ? 'false' : 'true'); $('rT').setAttribute('aria-checked', st ? 'false' : 'true');
@@ -1382,7 +1383,7 @@ $('sOut').onclick = async () => {
     try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest();
     if (me) openApp(me); else showAuth(); return;
   }
-  if (sb) try { await sb.auth.signOut(); } catch (e) {}
+  userOut = true; if (sb) try { await sb.auth.signOut(); } catch (e) {}
 };
 
 /* teacher: invite codes in the lesson sheet */
@@ -1703,7 +1704,11 @@ function start() {
       if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }
       if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap'; return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
-      else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
+      else if (!userOut && (me || readCache()) && !sessGone) {
+        /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
+        if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }
+      }
+      else { userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
     }, 0);
   });
 }

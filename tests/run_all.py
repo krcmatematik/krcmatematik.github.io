@@ -7,7 +7,7 @@ SITE = str(T.parent / 'index.html')
 PDF = str(T / 'sample.pdf')
 cases = [
     ['lib_test.py', SITE, m] for m in ['mark', 'feed', 'libfeed', 'yaz', 'tabs', 'swipe', 'home', 'offline', 'bak', 'gest']
-] + [['lib_test.py', SITE, 'full', {'FULL': '1'}], ['lib_test.py', SITE, 'fuzz', {'FUZZ': '1'}], ['lib_test.py', SITE, 'teachwin', {'TOKS': '1'}],
+] + [['lib_test.py', SITE, 'full', {'FULL': '1'}], ['lib_test.py', SITE, 'fuzz', {'FUZZ': '1'}], ['lib_test.py', SITE, 'teachwin', {'TOKS': '1'}], ['lib_test.py', SITE, 'sessdrop'],
      ['lib_test.py', SITE, 'tbar', {'PDF': PDF}], ['lib_test.py', SITE, 'pdf', {'PDF': PDF}], ['lib_test.py', SITE, 'fgrid', {'PDF': PDF}],
      ['tok_test.py'], ['pub_test.py'], ['bos_test.py']]
 bad = []
