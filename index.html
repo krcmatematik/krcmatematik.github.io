@@ -365,6 +365,13 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .fgrid>.grp[open]>summary .fcov.none svg{width:70%}
 .fgrid>.grp[open]>summary .rn{position:static;width:auto;height:auto;background:none}
 .grp .fgrid{margin-top:8px}
+.stile{display:grid;grid-template-columns:1fr auto;gap:4px 6px;padding:8px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer}
+.stile .fcov{grid-column:1/-1;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--empty);display:grid;place-items:center}
+.stile .fcov img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.stile .fcov.none svg{width:46%;height:auto}
+.stile .fnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stile small{color:var(--soft);font-weight:600;font-size:13px;align-self:center}
+.stile:active{transform:scale(.97)}
 .nlist>.feed,.plist>.feed{grid-column:1/-1;width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .lnkb{text-decoration:none;color:inherit}.lnkb svg{stroke:#1A73E8}
 .ntag{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
@@ -1352,16 +1359,24 @@ function toggleSave(id) {
   try { localStorage.setItem(SVK, JSON.stringify(s)); } catch (e) {}
   buzz(); const on = i < 0;
   document.querySelectorAll(`.bm[data-save="${id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); });
+  Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); const sc = document.querySelector(`#${fid} .stile[data-g="sv"] small`); if (sc) sc.textContent = c.list.filter(n => isSaved(n.id)).length; });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
+document.addEventListener('click', e => { const t = e.target.closest('.stile[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && f.children[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
 function libPager(list, card, opt, id) {
   opt = opt || {};
   libCtx[id] = { list, card };
-  const pages = LIB_PAGES.concat([['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']]).map(([g, title, sub], i) => {
+  const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']]);
+  const secList = g => g === 'yaz' ? list.filter(n => isYaz(n) || /yazılı/i.test(libPath(n).f)) : g === 'sv' ? list.filter(n => isSaved(n.id)) : list.filter(n => libPath(n).k === g);
+  const pages = PG.map(([g, title, sub], i) => {
     let body;
-    if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
+    if (g === 'home') body = '<div class="fgrid sgrid">' + PG.slice(1).map(([sg, st], j) => {
+      const L = secList(sg), t = (L.find(n => n.thumb) || {}).thumb;
+      const ic = sg === 'sv' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="#F4A24C"/></svg>' : FOLDER_ICON;
+      return `<button type="button" class="stile" data-go="${j + 1}" data-g="${sg}"><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : ic}</span><span class="fnm">${esc(st)}</span><small>${L.length}</small></button>`;
+    }).join('') + '</div>';
+    else if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
     else if (g === 'yaz') {
       const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
       body = (dl.length ? '<div class="ngrid">' + dl.map(card).join('') + '</div>' : '')
