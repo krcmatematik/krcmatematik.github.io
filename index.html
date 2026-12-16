@@ -347,6 +347,24 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .gl>.gEmpty{color:var(--soft);font-size:14px;font-weight:500;padding:2px 4px 6px}
 .gchips+.gchips{margin-top:-4px}
 .nlist>.gchips,.nlist>.grp{grid-column:1/-1;min-width:0}
+/* klasör ızgarası */
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}
+@media(min-width:700px){.fgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fgrid>.ngrid,.fgrid>.gEmpty,.fgrid>.fgrid,.fgrid>details[open]{grid-column:1/-1}
+.fgrid>.grp,.lpage .fgrid>.grp,.grp .fgrid>.grp{margin:0}
+.fgrid>.grp>summary{display:grid!important;grid-template-columns:1fr auto;gap:4px 6px;padding:8px!important;margin:0!important;border-radius:14px;background:var(--bg);position:relative;font-size:14px!important}
+.fgrid>.grp>summary::before{content:none!important}
+.fgrid>.grp>summary .fcov{grid-column:1/-1;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--empty);display:grid;place-items:center}
+.fgrid>.grp>summary .fcov img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.fgrid>.grp>summary .fcov.none svg{width:46%;height:auto}
+.fgrid>.grp>summary .fnm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fgrid>.grp>summary small{margin:0;align-self:center}
+.fgrid>.grp>summary .rn{position:absolute;top:12px;right:12px;background:var(--card);border-radius:50%;width:30px;height:30px;padding:0;display:grid;place-items:center}
+.fgrid>.grp[open]>summary{grid-template-columns:auto 1fr auto;align-items:center}
+.fgrid>.grp[open]>summary .fcov{grid-column:auto;width:44px;aspect-ratio:1}
+.fgrid>.grp[open]>summary .fcov.none svg{width:70%}
+.fgrid>.grp[open]>summary .rn{position:static;width:auto;height:auto;background:none}
+.grp .fgrid{margin-top:8px}
 .nlist>.feed,.plist>.feed{grid-column:1/-1;width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .lnkb{text-decoration:none;color:inherit}.lnkb svg{stroke:#1A73E8}
 .ntag{background:var(--fill);color:var(--ink);border-radius:999px;padding:1px 10px;font-weight:600}
@@ -1302,22 +1320,25 @@ function libChips(list, cur, skel) {
 function libGroups(list, cur, card, opt) {
   opt = opt || {};
   const T = libTree(list, opt.skel), c = scopeOf(cur), op = opt.open ? ' open' : '';
-  const sum = (title, n, extra) => `<summary>${esc(title)}<small>${n}</small>${extra || ''}</summary>`;
+  /* ızgara: klasör kapağı = içindeki ilk PDF kapağı, yoksa klasör resmi */
+  const thumbOf = o => { if (Array.isArray(o)) { const x = o.find(n => n.thumb); return x ? x.thumb : null; } if (o && typeof o === 'object') { for (const v of Object.values(o)) { const t = thumbOf(v); if (t) return t; } } return null; };
+  const sum = (title, n, extra, src) => { const t = thumbOf(src); return `<summary><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : FOLDER_ICON}</span><span class="fnm">${esc(title)}</span><small>${n}</small>${extra || ''}</summary>`; };
   const folder = (k, s, f, items, solo) => {
     if (!f && solo) return '<div class="ngrid">' + items.map(card).join('') + '</div>';
     const d = fDb(k, s, f);
     const rn = opt.edit && f ? `<button type="button" class="rn" data-rg="${d.g}" data-rt="${esc(d.t)}" aria-label="Klasör adını düzenle">✎</button>` : '';
     const body = items.length ? '<div class="ngrid">' + items.map(card).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>';
-    return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', items.length, rn)}<div class="gl">${body}</div></details>`;
+    return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', items.length, rn, items)}<div class="gl">${body}</div></details>`;
   };
-  const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? fs.map(f => folder(k, s, f, o[f], solo)).join('') : '<div class="gEmpty">Bu klasör boş.</div>'; };
-  const subs = k => subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sum(subName(k, s), cntOf(T[k][s]))}<div class="gl">${folders(k, s)}</div></details>`).join('');
+  const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? '<div class="fgrid">' + fs.map(f => folder(k, s, f, o[f], solo)).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>'; };
+  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sum(subName(k, s), cntOf(T[k][s]), '', T[k][s])}<div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
   const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
   if (c.k && !T[c.k]) return none;
   if (c.k && c.s !== null) return T[c.k][c.s] ? folders(c.k, c.s) : none;
   if (c.k) return subs(c.k) || none;
-  return KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]))}<div class="gl">${subs(x[0])}</div></details>`).join('');
+  return '<div class="fgrid">' + KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]), '', T[x[0]])}<div class="gl">${subs(x[0])}</div></details>`).join('') + '</div>';
 }
+const FOLDER_ICON = '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 8a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#E08A3C"/><path d="M4 18h56v26a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#F4A24C"/></svg>';
 /* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
 const LIB_PAGES = [['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları'], ['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT']];
 const SVK = 'krcSaved';
