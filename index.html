@@ -359,6 +359,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div class="sheet">
     <div class="logo" role="img" aria-label="KRC Matematik"></div>
     <h3>Ders Programım</h3>
+    <div id="authTop">
+      <button type="button" class="btn" id="aLib" style="width:100%">📚 Kitaplığa göz at</button>
+      <div class="hint" style="margin-top:6px">Ders notlarına ve yazılıya hazırlık dosyalarına bak. Giriş gerekmez.</div>
+      <button type="button" class="btn sec" id="aShow" style="width:100%;margin-top:14px">🗓️ Kişisel ders programını hazırlamak için giriş yap</button>
+    </div>
+    <div id="authFold" hidden style="margin-top:14px;padding-top:12px;border-top:2px solid var(--line)">
     <p id="authP">Yükleniyor…</p>
     <div id="authBox" hidden>
       <div class="tabs" role="tablist">
@@ -390,9 +396,6 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
         <div class="hint" id="forgotX"><button type="button" class="lnk" id="forgotB">Şifremi unuttum</button></div>
       </form>
     </div>
-    <div style="margin-top:16px;padding-top:14px;border-top:2px solid var(--line)">
-      <button type="button" class="btn sec" id="aLib" style="width:100%">📚 Kitaplığa göz at</button>
-      <div class="hint">Ders notlarını görmek için giriş gerekmez.</div>
     </div>
     <div id="aInstX" hidden style="margin-top:12px">
       <button type="button" class="btn sec" id="aInst" style="width:100%">📲 Uygulamayı yükle</button>
@@ -678,8 +681,11 @@ function setHours(h) {
 function showAuth(text) {
   uiMode = null; hideAllViews(); $('authV').hidden = false;
   $('authP').textContent = text || 'Kendi ders programını tutmak için giriş yap ya da yeni hesap aç.';
-  $('authBox').hidden = !sb;
+  $('authBox').hidden = !sb; $('authTop').hidden = false;
+  if (text && text !== 'Yükleniyor…') openFold();
 }
+function openFold() { $('authFold').hidden = false; $('aShow').hidden = true; }
+$('aShow').onclick = () => { openFold(); setTimeout(() => { try { $('aE').focus(); } catch (e) {} }, 50); };
 function setTab(up) {
   signUp = up;
   $('tIn').setAttribute('aria-selected', up ? 'false' : 'true');
@@ -761,7 +767,7 @@ async function sendReset() {
   finally { $('aBtn').disabled = false; }
 };
 function showRecover() {
-  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('recBox').hidden = false;
+  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('recBox').hidden = false; $('authTop').hidden = true; $('authFold').hidden = false;
   $('authP').textContent = 'Yeni şifreni belirle.'; $('rE').textContent = '';
   setTimeout(() => $('rP').focus(), 50);
 }
@@ -1716,7 +1722,7 @@ async function loadTokens(quiet) {
     if (rs.some(r => r.error)) return;
     tokenMode = false; uiMode = null; stuData = null; try { localStorage.removeItem(TSK); } catch (e) {}
     if (me) { openApp(me); return; }
-    showAuth(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninden yeni bağlantıyı iste.'; return;
+    showAuth(); openFold(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninden yeni bağlantıyı iste.'; return;
   }
   stuData = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar });
   try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (e) {}
@@ -1755,7 +1761,7 @@ function openStudent() {
 }
 function setRole(rl) { saveRole(rl); rl === 'student' ? openStudent() : openTeacher(); }
 function showClaim() {
-  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('claimBox').hidden = false;
+  uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('claimBox').hidden = false; $('authTop').hidden = true; $('authFold').hidden = false;
   $('authP').textContent = 'Bu hesap bir öğretmene bağlı değil. Öğretmeninden sana özel bağlantıyı iste; bağlantıya dokunman yeterli.';
   $('cE').textContent = '';
 }
@@ -2170,7 +2176,7 @@ function start() {
   if (!me) { $('authBox').hidden = true; }
   if (recErr && !recovering) {
     clearHash();
-    setTimeout(() => { if (!me) { showAuth(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
+    setTimeout(() => { if (!me) { showAuth(); openFold(); $('aErr').textContent = 'Şifre yenileme bağlantısının süresi dolmuş ya da daha önce kullanılmış. E-postanı yazıp “Şifremi unuttum”a yeniden dokun.'; } }, 300);
   }
   if (BOS_PARAM) { openBos(); }
   else if (PUB_PARAM && !tokenMode) { openPublic(); }
