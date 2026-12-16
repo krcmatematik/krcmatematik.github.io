@@ -178,7 +178,7 @@ async function loadAll(quiet) {
     const [p, s, t, nt, fe, py, mk] = await Promise.all([
       sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
-      sb.from('students').select('sid,name,date,topic,hw'),
+      sb.from('students').select('sid,name,date,topic,hw,hw_done'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson'),
       sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false }),
@@ -203,7 +203,7 @@ async function loadAll(quiet) {
     myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
     avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
-    const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
+    const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done }); studs = st;
     showMsg('');
     /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
     const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, avatar, brand1, brand2, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
@@ -254,7 +254,7 @@ function render() {
       const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '');
       const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="Ders yapıldı">✓</span><span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="Ders iptal edildi">✕</span></span>` : '';
       const st = v && studs[sid(v.name)];
-      const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) : '<span class="no">yok</span>'}</span></span>`
+      const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) + (st.hw_done ? ' <b class="hwok">✓ yaptı</b>' : '') : '<span class="no">yok</span>'}</span></span>`
                  : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
       const nmIn = big && v && !(hide && i !== today);
       const body = v && hide && i !== today ? '<span class="who">Dolu</span>' : v ? `<span class="who">${nmIn ? '' : esc(v.name)}${v.online ? '<span class="on">Online</span>' : ''}${v.note && !nmIn ? `<em>${esc(v.note)}</em>` : ''}${last}</span>`
@@ -484,7 +484,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); c
 
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
-  const r = val ? await dbOp({ t: 'students', a: 'upsert', row: { user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', updated_at: new Date().toISOString() }, key: id })
+  const r = val ? await dbOp({ t: 'students', a: 'upsert', row: { user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', hw_done: !!val.hw_done, updated_at: new Date().toISOString() }, key: id })
                 : await dbOp({ t: 'students', a: 'delete', m: { sid: id }, key: id });
   if (!r.error) saveCache();
   return !r.error;
@@ -506,12 +506,16 @@ $('edF').addEventListener('submit', e => {
   const k = cur;
   const id = sid(name), prevS = studs[id] ? { ...studs[id] } : null;
   const topic = $('edK').value.trim(), hw = $('edH').value.trim(), date = $('edD').value;
-  const sv = (topic || hw) ? { name, date, topic, hw } : null;
+  const sv = (topic || hw) ? { name, date, topic, hw, hw_done: !!(prevS && prevS.hw === hw && prevS.hw_done) } : null;
   const changed = JSON.stringify(sv && [sv.date, sv.topic, sv.hw]) !== JSON.stringify(prevS && [prevS.date, prevS.topic, prevS.hw]);
   const slotV = { name, online: $('edO').checked, note: $('edX').value.trim() };
   close();
   (async () => {
-    if (changed) { const ok = await writeStud(id, sv); if (!ok) showMsg('Son ders bilgisi kaydedilemedi, tekrar deneyin.'); }
+    if (changed) {
+      const ok = await writeStud(id, sv); if (!ok) showMsg('Son ders bilgisi kaydedilemedi, tekrar deneyin.');
+      /* konu geçmişi: öğrenci ekranında "işlenen konular" listesinde görünür */
+      if (ok && topic && (!prevS || prevS.topic !== topic || prevS.date !== date)) dbOp({ t: 'topic_log', a: 'insert', row: { id: uuid(), user_id: me.id, sid: id, d: date || ymd(new Date()), topic: topic.slice(0, 300), hw: hw.slice(0, 300) }, key: uuid() });
+    }
     await write(k, slotV, name + ' kaydedildi');
     if (changed) { const f = undoFn; undoFn = async () => { await writeStud(id, prevS); render(); if (f) f(); }; }
   })();
@@ -1188,7 +1192,7 @@ async function loadTokens(quiet) {
   if (!tokenMode) return;
   if (rs.some(r => r.error)) { if (!quiet || !stuData) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); if (stuData) return; }
   const keep = [], T = [];
-  rs.forEach((r, i) => { if (r.error) { keep.push(toks[i]); return; } if (r.data) { keep.push(toks[i]); T.push(r.data); } });
+  rs.forEach((r, i) => { if (r.error) { keep.push(toks[i]); return; } if (r.data) { keep.push(toks[i]); T.push(Object.assign(r.data, { _tok: toks[i] })); } });
   if (keep.length !== toks.length) { saveTokens(keep); try { history.replaceState(null, '', keep.length ? tokUrl(keep) : location.pathname); } catch (e) {} setManifest(); }
   if (!T.length) {
     if (rs.some(r => r.error)) return;
@@ -1328,9 +1332,24 @@ function renderStudent() {
   const dayHtml = (i, isToday) => { const rows = dayRows(i), n = rows.filter(x => !x.empty).length; return `<section class="day${isToday ? ' today' : ''}"><div class="dh"><h2>${isToday ? 'Bugün · <span class="dn">' + esc(ALL[i][1]) + '</span>' : esc(ALL[i][1])}</h2><small>${n} ders</small></div>${rows.length ? `<div class="rows2${rows.length > 6 ? ' two three' : ' two'}">${rows.map(x => x.empty ? slotHtml(x).replace('Boş · Ders ekle · Öğretmen ekle', 'Boş') : slotHtml(x)).join('')}</div>` : '<div class="rest">Bu gün ders yok.</div>'}</section><div class="poster"><span class="pav" style="${okPic(T[0].avatar) ? `background-image:url('${esc(T[0].avatar)}')` : ''}"></span><div><span class="pname"><b>${esc(bTxt(T[0].brand1, 'KRC'))}</b> ${esc(bTxt(T[0].brand2, 'Matematik'))}${multi ? ' +' + (T.length - 1) : ''}</span><small>Ders Programım · ${esc(ALL[i][1])}</small></div></div>`; };
   $('sToday').innerHTML = feedHtml([0, 1, 2, 3, 4, 5, 6], i => ALL[i][0], i => list.filter(x => x.di === i).length, i => dayHtml(i, i === today), 'sFeed');
   $('sToday').classList.remove('tbox');
+  /* sıradaki ders */
+  const nowD = new Date(), nowM = nowD.getHours() * 60 + nowD.getMinutes();
+  let nx = null;
+  for (let o = 0; o < 8 && !nx; o++) { const di = (today + o) % 7; const c = list.filter(x => x.di === di && (o > 0 || mins(x.st) > nowM)).sort((a, b) => a.st.localeCompare(b.st))[0]; if (c) nx = { o, di, x: c }; }
+  const nxHtml = nx ? `<div class="rest nextBox"><span class="nxL">Sıradaki dersiniz</span><b>${nx.o === 0 ? 'Bugün' : nx.o === 1 ? 'Yarın' : esc(ALL[nx.di][1])} · ${esc(nx.x.st)}</b>${nx.x.online ? '<span class="on">Online</span>' : ''}${multi && nx.x.tn ? `<span class="tn">${esc(nx.x.tn)}</span>` : ''}</div>` : '';
+  const sumBody = nxHtml + T.map((t, ti) => {
+    const L = t.last, H = (t.history || []).filter(x => x.topic);
+    if (!(L && (L.topic || L.hw)) && !H.length) return '';
+    const hwBtn = L && L.hw ? `<button type="button" class="hwb${L.hw_done ? ' on' : ''}" data-hw="${ti}">${L.hw_done ? '✓ Ödevi yaptım' : 'Ödevi yaptım olarak işaretle'}</button>` : '';
+    const hist = H.length ? `<details class="hist"><summary>İşlenen konular (${H.length})</summary><ul>${H.map(x => `<li><span>${x.d ? esc(fmtD(x.d)) : ''}</span>${esc(x.topic)}</li>`).join('')}</ul></details>` : '';
+    return `<div class="rest lastBox"><div class="lbT">Son ders${multi ? ' · ' + esc(tName(t)) : ''}${L && L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L && L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L && L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}${hwBtn}${hist}</div>`;
+  }).join('');
+  /* özet (sıradaki ders, ödev, işlenen konular) reels'in ilk sayfası olarak */
+  if (sumBody) $('sFeed').insertAdjacentHTML('afterbegin', `<div class="post" data-day="-1"><section class="day sumDay"><div class="dh"><h2>Merhaba ${esc((stuData && stuData.name) || '')}</h2><small>Özet</small></div>${sumBody}</section></div>`);
+  $('sLast').innerHTML = '';
   $('sDays').innerHTML = ''; $('sWk').hidden = true;
   feedInit('sFeed');
-  $('sLast').innerHTML = T.map(t => { const L = t.last; return L && (L.topic || L.hw) ? `<div class="rest lastBox"><div class="lbT">Son ders${multi ? ' · ' + esc(tName(t)) : ''}${L.date ? ' · ' + esc(fmtD(L.date)) : ''}</div>${L.topic ? `<div><i>İşlenen konu:</i> ${esc(L.topic)}</div>` : ''}${L.hw ? `<div><i>Ödev:</i> ${esc(L.hw)}</div>` : ''}</div>` : ''; }).join('');
+
   const files = [];
   T.forEach(t => (t.files || []).forEach(n => { if (n.file_path || okLink(n.link_url)) files.push(Object.assign({}, n, { tn: multi ? tName(t) : '' })); }));
   files.sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
@@ -1343,6 +1362,17 @@ function renderStudent() {
 let stuFiles = [];
 function openAddTeacher() { toast(tokenMode ? 'Yeni öğretmeninizin gönderdiği bağlantıya dokunmanız yeterli; dersler burada birleşir.' : 'Bu saate ders eklemek için öğretmeninizle görüşün.'); }
 $('sProg').addEventListener('click', e => { if (e.target.closest('.sadd')) openAddTeacher(); });
+$('stuV').addEventListener('click', async e => {
+  const b = e.target.closest('[data-hw]'); if (!b || !sb || !stuData) return;
+  const t = (stuData.teachers || [])[+b.dataset.hw]; if (!t || !t.last) return;
+  const done = !t.last.hw_done; b.disabled = true; buzz();
+  const r = t._tok ? await sb.rpc('token_hw', { p_token: t._tok, p_done: done }) : await sb.rpc('student_hw', { p_teacher: t.teacher_id, p_done: done });
+  b.disabled = false;
+  if (r.error || r.data === false) { toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
+  t.last.hw_done = done; try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (x) {}
+  b.classList.toggle('on', done); b.textContent = done ? '✓ Ödevi yaptım' : 'Ödevi yaptım olarak işaretle';
+  toast(done ? '👏 Ödev yapıldı olarak işaretlendi. Öğretmeniniz görecek.' : 'İşaret kaldırıldı');
+});
 $('sFiles').addEventListener('click', e => { const gb = e.target.closest('.gchips button'); if (gb) { sLibG = gb.dataset.g; renderStudent(); return; } libTap(e, 'stu'); });
 $('sAbar').addEventListener('click', e => libAct(e, 'stu'));
 $('sOut').onclick = async () => {

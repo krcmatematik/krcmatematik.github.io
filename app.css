@@ -360,3 +360,16 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .hbtns{width:100%;flex-wrap:nowrap;gap:8px}
   .hbtns .ghost{flex:1 1 0;padding:6px 8px;font-size:13px;min-height:40px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .lg{display:none}.sm{display:inline}}
+/* öğrenci: sıradaki ders, ödev işareti, konu geçmişi */
+.nextBox{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:10px}
+.nextBox .nxL{color:var(--soft);font-size:13px;font-weight:600;width:100%}
+.nextBox b{font-size:20px}
+.hwb{margin-top:10px;width:100%;min-height:44px;border-radius:12px;border:2px solid var(--freeInk);background:transparent;color:var(--freeInk);font:inherit;font-weight:700;font-size:15px;cursor:pointer}
+.hwb.on{background:var(--freeInk);color:#fff}
+.hwb:disabled{opacity:.6}
+.hist{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+.hist summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--orD)}
+.hist ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.hist li{font-size:14px;display:flex;gap:8px}
+.hist li span{color:var(--soft);font-size:12px;min-width:52px;padding-top:2px}
+.hwok{color:var(--freeInk);font-weight:800;white-space:nowrap}

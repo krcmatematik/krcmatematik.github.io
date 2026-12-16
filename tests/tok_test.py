@@ -11,8 +11,8 @@ import pathlib, json
 from playwright.sync_api import sync_playwright
 html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
 FAKE = """window.__calls=[];(function(){const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%7];
-const T={'aaaa1111bbbb2222':{name:'Zekeriya',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30']},lessons:[{k:D+'-1750',online:false}],last:{date:'2026-12-08',topic:'Kesirler',hw:'Test 2'},files:[{id:'f1',body:'Kesir özeti',created_at:'2026-12-01T10:00:00Z',file_path:'u/a.pdf',file_name:'Kesirler.pdf',file_size:900000,grade:5,topic:'Kesirler'}]}};
-window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n,a){window.__calls.push([n,a]);if(n==='token_view')return Promise.resolve({data:T[a.p_token]||null});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};})();"""
+const T={'aaaa1111bbbb2222':{name:'Zekeriya',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30']},lessons:[{k:D+'-1750',online:false}],last:{date:'2026-12-08',topic:'Kesirler',hw:'Test 2',hw_done:false},history:[{d:'2026-12-08',topic:'Kesirler',hw:'Test 2'},{d:'2026-12-01',topic:'Ondalık sayılar',hw:''}],files:[{id:'f1',body:'Kesir özeti',created_at:'2026-12-01T10:00:00Z',file_path:'u/a.pdf',file_name:'Kesirler.pdf',file_size:900000,grade:5,topic:'Kesirler'}]}};
+window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n,a){window.__calls.push([n,a]);if(n==='token_view')return Promise.resolve({data:T[a.p_token]||null});if(n==='token_hw')return Promise.resolve({data:true});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};})();"""
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
@@ -27,6 +27,10 @@ with sync_playwright() as p:
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/?o=aaaa1111bbbb2222'); pg.wait_for_timeout(1500)
     pg.screenshot(path='tok1.png')
+    pg.evaluate("document.querySelectorAll('#stuV .hist').forEach(d=>d.open=true)")
+    pg.click('#stuV [data-hw]'); pg.wait_for_timeout(500)
+    print('hw call', [c for c in pg.evaluate('window.__calls') if c[0]=='token_hw'], 'btn', pg.text_content('#stuV [data-hw]'), 'next', pg.is_visible('#stuV .nextBox'))
+    pg.wait_for_timeout(2500); pg.screenshot(path='tok_hw.png')
     print('url', pg.url, 'who', pg.text_content('#sWho'))
     # reopen without param -> should remember
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
