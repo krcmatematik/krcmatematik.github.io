@@ -1,0 +1,266 @@
+import os, pathlib as _pl
+LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
+_OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+import os
+import json, sys, pathlib
+from playwright.sync_api import sync_playwright
+
+SITE = pathlib.Path(sys.argv[1])
+MODE = sys.argv[2] if len(sys.argv) > 2 else 'teacher'
+OUT = pathlib.Path(sys.argv[3] if len(sys.argv) > 3 else str(pathlib.Path(__file__).resolve().parent / 'out'))
+
+NOTES = [
+  {"id": "a1", "body": "Üslü ifadeler konu özeti", "student": "", "created_at": "2026-12-01T10:00:00Z", "file_path": "u1/a.pdf", "file_name": "Üslü İfadeler Özet.pdf", "file_size": 3400000, "share": "all", "student_sid": "", "grade": 8, "topic": "Üslü İfadeler", "link_url": None},
+  {"id": "a2", "body": "Kareköklü ifadeler video", "student": "", "created_at": "2026-12-02T10:00:00Z", "file_path": None, "file_name": None, "file_size": None, "share": "all", "student_sid": "", "grade": 8, "topic": "Kareköklü İfadeler", "link_url": "https://drive.google.com/file/d/xyz/view"},
+  {"id": "a3", "body": "", "student": "", "created_at": "2026-12-03T10:00:00Z", "file_path": "u1/b.pdf", "file_name": "TYT Problemler 1.pdf", "file_size": 12000000, "share": "all", "student_sid": "", "grade": 12, "topic": "Problemler", "link_url": None},
+  {"id": "a4", "body": "Kendime not", "student": "Ela", "created_at": "2026-12-04T10:00:00Z", "file_path": None, "file_name": None, "file_size": None, "share": "none", "student_sid": "ela", "grade": None, "topic": "", "link_url": None},
+  {"id": "a5", "body": "", "student": "", "created_at": "2026-12-05T10:00:00Z", "file_path": "u1/c.pdf", "file_name": "5. sınıf kesirler.pdf", "file_size": 800000, "share": "all", "student_sid": "", "grade": 5, "topic": "", "link_url": None},
+]
+
+FAKE = """
+(function(){
+  const MODE = %s, NOTES = %s;
+  const user = {id:'u1', email:'test@example.com', user_metadata:{}};
+  const res = (data) => Promise.resolve({data, error:null});
+  function q(table){
+    const b = {
+      _t: table,
+      select(){return b}, eq(){return b}, order(){return b}, in(){return b}, limit(){return b}, neq(){return b}, gte(){return b}, in(){return b}, is(){return b},
+      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(){return b}, delete(){return b},
+      single(){ return res(b._ins ? Object.assign({id:'new'+Date.now(), created_at:new Date().toISOString()}, b._ins) : null) },
+      maybeSingle(){ if (table==='profiles') return res(MODE==='student' ? {role:'student'} : null); return res(null) },
+      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ const d = table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2'})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
+    };
+    return b;
+  }
+  window.supabase = { createClient(){ return {
+    auth: {
+      onAuthStateChange(cb){ setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
+      getSession(){ return res({session:{user}}) }, signOut(){ return res(null) }, updateUser(){ return res({user}) },
+      resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }
+    },
+    from: q,
+    rpc(name){ if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
+    storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(){ return res({}) }, remove(){ return res({}) } } } }
+  } } };
+})();
+""" % (json.dumps(MODE), json.dumps(NOTES))
+
+with sync_playwright() as p:
+    br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
+    pg = br.new_page(viewport={'width': int(__import__('os').environ.get('VW','400')), 'height': int(__import__('os').environ.get('VH','860'))}, device_scale_factor=1, has_touch=True, color_scheme=os.environ.get('CS','light'))
+    errs = []
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+    if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
+    if os.environ.get('FUZZ'): pg.add_init_script('window.FUZZ=1')
+    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
+    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
+    PJ = os.environ.get('PDFJS_DIR', '')
+    if PJ: pg.route('**/pdfjs-dist@3.11.174/build/*', lambda r: r.fulfill(status=200, content_type='application/javascript', path=PJ + r.request.url.rsplit('/',1)[1]))
+    pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
+    html = SITE.read_text()
+    pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    pg.route('http://local.test/*.png', lambda r: r.fulfill(status=200, body=b''))
+    pg.route('http://local.test/*.webp', lambda r: r.fulfill(status=200, body=b''))
+    pg.route('http://local.test/manifest.webmanifest', lambda r: r.fulfill(status=200, body='{}'))
+    pg.goto('http://local.test/')
+    pg.wait_for_timeout(1500)
+    if MODE == 'prog':
+        pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
+    elif MODE == 'feed':
+        pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'feed1.png'))
+        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollBy({top: f.clientHeight})"); pg.wait_for_timeout(900)
+        pg.screenshot(path=str(OUT / 'feed2.png'))
+        print('ok')
+        pg.click('#moreB'); pg.wait_for_timeout(300); pg.screenshot(path=str(OUT / 'menu.png'))
+        pg.click('#menuX')
+    elif MODE == 'mark':
+        pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
+        pg.click('.slot.f >> nth=1 >> .mb.no'); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'mark.png'))
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 'pay.png'))
+        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.children[1].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'pay2.png'))
+        pg.click('#payFeed .post >> nth=1 >> .pact'); pg.wait_for_timeout(300); print('sheet open:', pg.eval_on_selector('#pyScrim','e=>e.classList.contains("open")'))
+    elif MODE == 'swipe':
+        cdp = pg.context.new_cdp_session(pg)
+        def swipe(x1, x2, y=400):
+            cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x1,'y':y}]})
+            for i in range(1,6): cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x1+(x2-x1)*i/5,'y':y}]})
+            cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(300)
+        swipe(330, 60); print('after left swipe:', pg.text_content('#pageT'))
+        swipe(330, 60); print('after 2nd left:', pg.text_content('#pageT'))
+        print('alive:', pg.evaluate('1+1', ), pg.url)
+        swipe(150, 390, 200)
+        print('url after:', pg.url)
+        print('after right:', pg.evaluate("document.getElementById('pageT').textContent"))
+    elif MODE == 'yaz':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
+        print('ntG', pg.eval_on_selector('#ntG', 'e=>e.value'), 'foHidden', pg.eval_on_selector('#ntFo', 'e=>e.hidden'))
+        pg.screenshot(path=str(OUT / 'yaz_dlg.png'))
+        pg.fill('#ntL', 'drive.google.com/file/d/abc'); pg.fill('#ntB', '9. sınıf 1. dönem 1. yazılı')
+        pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1200)
+        pg.screenshot(path=str(OUT / 'yaz.png'))
+    elif MODE == 'pdf':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
+        pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(4000)
+        print('fn', pg.text_content('#ntFn'), 'thumb', pg.eval_on_selector('#ntTh', 'e=>!e.hidden && (e.src||"").length'))
+        pg.screenshot(path=str(OUT / 'pdf_dlg.png'))
+        pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1500)
+        print('msg', pg.text_content('#ntE'))
+        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[0].offsetTop - f.offsetTop})"); pg.wait_for_timeout(600)
+        pg.screenshot(path=str(OUT / 'pdf.png'))
+    elif MODE == 'dbl':
+        pg.wait_for_timeout(500)
+        el = pg.query_selector('#tFeed .post .slot.f:not(.done)')
+        print('before', el.get_attribute('class'))
+        el.dblclick(); pg.wait_for_timeout(250)
+        pg.screenshot(path=str(OUT / 'dbl.png'))
+        pg.wait_for_timeout(900)
+        print('open editor?', pg.eval_on_selector('#scrim', 'e=>e.classList.contains("open")'), 'done count', len(pg.query_selector_all('#tFeed .slot.done')))
+        pg.screenshot(path=str(OUT / 'dbl2.png'))
+        pg.query_selector('#tFeed .post .slot.f').click(); pg.wait_for_timeout(600)
+        print('single opens editor', pg.eval_on_selector('#scrim', 'e=>e.classList.contains("open")'))
+    elif MODE == 'prof':
+        pg.click('#moreB'); pg.wait_for_timeout(300); pg.click('#profB'); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'prof.png'))
+    elif MODE == 'bars':
+        def m(fid):
+            return pg.evaluate("""id=>{const f=document.getElementById(id);if(!f)return null;const b=f.previousElementSibling.getBoundingClientRect(),d=f.querySelector('.post .day').getBoundingClientRect(),F=f.getBoundingClientRect();return [Math.round(b.left),Math.round(b.right),Math.round(d.left),Math.round(d.right),Math.round(F.left),Math.round(F.right)]}""", fid)
+        pg.wait_for_timeout(400); print('tFeed', m('tFeed'))
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500); print('nFeed', m('nFeed'))
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500); print('payFeed', m('payFeed'))
+    elif MODE == 'tbar':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
+        pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(3500)
+        pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1500)
+        pg.evaluate("(()=>{const f=document.getElementById('nFeed');f.scrollTo({top:f.children[1].offsetTop-f.offsetTop})})()"); pg.wait_for_timeout(600); pg.click('#nFeed .post >> nth=1 >> .ncard[data-pid] >> nth=0'); pg.wait_for_timeout(300)
+        pg.click('#tAbar [data-pa=save]'); pg.wait_for_timeout(1300)
+        pg.screenshot(path=str(OUT / 'tbar.png'))
+        print('sel', len(pg.query_selector_all('#notesL .ncard.sel')), 'saved', len(pg.query_selector_all('#nFeed .svl .ncard')), 'bar visible', pg.is_visible('#tAbar'))
+        pg.click('#tAbar [data-pa=edit]'); pg.wait_for_timeout(400)
+        print('edit open', pg.eval_on_selector('#ntScrim','e=>e.classList.contains("open")'))
+        pg.click('#ntX'); pg.wait_for_timeout(300)
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(400)
+        print('bar on prog', pg.is_visible('#tAbar'))
+    elif MODE == 'full':
+        pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'full.png'))
+        print('classes', pg.evaluate("[...document.querySelectorAll('#tFeed .post')].map(p=>p.className+':'+(p.scrollHeight<=document.getElementById('tFeed').clientHeight+1))"))
+    elif MODE == 'tabs':
+        def ab(): return pg.evaluate("(()=>{const b=document.querySelector('#todayV .abar');if(!b)return 'none';const r=b.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),b.style.bottom,b.style.left,getComputedStyle(b).display]})()")
+        pg.wait_for_timeout(500); print('start', ab())
+        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollTo({top: f.children[3].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700); print('scrolled', ab())
+        for t in ['notes','prog','pay','prog','notes','pay','prog']:
+            pg.click('#tabbar button[data-page="%s"]' % t); pg.wait_for_timeout(500); print(t, ab())
+        pg.screenshot(path=str(OUT / 'tabs.png'))
+    elif MODE == 'lpost':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(700)
+        print(pg.evaluate("(()=>{const f=document.getElementById('nFeed'),p=f.children[0],po=p.querySelector('.poster');const fr=f.getBoundingClientRect(),pr=po.getBoundingClientRect();return {feedBottom:Math.round(fr.bottom),posterBottom:Math.round(pr.bottom),postH:p.scrollHeight,feedH:f.clientHeight,tab:Math.round(document.querySelector('#tabbar').getBoundingClientRect().top)}})()"))
+        pg.screenshot(path=str(OUT / 'lpost.png'))
+    elif MODE == 'dbg':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(700)
+        print('pre', pg.evaluate("(()=>{const b=document.querySelector('#nFeed [data-yazadd]');const r=b.getBoundingClientRect();const pts=[[r.left+r.width/2,r.top+r.height/2],[r.left+5,r.top+5],[r.right-5,r.bottom-5]];return pts.map(p=>{const e=document.elementFromPoint(p[0],p[1]);return e.tagName+'.'+e.className})})()"))
+        r = pg.evaluate("(()=>{const r=document.querySelector('#nFeed [data-yazadd]').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+        pg.mouse.click(r[0], r[1]); pg.wait_for_timeout(600)
+        print('mouse scrim', pg.eval_on_selector('#ntScrim','e=>e.classList.contains("open")'))
+        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(600)
+        print('jsclick scrim', pg.eval_on_selector('#ntScrim','e=>e.classList.contains("open")'), pg.evaluate("document.querySelectorAll('#nFeed [data-yazadd]').length"))
+        print('scrim', pg.eval_on_selector('#ntScrim','e=>e.classList.contains("open")'), pg.evaluate("(()=>{const b=document.querySelector('#ntF button[type=submit]');const r=b.getBoundingClientRect();return [r.top,r.bottom,innerHeight,getComputedStyle(b).visibility]})()"))
+        pg.screenshot(path=str(OUT / 'dbg.png'))
+        print(pg.evaluate("(()=>{const b=document.querySelector('#nFeed [data-yazadd]');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),e.tagName+'.'+e.className, getComputedStyle(b).position, getComputedStyle(b).zIndex, getComputedStyle(b).pointerEvents]})()"))
+    elif MODE == 'gest':
+        cdp = pg.context.new_cdp_session(pg)
+        for tab, fid in [('prog','tFeed'),('notes','nFeed'),('pay','payFeed')]:
+            pg.click('#tabbar button[data-page="%s"]' % tab); pg.wait_for_timeout(600)
+            r = pg.evaluate("(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left+r.width/2, r.top+r.height/2]})('%s')" % fid)
+            b = pg.evaluate("document.getElementById('%s').scrollTop" % fid)
+            pg.mouse.move(r[0], r[1]); pg.mouse.wheel(0, 400)
+            pg.wait_for_timeout(1200)
+            print(tab, 'scrollTop', b, '->', pg.evaluate("document.getElementById('%s').scrollTop" % fid))
+    elif MODE == 'fgrid':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        if os.environ.get('PDF'):
+            pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
+            pg.select_option('#ntG', '5'); pg.wait_for_timeout(200)
+            pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(3500)
+            pg.evaluate("document.querySelector('#ntF button[type=submit]').click()"); pg.wait_for_timeout(1500)
+        print('thumbs stored', pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('krcThumbs')||'{}')).length"), 'cache has thumb', pg.evaluate("(localStorage.getItem('krcCache')||'').indexOf('data:image')>=0"))
+        pg.reload(); pg.wait_for_timeout(1500)
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[2].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700)
+        print('imgs after reload', pg.evaluate("document.querySelectorAll('#nFeed img').length"))
+        pg.screenshot(path=str(OUT / 'fgrid1.png'))
+        pg.evaluate("document.querySelector('#nFeed .post:nth-child(3) .fgrid>details>summary').click()"); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'fgrid2.png'))
+    elif MODE == 'home':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(600)
+        pg.screenshot(path=str(OUT / 'home.png'))
+        pg.click('#nFeed .stile[data-g="o"]'); pg.wait_for_timeout(1200)
+        print('after tap scrollTop', pg.evaluate("document.getElementById('nFeed').scrollTop"), 'target', pg.evaluate("(()=>{const f=document.getElementById('nFeed');return f.children[2].offsetTop-f.offsetTop})()"))
+        pg.screenshot(path=str(OUT / 'home2.png'))
+    elif MODE == 'offline':
+        pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))"); pg.wait_for_timeout(300)
+        print('bar visible', pg.is_visible('#offBar'))
+        pg.screenshot(path=str(OUT / 'offline.png'))
+        pg.context.set_offline(False); pg.evaluate("dispatchEvent(new Event('online'))"); pg.wait_for_timeout(500)
+        print('bar after online', pg.is_visible('#offBar'))
+    elif MODE == 'fuzz':
+        pg.on('dialog', lambda d: (print('DIALOG', d.message), d.dismiss()))
+        pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'fuzz1.png'))
+        for t in ['notes','pay','prog']:
+            pg.click('#tabbar button[data-page="%s"]' % t); pg.wait_for_timeout(600)
+            pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 'fuzz2.png'))
+        print('xss', pg.evaluate('window.__x||0'))
+    elif MODE == 'bak':
+        pg.click('#moreB'); pg.wait_for_timeout(300)
+        with pg.expect_download() as dl: pg.click('#bakB')
+        d = dl.value; path = d.path(); import json; j = json.load(open(path)); print('backup keys', sorted(j.keys()), 'name', d.suggested_filename)
+    elif MODE == 'libfeed':
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'lib1.png'))
+        for i in range(2):
+            pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[%d].offsetTop - f.offsetTop})" % (i+1)); pg.wait_for_timeout(500)
+            pg.screenshot(path=str(OUT / ('lib%d.png' % (i+2))))
+        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[3].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 'lib5.png'))
+    elif MODE == 'icb':
+        pg.click('#icB'); pg.wait_for_timeout(800)
+        print('icL:', pg.text_content('#icL'), '| wa:', pg.get_attribute('#icWa','href')[:80])
+        pg.screenshot(path=str(OUT / 'icb.png'))
+        pg.click('#icX'); pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(300); pg.click('#noteAdd'); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / 'note_dlg.png'))
+    elif MODE == 'teacher':
+        pg.click('#tabbar button[data-page="notes"]')
+        pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 't_all.png'), full_page=True)
+        pg.click('.gchips button[data-g="8"]'); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / 't_g8.png'), full_page=True)
+        pg.click('#noteAdd'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 't_add.png'), full_page=False)
+        print('grade preset:', pg.eval_on_selector('#ntG', 'e=>e.value'))
+        # try saving a link-only note
+        pg.fill('#ntTp', 'Çarpanlar ve Katlar'); pg.fill('#ntL', 'drive.google.com/file/d/abc/view'); pg.fill('#ntB', 'Çarpanlar video')
+        print('btn visible:', pg.is_visible('#ntF button[type=submit]'))
+        pg.eval_on_selector('#ntF', 'f=>f.requestSubmit()'); pg.wait_for_timeout(2500)
+        print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
+        print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
+        pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
+    else:
+        pg.wait_for_timeout(500)
+        pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
+        pg.click('.sadd'); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / 's_add.png'), full_page=False)
+        pg.click('#atX'); pg.wait_for_timeout(200)
+        pg.click('#sTabbar button[data-spage="notes"]'); pg.wait_for_timeout(400)
+        pg.screenshot(path=str(OUT / 's_all.png'), full_page=True)
+        pg.click('.gchips button[data-g="12"]'); pg.wait_for_timeout(300)
+        pg.screenshot(path=str(OUT / 's_g12.png'), full_page=True)
+    print('errors:', errs)
+    br.close()

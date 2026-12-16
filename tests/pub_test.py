@@ -1,0 +1,25 @@
+import os, pathlib as _pl
+LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
+_OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+import pathlib
+from playwright.sync_api import sync_playwright
+html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
+FAKE = """window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n){if(n==='public_library')return Promise.resolve({data:[{id:'1',body:'Üslü ifadeler özet',created_at:'2026-12-10T10:00:00Z',file_path:'u/a.pdf',file_name:'Üslü.pdf',file_size:2000000,grade:8,topic:'Üslü İfadeler',teacher:'KRC Matematik'},{id:'2',body:'TYT problemler video',created_at:'2026-12-11T10:00:00Z',link_url:'https://drive.google.com/x',grade:12,topic:'Problemler',teacher:'KRC Matematik'}]});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};"""
+with sync_playwright() as p:
+    br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
+    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
+    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
+    pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
+    pg.route('http://local.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=html) if r.request.resource_type=='document' else r.fulfill(status=200, body=b''))
+    pg.goto('http://local.test/'); pg.wait_for_timeout(1200)
+    pg.screenshot(path='pub_login.png', full_page=True)
+    pg.click('#aLib'); pg.wait_for_timeout(600)
+    pg.screenshot(path='pub_lib.png', full_page=False)
+    print('url', pg.url)
+    pg.click('#pubBack'); pg.wait_for_timeout(300)
+    print('back to auth', pg.is_visible('#authV'))
+    pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(1200)
+    print('direct pub', pg.is_visible('#pubV'), errs)
+    br.close()

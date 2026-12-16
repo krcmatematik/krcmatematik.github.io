@@ -1,0 +1,36 @@
+import os, pathlib as _pl
+LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
+_OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+import pathlib, json
+from playwright.sync_api import sync_playwright
+html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
+FAKE = """window.__calls=[];(function(){const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%7];
+const T={'aaaa1111bbbb2222':{name:'Zekeriya',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30']},lessons:[{k:D+'-1750',online:false}],last:{date:'2026-12-08',topic:'Kesirler',hw:'Test 2'},files:[{id:'f1',body:'Kesir özeti',created_at:'2026-12-01T10:00:00Z',file_path:'u/a.pdf',file_name:'Kesirler.pdf',file_size:900000,grade:5,topic:'Kesirler'}]}};
+window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n,a){window.__calls.push([n,a]);if(n==='token_view')return Promise.resolve({data:T[a.p_token]||null});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};})();"""
+with sync_playwright() as p:
+    br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
+    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
+    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
+    pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
+    pg.route('http://local.test/?**', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    pg.route('http://local.test/*.png', lambda r: r.fulfill(status=200, body=b''))
+    pg.route('http://local.test/*.webp', lambda r: r.fulfill(status=200, body=b''))
+    pg.goto('http://local.test/?o=aaaa1111bbbb2222'); pg.wait_for_timeout(1500)
+    pg.screenshot(path='tok1.png')
+    print('url', pg.url, 'who', pg.text_content('#sWho'))
+    # reopen without param -> should remember
+    pg.goto('http://local.test/'); pg.wait_for_timeout(1500)
+    print('after reopen visible stuV:', pg.is_visible('#stuV'), pg.url, pg.text_content('#sWho'))
+    # bad token
+    pg2 = br.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
+    for pat,body in [('**/supabase.min.js',FAKE)]:
+        pg2.route(pat, lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
+    pg2.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
+    pg2.route('http://local.test/?**', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    pg2.goto('http://local.test/?o=zzzz9999zzzz9999'); pg2.wait_for_timeout(1500)
+    print('bad token err:', pg2.text_content('#aErr'), 'authV visible', pg2.is_visible('#authV'))
+    print('errors', errs)
+    br.close()

@@ -1,0 +1,20 @@
+import os, pathlib as _pl
+LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
+_OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+import pathlib
+from playwright.sync_api import sync_playwright
+html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
+FAKE = """(function(){const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%7];window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n,a){if(n==='free_slots')return Promise.resolve({data:a.p_code==='krc-matematik'?{brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30','18:40-19:20'],cmt:['10:00-10:40','10:50-11:30']},taken:[D+'-1750','cmt-1000']}:null});return Promise.resolve({data:null})},storage:{from(){return{}}}}}};})();"""
+with sync_playwright() as p:
+    br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
+    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.on('pageerror', lambda e: errs.append(str(e)))
+    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
+    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
+    pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
+    pg.route('http://local.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=html) if r.request.resource_type=='document' else r.fulfill(status=200, body=b''))
+    pg.goto('http://local.test/?bos=krc-matematik'); pg.wait_for_timeout(1500)
+    pg.screenshot(path='bos.png', full_page=True)
+    pg.goto('http://local.test/'); pg.wait_for_timeout(1000)
+    print('login ok', pg.is_visible('#aLib'), errs)
+    br.close()

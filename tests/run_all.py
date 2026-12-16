@@ -1,0 +1,25 @@
+"""KRC Ders Programı — tüm otomatik testler.
+Kullanım: python tests/run_all.py   (CHROME=/yol/chrome isteğe bağlı)
+Her test sahte (fake) bir Supabase ile çalışır; gerçek verilere dokunmaz."""
+import os, subprocess, sys, pathlib
+T = pathlib.Path(__file__).resolve().parent
+SITE = str(T.parent / 'index.html')
+PDF = str(T / 'sample.pdf')
+cases = [
+    ['lib_test.py', SITE, m] for m in ['mark', 'feed', 'libfeed', 'yaz', 'tabs', 'swipe', 'home', 'offline', 'bak', 'gest']
+] + [['lib_test.py', SITE, 'full', {'FULL': '1'}], ['lib_test.py', SITE, 'fuzz', {'FUZZ': '1'}],
+     ['lib_test.py', SITE, 'tbar', {'PDF': PDF}], ['lib_test.py', SITE, 'pdf', {'PDF': PDF}], ['lib_test.py', SITE, 'fgrid', {'PDF': PDF}],
+     ['tok_test.py'], ['pub_test.py'], ['bos_test.py']]
+bad = []
+for c in cases:
+    env = dict(os.environ)
+    if c and isinstance(c[-1], dict): env.update(c[-1]); c = c[:-1]
+    name = ' '.join(x for x in c[2:]) or c[0]
+    r = subprocess.run([sys.executable, str(T / c[0])] + c[1:], capture_output=True, text=True, env=env, timeout=300)
+    out = r.stdout + r.stderr
+    ok = r.returncode == 0 and ('errors: []' in out or 'errors []' in out or ('login ok True []' in out)) and 'Traceback' not in out and 'xss 1' not in out and 'xss 2' not in out
+    if c[0] == 'pub_test.py': ok = r.returncode == 0 and 'Traceback' not in out and 'direct pub True []' in out
+    print(('OK   ' if ok else 'FAIL ') + name)
+    if not ok: bad.append(name); print(out[-2500:])
+print('\n%d/%d geçti' % (len(cases) - len(bad), len(cases)))
+sys.exit(1 if bad else 0)
