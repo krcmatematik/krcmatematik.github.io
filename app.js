@@ -1699,6 +1699,8 @@ function start() {
     setTimeout(() => {
       if (u && recovering) { me = u; showRecover(); return; }
       if (uiMode === 'bos') { me = u || null; return; }
+      /* öğretmen hesabı açıksa bu cihazda öğretmen ekranı öncelikli (öğrenci bağlantısı denemek için açılmış olsa bile) */
+      if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }
       if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap'; return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else { me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }

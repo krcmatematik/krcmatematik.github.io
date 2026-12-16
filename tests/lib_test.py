@@ -60,6 +60,7 @@ with sync_playwright() as p:
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if os.environ.get('FUZZ'): pg.add_init_script('window.FUZZ=1')
+    if os.environ.get('TOKS'): pg.add_init_script("try{if(!sessionStorage.getItem('t0')){localStorage.setItem('krcTokens',JSON.stringify(['abcd1234efgh5678']));sessionStorage.setItem('t0','1')}}catch(e){}")
     pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
     PJ = os.environ.get('PDFJS_DIR', '')
@@ -237,6 +238,9 @@ with sync_playwright() as p:
         print('perf', pg.evaluate("(()=>{const n=performance.getEntriesByType('navigation')[0];return {dcl:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd)}})()"))
         print('render ms', pg.evaluate("(()=>{const t=performance.now();for(let i=0;i<10;i++){document.querySelector('#tabbar button[data-page=notes]').click();document.querySelector('#tabbar button[data-page=prog]').click();}return Math.round((performance.now()-t)/10)})()"))
         print('dom nodes', pg.evaluate("document.getElementsByTagName('*').length"))
+    elif MODE == 'teachwin':
+        pg.wait_for_timeout(800)
+        print('teacher view', pg.is_visible('#appV'), 'student view', pg.is_visible('#stuV'), 'url', pg.url)
     elif MODE == 'libfeed':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'lib1.png'))
