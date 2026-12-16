@@ -525,6 +525,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
     <p id="who"></p>
     <div class="menu">
       <button class="ghost" id="profB">👤 Profilim</button>
+      <button class="ghost" id="bakB">💾 Verilerimi indir (yedek)</button>
       <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
       <button class="ghost" id="fsB" hidden>Tam ekran</button>
       <button class="ghost" id="hideB" aria-pressed="false"><span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span></button>
@@ -1645,6 +1646,14 @@ function openProfile() {
   $('profScrim').classList.add('open');
 }
 $('profB').onclick = openProfile;
+$('bakB').onclick = () => {
+  $('menuScrim').classList.remove('open');
+  const d = { uygulama: 'KRC Ders Programı', tarih: new Date().toISOString(), saatler: hours, dersler: slots, ogrenciler: studs, ucretler: fees, odemeler: pays, isaretler: marks, kitaplik: notes.map(n => Object.assign({}, n, { thumb: undefined })) };
+  const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
+  a.href = url; a.download = 'krc-yedek-' + ymd(new Date()) + '.json'; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  toast('Yedek dosyası indirildi');
+};
 $('profX').onclick = () => $('profScrim').classList.remove('open');
 $('profScrim').addEventListener('click', e => { if (e.target === $('profScrim')) { $('profScrim').classList.remove('open'); return; } const b = e.target.closest('[data-open]'); if (b) openFile(notes.find(n => n.id === b.dataset.open)); });
 $('icScrim').addEventListener('click', e => { if (e.target === $('icScrim')) $('icScrim').classList.remove('open'); });
