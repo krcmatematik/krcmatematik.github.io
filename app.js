@@ -167,9 +167,13 @@ $('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut()
 
 /* ---------- data ---------- */
 let lastSig = '';
+const QK = 'krcQueue';
+let queue = (() => { try { return JSON.parse(localStorage.getItem(QK) || '[]') || []; } catch (e) { return []; } })(), flushing = false;
 async function loadAll(quiet) {
   if (!sb || !me || loading || uiMode !== 'teacher') return; loading = true;
   try {
+    /* bekleyen değişiklikler önce gönderilir; gönderilemezse ekrandaki (telefondaki) hal korunur */
+    if (queue.length && !(await flushQ())) return;
     const since = new Date(); since.setDate(since.getDate() - 400);
     const [p, s, t, nt, fe, py, mk] = await Promise.all([
       sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
@@ -216,11 +220,14 @@ setInterval(() => { tick++; if (uiMode === 'student' && tick % 3) return; if (!d
 /* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
 function netState() {
   let b = $('offBar');
-  if (!b) { b = document.createElement('div'); b.id = 'offBar'; b.setAttribute('role', 'status'); b.textContent = 'İnternet bağlantısı yok. Değişiklikleriniz kaydedilemez.'; document.body.appendChild(b); }
-  b.hidden = navigator.onLine !== false;
+  if (!b) { b = document.createElement('div'); b.id = 'offBar'; b.setAttribute('role', 'status'); document.body.appendChild(b); }
+  const off = navigator.onLine === false, n = queue.length;
+  b.classList.toggle('wait', !off && n > 0);
+  b.textContent = off ? (n ? 'İnternet yok · ' + n + ' değişiklik telefonda bekliyor, bağlanınca kaydedilecek.' : 'İnternet bağlantısı yok. Yaptığınız değişiklikler bağlanınca kaydedilecek.') : n + ' değişiklik kaydediliyor…';
+  b.hidden = !off && !n;
 }
 addEventListener('offline', netState);
-addEventListener('online', () => { netState(); if (me || uiMode === 'public') refresh(true); });
+addEventListener('online', () => { netState(); flushQ().then(() => { if (me || uiMode === 'public') refresh(true); }); });
 netState();
 
 /* ---------- render ---------- */
@@ -385,6 +392,40 @@ $('todayV').addEventListener('click', e => {
 })();
 
 /* ---------- ders yapıldı / iptal ---------- */
+/* ---------- internetsiz çalışma: yazma kuyruğu ---------- */
+const saveQ = () => { try { localStorage.setItem(QK, JSON.stringify(queue)); } catch (e) {} };
+const isNetErr = e => navigator.onLine === false || /fetch|network|load failed|networkerror|timed? ?out|aborted/i.test(String(e && (e.message || e.details || e)));
+const uuid = () => { try { if (crypto.randomUUID) return crypto.randomUUID(); } catch (e) {} const b = new Uint8Array(16); crypto.getRandomValues(b); b[6] = (b[6] & 15) | 64; b[8] = (b[8] & 63) | 128; const x = [...b].map(v => v.toString(16).padStart(2, '0')).join(''); return x.slice(0, 8) + '-' + x.slice(8, 12) + '-' + x.slice(12, 16) + '-' + x.slice(16, 20) + '-' + x.slice(20); };
+function runOp(o) {
+  const q = sb.from(o.t);
+  if (o.a === 'upsert') return q.upsert(o.row);
+  if (o.a === 'insert') return q.insert(o.row);
+  let d = q.delete(); Object.keys(o.m).forEach(c => { d = d.eq(c, o.m[c]); }); return d;
+}
+/* önce hemen dener; internet yoksa telefonda bekletir, bağlantı gelince sırayla gönderir */
+async function dbOp(o) {
+  if (!sb) return { error: new Error('no client') };
+  if (navigator.onLine !== false && !queue.length) {
+    try { const r = await runOp(o); if (!r.error || !isNetErr(r.error)) return r; } catch (e) { if (!isNetErr(e)) return { error: e }; }
+  }
+  o.key = o.t + '|' + o.key;
+  if (o.a !== 'insert') queue = queue.filter(x => x.key !== o.key || x.a === 'insert' && o.a === 'upsert');
+  queue.push(o); saveQ(); netState();
+  return { error: null, queued: true };
+}
+async function flushQ() {
+  if (!queue.length) return true;
+  if (!sb || !me || navigator.onLine === false || flushing) return false;
+  flushing = true;
+  try {
+    while (queue.length) {
+      let r; try { r = await runOp(queue[0]); } catch (e) { r = { error: e }; }
+      if (r.error && isNetErr(r.error)) return false;
+      queue.shift(); saveQ();
+    }
+    return true;
+  } finally { flushing = false; netState(); }
+}
 async function setMark(k, di, status) {
   const v = slots[k]; if (!v || !sb || !me) return;
   const d = weekDate(di), key = d + '|' + k, old = marks[key];
@@ -393,8 +434,8 @@ async function setMark(k, di, status) {
   render(); saveCache();
   let r;
   try {
-    r = clear ? await sb.from('lesson_marks').delete().eq('d', d).eq('k', k)
-              : await sb.from('lesson_marks').upsert({ user_id: me.id, d, k, sid: sid(v.name), name: v.name, status, updated_at: new Date().toISOString() });
+    r = clear ? await dbOp({ t: 'lesson_marks', a: 'delete', m: { d, k }, key: key })
+              : await dbOp({ t: 'lesson_marks', a: 'upsert', row: { user_id: me.id, d, k, sid: sid(v.name), name: v.name, status, updated_at: new Date().toISOString() }, key: key });
   } catch (e) { r = { error: e }; }
   if (r.error) { if (old) marks[key] = old; else delete marks[key]; render(); saveCache(); toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
   if (!clear) toast(status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' : '✕ ' + v.name + ' · ders iptal');
@@ -443,8 +484,8 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); c
 
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
-  const r = val ? await sb.from('students').upsert({ user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', updated_at: new Date().toISOString() })
-                : await sb.from('students').delete().eq('sid', id);
+  const r = val ? await dbOp({ t: 'students', a: 'upsert', row: { user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', updated_at: new Date().toISOString() }, key: id })
+                : await dbOp({ t: 'students', a: 'delete', m: { sid: id }, key: id });
   if (!r.error) saveCache();
   return !r.error;
 }
@@ -452,8 +493,8 @@ async function write(k, val, label) {
   const prev = slots[k] ? { ...slots[k] } : null;
   if (val) slots[k] = val; else delete slots[k];
   render();
-  const r = val ? await sb.from('slots').upsert({ user_id: me.id, k, name: val.name, online: !!val.online, note: val.note || '', updated_at: new Date().toISOString() })
-                : await sb.from('slots').delete().eq('k', k);
+  const r = val ? await dbOp({ t: 'slots', a: 'upsert', row: { user_id: me.id, k, name: val.name, online: !!val.online, note: val.note || '', updated_at: new Date().toISOString() }, key: k })
+                : await dbOp({ t: 'slots', a: 'delete', m: { k }, key: k });
   if (r.error) { if (prev) slots[k] = prev; else delete slots[k]; render(); showMsg('Kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'); return; }
   saveCache();
   toast(label, () => write(k, prev, 'Geri alındı'));
@@ -522,7 +563,7 @@ $('hF').addEventListener('submit', async e => {
   }
   const prev = hours;
   setHours(out); closeHours(); render();
-  const r = await sb.from('programs').upsert({ user_id: me.id, hours: out, updated_at: new Date().toISOString() });
+  const r = await dbOp({ t: 'programs', a: 'upsert', row: { user_id: me.id, hours: out, updated_at: new Date().toISOString() }, key: 'hours' });
   if (r.error) { setHours(prev); render(); showMsg('Ders saatleri kaydedilemedi, tekrar deneyin.'); }
   else { saveCache(); toast('Ders saatleri kaydedildi'); }
 });
@@ -1417,12 +1458,13 @@ $('pyScrim').addEventListener('click', e => { if (e.target === $('pyScrim')) $('
 $('pyList').addEventListener('click', async e => {
   const b = e.target.closest('button[data-del]'); if (!b || !sb) return;
   const p = pays.find(x => x.id === b.dataset.del); if (!p) return;
-  const r = await sb.from('payments').delete().eq('id', p.id);
+  const r = await dbOp({ t: 'payments', a: 'delete', m: { id: p.id }, key: p.id });
   if (r.error) { $('pyE').textContent = 'Silinemedi, tekrar deneyin.'; return; }
   pays = pays.filter(x => x.id !== p.id); drawPayList(); renderPay(); saveCache();
   toast('Ödeme silindi', async () => {
-    const back = await sb.from('payments').insert({ user_id: me.id, sid: p.sid, name: p.name, amount: p.amount, month: p.month, paid_on: p.paid_on, note: p.note }).select('id,sid,name,amount,month,paid_on,note').single();
-    if (!back.error) { pays = [{ ...back.data, amount: Number(back.data.amount) }, ...pays]; renderPay(); saveCache(); }
+    const row = { id: uuid(), sid: p.sid, name: p.name, amount: p.amount, month: p.month, paid_on: p.paid_on, note: p.note };
+    const back = await dbOp({ t: 'payments', a: 'insert', row: { user_id: me.id, ...row }, key: row.id });
+    if (!back.error) { pays = [row, ...pays]; renderPay(); saveCache(); }
   });
 });
 $('pyF').addEventListener('submit', async e => {
@@ -1436,14 +1478,15 @@ $('pyF').addEventListener('submit', async e => {
   $('pySave').disabled = true;
   try {
     if ((fee || 0) !== oldFee) {
-      const r = await sb.from('fees').upsert({ user_id: me.id, sid: k, name, per_lesson: fee || null, updated_at: new Date().toISOString() });
+      const r = await dbOp({ t: 'fees', a: 'upsert', row: { user_id: me.id, sid: k, name, per_lesson: fee || null, updated_at: new Date().toISOString() }, key: k });
       if (r.error) throw r.error;
       fees[k] = Object.assign(fees[k] || { name, monthly: 0 }, { name, per: fee || 0 });
     }
     if (amt !== null) {
-      const r = await sb.from('payments').insert({ user_id: me.id, sid: k, name, amount: amt, month: mSel, paid_on: $('pyDate').value, note: $('pyNote').value.trim() }).select('id,sid,name,amount,month,paid_on,note').single();
+      const row = { id: uuid(), sid: k, name, amount: amt, month: mSel, paid_on: $('pyDate').value, note: $('pyNote').value.trim() };
+      const r = await dbOp({ t: 'payments', a: 'insert', row: { user_id: me.id, ...row }, key: row.id });
       if (r.error) throw r.error;
-      pays = [{ ...r.data, amount: Number(r.data.amount) }, ...pays];
+      pays = [row, ...pays];
     }
     $('pyScrim').classList.remove('open'); renderPay(); saveCache();
     toast(amt !== null ? name + ': ' + money(amt) + ' ödeme kaydedildi' : name + ': ücret kaydedildi');
