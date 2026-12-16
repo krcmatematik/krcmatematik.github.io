@@ -166,6 +166,7 @@ $('recBox').addEventListener('submit', async e => {
 $('outB').onclick = async () => { if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
 
 /* ---------- data ---------- */
+let lastSig = '';
 async function loadAll(quiet) {
   if (!sb || !me || loading || uiMode !== 'teacher') return; loading = true;
   try {
@@ -199,7 +200,11 @@ async function loadAll(quiet) {
     avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '' }); studs = st;
-    showMsg(''); render(); saveCache(); if (!myCode) ensureCode();
+    showMsg('');
+    /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
+    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, avatar, brand1, brand2, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
+    if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
+    if (!myCode) ensureCode();
   } catch (err) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
   } finally { loading = false; }
@@ -592,7 +597,7 @@ async function pdfThumb(buf) {
   const lib = await loadPdfjs();
   const doc = await lib.getDocument({ data: new Uint8Array(buf.slice(0)) }).promise;
   try {
-    const pg = await doc.getPage(1), v1 = pg.getViewport({ scale: 1 }), sc = 420 / v1.width, vp = pg.getViewport({ scale: sc });
+    const pg = await doc.getPage(1), v1 = pg.getViewport({ scale: 1 }), sc = 360 / v1.width, vp = pg.getViewport({ scale: sc });
     const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
     const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
     await pg.render({ canvasContext: x, viewport: vp }).promise;

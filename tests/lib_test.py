@@ -229,6 +229,10 @@ with sync_playwright() as p:
         pg.click('#moreB'); pg.wait_for_timeout(300)
         with pg.expect_download() as dl: pg.click('#bakB')
         d = dl.value; path = d.path(); import json; j = json.load(open(path)); print('backup keys', sorted(j.keys()), 'name', d.suggested_filename)
+    elif MODE == 'perf':
+        print('perf', pg.evaluate("(()=>{const n=performance.getEntriesByType('navigation')[0];return {dcl:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd)}})()"))
+        print('render ms', pg.evaluate("(()=>{const t=performance.now();for(let i=0;i<10;i++){document.querySelector('#tabbar button[data-page=notes]').click();document.querySelector('#tabbar button[data-page=prog]').click();}return Math.round((performance.now()-t)/10)})()"))
+        print('dom nodes', pg.evaluate("document.getElementsByTagName('*').length"))
     elif MODE == 'libfeed':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'lib1.png'))
