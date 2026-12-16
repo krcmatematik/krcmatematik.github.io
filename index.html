@@ -124,8 +124,8 @@ html,body{overscroll-behavior-x:none}
 #appV.lib>header,#appV.payp>header{min-height:0;margin:0}
 #appV.lib>header .htxt,#appV.payp>header .htxt,#appV.payp>header .logo{display:none}
 #appV.lib .hmore,#appV.payp .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
-#pubV>header,#pubV #pq,#pubV>.note{display:flex;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box;width:100%}
-#pubV>header{padding-left:0;padding-right:0;justify-content:center;text-align:center}#pubV #pq{display:block}
+#pubV .lhead{margin-top:max(14px,env(safe-area-inset-top))}#pubV #pubBack{flex:none;min-height:40px;padding:0 14px}
+@media(max-width:700px){#pubV .lhead h1{font-size:24px}#pubV .lhead .search{min-height:40px;padding:8px 12px}#pubV #pubBack{padding:0 10px;font-size:13px}}
 .lhead{display:flex;align-items:center;gap:10px;max-width:640px;margin:10px auto 10px}
 .lhead h1{margin:0;font-size:30px;line-height:1.1;flex:none}
 .addc{flex:none;width:44px;height:44px;border-radius:50%;border:2px solid var(--or);background:transparent;color:var(--or);font-size:28px;font-weight:600;line-height:1;display:grid;place-items:center;padding:0 0 3px;cursor:pointer}
@@ -471,17 +471,12 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sOut">Çıkış yap</button></span></div>
 </main>
 <main class="wrap" id="pubV" hidden>
-  <header>
-    <div class="logo" role="img" aria-label="KRC Matematik"></div>
-    <div class="htxt"><div class="brand"><b>KRC</b> <span>Matematik</span></div><h1>Kitaplık</h1></div>
-  </header>
   <div class="msg" id="pMsg" hidden></div>
-  <section style="margin-top:22px">
-    <input class="inp" id="pq" type="search" placeholder="Kitaplıkta ara (konu, sınıf, dosya adı)" autocomplete="off" style="margin-bottom:12px">
+  <section>
+    <div class="lhead"><h1>Kitaplık</h1><input class="search" id="pq" type="search" placeholder="Kitaplıkta ara" aria-label="Kitaplıkta ara" autocomplete="off"><button type="button" class="ghost" id="pubBack">Giriş yap</button></div>
     <div id="pubL" class="nlist"></div>
     <div class="abar" id="pAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
-  <div class="note"><span>Herkese açık notlar · giriş gerekmez</span><span class="acts2"><button class="ghost" id="pubBack">Giriş yap</button></span></div>
 </main>
 <main class="wrap" id="bosV" hidden>
   <header>
@@ -1349,7 +1344,7 @@ function libPager(list, card, opt, id) {
     } else {
       body = libGroups(list, g, card, opt);
     }
-    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh"><h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit ? poster(title, 'Kitaplık') : ''}</div>`;
+    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh"><h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit || opt.poster ? poster(title, 'Kitaplık') : ''}</div>`;
   }).join('');
   return `<div class="feed" id="${id}">${pages}</div>`;
 }
@@ -1630,7 +1625,7 @@ function renderPublic() {
   const multi = new Set(pubData.map(n => n.teacher)).size > 1;
   const card = n => `<div class="ncard${LSEL.pub.sel === n.id ? ' sel' : ''}" data-pid="${esc(n.id)}"><small>${esc(fmtDT(n.created_at))}${multi && n.teacher ? `<span class="ntag">${esc(n.teacher)}</span>` : ''}${isSaved(n.id) ? '<i class="svd" aria-label="Kaydedildi">🔖</i>' : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}<div class="nf">${fileBtns(n, 'data-popen')}</div></div>`;
   $('pubL').innerHTML = q ? (list.length ? libGroups(list, 'all', card, { open: true }) : '<div class="blank">Aramana uyan kayıt yok.</div>')
-    : libPager(list, card, {}, 'pFeed');
+    : libPager(list, card, { poster: true }, 'pFeed');
   if (!q) feedInit('pFeed');
 }
 $('aLib').onclick = openPublic;
