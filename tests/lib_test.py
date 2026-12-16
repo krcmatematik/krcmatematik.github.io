@@ -1,6 +1,12 @@
 import os, pathlib as _pl
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+
+def serve_assets(page):
+    root = _pl.Path(__file__).resolve().parent.parent
+    for name, ct in (('app.js', 'application/javascript'), ('app.css', 'text/css')):
+        page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+
 import os
 import json, sys, pathlib
 from playwright.sync_api import sync_playwright
@@ -64,6 +70,7 @@ with sync_playwright() as p:
     pg.route('http://local.test/*.png', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/*.webp', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/manifest.webmanifest', lambda r: r.fulfill(status=200, body='{}'))
+    _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/')
     pg.wait_for_timeout(1500)
     if MODE == 'prog':

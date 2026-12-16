@@ -1,6 +1,12 @@
 import os, pathlib as _pl
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
+
+def serve_assets(page):
+    root = _pl.Path(__file__).resolve().parent.parent
+    for name, ct in (('app.js', 'application/javascript'), ('app.css', 'text/css')):
+        page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+
 import pathlib, json
 from playwright.sync_api import sync_playwright
 html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
@@ -18,10 +24,12 @@ with sync_playwright() as p:
     pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
     pg.route('http://local.test/*.png', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/*.webp', lambda r: r.fulfill(status=200, body=b''))
+    _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/?o=aaaa1111bbbb2222'); pg.wait_for_timeout(1500)
     pg.screenshot(path='tok1.png')
     print('url', pg.url, 'who', pg.text_content('#sWho'))
     # reopen without param -> should remember
+    _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/'); pg.wait_for_timeout(1500)
     print('after reopen visible stuV:', pg.is_visible('#stuV'), pg.url, pg.text_content('#sWho'))
     # bad token
@@ -30,6 +38,7 @@ with sync_playwright() as p:
         pg2.route(pat, lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg2.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg2.route('http://local.test/?**', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    _assets_done = serve_assets(pg2) if not globals().get('_sa_pg2') else None; globals()['_sa_pg2'] = 1
     pg2.goto('http://local.test/?o=zzzz9999zzzz9999'); pg2.wait_for_timeout(1500)
     print('bad token err:', pg2.text_content('#aErr'), 'authV visible', pg2.is_visible('#authV'))
     print('errors', errs)
