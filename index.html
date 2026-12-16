@@ -2187,7 +2187,16 @@ $('installB').onclick = async () => {
   installEvt = null; $('installB').hidden = true;
 };
 addEventListener('appinstalled', () => { $('installB').hidden = true; $('aInstX').hidden = true; toast('Uygulama ana ekrana eklendi'); });
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+if ('serviceWorker' in navigator) {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { try { r.update(); } catch (e) {} }).catch(() => {}));
+  /* yeni sürüm gelince sayfayı bir kez kendiliğinden yenile (kapatıp açmaya gerek kalmasın) */
+  const hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadCtl) return;
+    let done = false; try { done = sessionStorage.getItem('krcUpd') === '1'; sessionStorage.setItem('krcUpd', '1'); } catch (e) {}
+    if (!done && !document.querySelector('.scrim.open')) location.reload();
+  });
+}
 
 /* ---------- start ---------- */
 setTab(false);
