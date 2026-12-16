@@ -901,6 +901,9 @@ function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
+  /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
+  const over = document.scrollingElement.scrollHeight - innerHeight;
+  if (over > 0 && !(tb && tb.offsetHeight)) f.style.height = Math.max(360, f.offsetHeight - over) + 'px';
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
   placeBars();
 }
@@ -1654,8 +1657,18 @@ function libBar(w) {
 const svdMark = (n, root) => document.querySelectorAll(`#${root} .ncard[data-pid="${n.id}"]`).forEach(c => { const sm = c.querySelector('small'), m = sm && sm.querySelector('.svd'); if (isSaved(n.id)) { if (sm && !m) sm.insertAdjacentHTML('beforeend', '<i class="svd" aria-label="Kaydedildi">🔖</i>'); } else if (m) m.remove(); });
 async function libAct(e, w) {
   const b = e.target.closest('[data-pa]'); if (!b) return;
-  const C = LSEL[w], n = C.sel ? C.list().find(x => x.id === C.sel) : null;
-  if (!n) { toast('Önce bir dosyaya dokun, sonra bu düğmeyi kullan.'); return; }
+  const C = LSEL[w];
+  let n = C.sel ? C.list().find(x => x.id === C.sel) : null;
+  if (!n) {
+    /* seçim yoksa: ekrandaki sayfanın ilk dosyası */
+    const f = document.querySelector(`#${C.root} .feed`), fr = f && f.getBoundingClientRect();
+    let cur = null, best = 1e9; if (f) [...f.children].forEach(p => { const d = Math.abs(p.getBoundingClientRect().top - fr.top); if (d < best) { best = d; cur = p; } });
+    const c = cur && [...cur.querySelectorAll('.ncard[data-pid]')].find(x => x.offsetParent);
+    if (!c) { toast('Önce bir dosyaya dokun.'); return; }
+    C.sel = c.dataset.pid; n = C.list().find(x => x.id === C.sel);
+    document.querySelectorAll(`#${C.root} .ncard[data-pid]`).forEach(x => x.classList.toggle('sel', x.dataset.pid === C.sel)); libBar(w);
+    if (!n) return;
+  }
   const a = b.dataset.pa;
   if (a === 'edit') { openNote(n); return; }
   if (a === 'save') { toggleSave(n.id); svdMark(n, C.root); document.querySelectorAll(`#${C.root} .ncard[data-pid]`).forEach(x => x.classList.toggle('sel', x.dataset.pid === C.sel)); libBar(w); return; }
