@@ -90,7 +90,7 @@ html,body{overscroll-behavior-x:none}
 .story.today i{border-color:var(--or)}
 .story.cur i{background:var(--or);color:#fff;border-color:var(--orD)}
 .story.cur{color:var(--ink)}
-.feed{height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
+.feed{height:calc(100vh - 104px - env(safe-area-inset-bottom));height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
 .post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 .post{display:flex;flex-direction:column}
 .lpage .grp{margin-bottom:8px}
@@ -144,9 +144,9 @@ body .abar.side{right:auto}
 #appV.payp #tabPay{padding-top:44px}
 #appV.reels>header{min-height:0;margin:0}
 #appV.reels .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
-#appV.reels .feed{height:calc(100dvh - 90px - env(safe-area-inset-bottom))}
+#appV.reels .feed{height:calc(100vh - 90px - env(safe-area-inset-bottom));height:calc(100dvh - 90px - env(safe-area-inset-bottom))}
 #stuV.reels>header .logo,#stuV.reels>header .brand{display:none}
-#stuV .feed{height:calc(100dvh - 120px - env(safe-area-inset-bottom))}
+#stuV .feed{height:calc(100vh - 120px - env(safe-area-inset-bottom));height:calc(100dvh - 120px - env(safe-area-inset-bottom))}
 .post .rows2{grid-template-columns:1fr}
 .post .rows2.two{grid-template-columns:1fr 1fr;gap:8px}
 .post>.day:not(.lpage):not(.ppage){display:flex;flex-direction:column}
@@ -154,7 +154,7 @@ body .abar.side{right:auto}
 .post>.day .rows2 .slot{margin:0;height:100%;align-content:center;box-sizing:border-box}
 .post>.day .rows2 .slot .t b{font-size:18px}
 .post>.day .rows2 .slot .who{font-size:17px}
-.post>.day:not(.lpage) .dh h2{font-size:21px}.post>.day .dh small{white-space:nowrap}
+.post>.day:not(.lpage) .dh{flex-wrap:wrap;row-gap:4px;column-gap:8px}.post>.day:not(.lpage) .dh h2{font-size:21px}.post>.day .dh small{white-space:nowrap}
 .post .rows2.three{grid-template-columns:1fr 1fr 1fr}
 .rows2.three .t{gap:0 5px}.rows2.three .t b{font-size:16px}.rows2.three .who{font-size:14px}
 .rows2.two .slot{grid-template-columns:1fr;gap:3px;align-items:start;padding:8px 10px;margin:4px 0;min-height:0}
@@ -166,7 +166,7 @@ body .abar.side{right:auto}
 .t.tn .tc{display:flex;flex-direction:column;flex:0 1 auto;min-width:0;max-width:55%}
 .t.tn .tc s{flex-basis:auto;order:0}
 .t.tn .tc em{display:block;font-style:normal;font-weight:500;font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin-top:1px}
-.slot .t.tn .nm{flex:0 1 auto;min-width:0;font-size:clamp(24px,4.4vw,48px);line-height:1.05;overflow-wrap:normal;word-break:normal}
+.slot .t.tn .nm{flex:0 1 auto;min-width:0;font-size:clamp(24px,4.4vw,48px);line-height:1.05;overflow-wrap:break-word;word-break:normal}
 .slot.f .mk{justify-content:space-between}
 .rows2.two .who{font-size:15px}
 .slot>span:last-child{display:block;min-width:0}
@@ -177,7 +177,7 @@ body .abar.side{right:auto}
 .slot.done{box-shadow:inset 0 0 0 3px #16833f}
 .slot.cancel{box-shadow:inset 0 0 0 3px #c8321f;opacity:.75}
 .slot.cancel .who{text-decoration:line-through}
-.dh .dt{font-weight:600;color:var(--soft);font-size:14px;margin-left:6px}
+.dh .dt{font-weight:600;color:var(--soft);font-size:14px;margin-left:6px;white-space:nowrap}
 .post .day{margin:0}
 .abar{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:calc(96px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;z-index:5}
 #tabProg{padding-right:64px}
@@ -200,7 +200,7 @@ body .abar.side{right:auto}
 .empty h2{margin:0 0 4px;font-size:22px}.empty p{margin:0 0 14px;color:var(--soft);font-weight:500}.empty .btn{flex:none}
 .scrim{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:rgba(10,8,5,.5);display:none;align-items:flex-end;justify-content:center;z-index:9;padding:12px}
 .scrim.open{display:flex}
-.sheet{background:var(--card);border-radius:24px;padding:22px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100dvh - 24px);overflow:auto}
+.sheet{background:var(--card);border-radius:24px;padding:22px;width:min(460px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow:auto}
 .sep{margin:18px 0 0;padding-top:14px;border-top:2px solid var(--line);font-weight:700;color:var(--orD)}
 .lb{display:grid;gap:4px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:14px;font-weight:500;line-height:1.35}
 .lb>span{display:block}
@@ -231,7 +231,7 @@ label{display:block;font-weight:600;font-size:14px;margin:12px 0 6px}
 .err{color:#C0392B;font-size:14px;font-weight:500;min-height:21px;margin-top:6px}
 .ok{color:var(--freeInk);font-size:14px;font-weight:600;margin-top:6px}
 /* auth */
-.lock{min-height:100dvh;display:grid;place-items:center;padding:20px}
+.lock{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:20px}
 .lock .sheet{text-align:center}
 .lock .logo{margin:0 auto 12px;width:110px;height:110px}
 .lock form{text-align:left}
@@ -365,6 +365,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .fgrid>.grp[open]>summary .fcov.none svg{width:70%}
 .fgrid>.grp[open]>summary .rn{position:static;width:auto;height:auto;background:none}
 .grp .fgrid{margin-top:8px}
+#offBar{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);z-index:80;background:#B03A2E;color:#fff;font-weight:700;font-size:14px;padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:calc(100% - 24px);text-align:center}#offBar[hidden]{display:none}
 .stile{display:grid;grid-template-columns:1fr auto;gap:4px 6px;padding:8px;border:0;border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:15px;text-align:left;cursor:pointer}
 .stile .fcov{grid-column:1/-1;aspect-ratio:4/3;border-radius:10px;overflow:hidden;background:var(--empty);display:grid;place-items:center}
 .stile .fcov img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
@@ -685,7 +686,21 @@ let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map((
 let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
 let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
 const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
-function saveCache() { try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes, fees, pays, marks })); } catch (e) {} }
+/* kapak resimleri ayrı tutulur: hem önbellek taşmasın hem her yenilemede tekrar inmesin */
+const THK = 'krcThumbs';
+const okThumb = t => typeof t === 'string' && t.length < 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : null;
+let thumbMap = (() => { try { return JSON.parse(localStorage.getItem(THK) || '{}') || {}; } catch (e) { return {}; } })();
+const withThumbs = L => L.map(n => n.thumb || !thumbMap[n.id] ? n : Object.assign({}, n, { thumb: thumbMap[n.id] }));
+function saveThumbs() {
+  notes.forEach(n => { if (n.thumb) thumbMap[n.id] = n.thumb; });
+  const ids = new Set(notes.map(n => n.id)); Object.keys(thumbMap).forEach(k => { if (!ids.has(k)) delete thumbMap[k]; });
+  let keys = notes.filter(n => thumbMap[n.id]).map(n => n.id);
+  while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
+}
+function saveCache() {
+  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks })); } catch (e) {}
+  saveThumbs();
+}
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
@@ -826,13 +841,21 @@ async function loadAll(quiet) {
       sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw'),
-      sb.from('notes').select(NCOLS).order('created_at', { ascending: false }),
+      sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson'),
       sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false }),
       sb.from('lesson_marks').select('d,k,sid,name,status').gte('d', ymd(since))
     ]);
     if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
-    if (!nt.error) notes = nt.data || [];
+    if (!nt.error) {
+      notes = withThumbs(nt.data || []);
+      /* yalnızca henüz elimizde olmayan kapakları indir */
+      const miss = notes.filter(n => n.file_path && !n.thumb && thumbMap[n.id] !== 0).map(n => n.id);
+      if (miss.length) {
+        const th = await sb.from('notes').select('id,thumb').in('id', miss.slice(0, 60));
+        if (!th.error) { (th.data || []).forEach(r => { thumbMap[r.id] = r.thumb || 0; }); notes = withThumbs(notes); }
+      }
+    }
     if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0, per: Number(r.per_lesson) || 0 }); fees = f; }
     if (mk && !mk.error) { const m = {}; (mk.data || []).forEach(r => m[r.d + '|' + r.k] = { sid: r.sid, name: r.name, status: r.status }); marks = m; }
     if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 }));
@@ -850,7 +873,17 @@ async function loadAll(quiet) {
 }
 const refresh = q => uiMode === 'student' ? loadStudent(q) : uiMode === 'public' ? loadPublic() : loadAll(q);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); });
-setInterval(() => { if (!document.hidden && me && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+let tick = 0;
+setInterval(() => { tick++; if (uiMode === 'student' && tick % 3) return; if (!document.hidden && me && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+/* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
+function netState() {
+  let b = $('offBar');
+  if (!b) { b = document.createElement('div'); b.id = 'offBar'; b.setAttribute('role', 'status'); b.textContent = 'İnternet bağlantısı yok. Değişiklikleriniz kaydedilemez.'; document.body.appendChild(b); }
+  b.hidden = navigator.onLine !== false;
+}
+addEventListener('offline', netState);
+addEventListener('online', () => { netState(); if (me || uiMode === 'public') refresh(true); });
+netState();
 
 /* ---------- render ---------- */
 function render() {
@@ -1236,6 +1269,7 @@ async function pdfThumb(buf) {
   } finally { doc.destroy(); }
 }
 const NCOLS = 'id,body,student,created_at,file_path,file_name,file_size,share,student_sid,grade,topic,link_url,thumb';
+const NCOLS_LITE = NCOLS.replace(',thumb', '');
 let ntShTouched = false;
 const PDF_ICON = '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/><path d="M9 14h6M9 17h4"/></svg>';
 const fmtDT = v => { const d = new Date(v); return isNaN(d) ? '' : d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' }); };
@@ -1328,7 +1362,7 @@ function libGroups(list, cur, card, opt) {
   opt = opt || {};
   const T = libTree(list, opt.skel), c = scopeOf(cur), op = opt.open ? ' open' : '';
   /* ızgara: klasör kapağı = içindeki ilk PDF kapağı, yoksa klasör resmi */
-  const thumbOf = o => { if (Array.isArray(o)) { const x = o.find(n => n.thumb); return x ? x.thumb : null; } if (o && typeof o === 'object') { for (const v of Object.values(o)) { const t = thumbOf(v); if (t) return t; } } return null; };
+  const thumbOf = o => { if (Array.isArray(o)) { const x = o.find(n => okThumb(n.thumb)); return x ? x.thumb : null; } if (o && typeof o === 'object') { for (const v of Object.values(o)) { const t = thumbOf(v); if (t) return t; } } return null; };
   const sum = (title, n, extra, src) => { const t = thumbOf(src); return `<summary><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : FOLDER_ICON}</span><span class="fnm">${esc(title)}</span><small>${n}</small>${extra || ''}</summary>`; };
   const folder = (k, s, f, items, solo) => {
     if (!f && solo) return '<div class="ngrid">' + items.map(card).join('') + '</div>';
@@ -1372,7 +1406,7 @@ function libPager(list, card, opt, id) {
   const pages = PG.map(([g, title, sub], i) => {
     let body;
     if (g === 'home') body = '<div class="fgrid sgrid">' + PG.slice(1).map(([sg, st], j) => {
-      const L = secList(sg), t = (L.find(n => n.thumb) || {}).thumb;
+      const L = secList(sg), t = (L.find(n => okThumb(n.thumb)) || {}).thumb;
       const ic = sg === 'sv' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="#F4A24C"/></svg>' : FOLDER_ICON;
       return `<button type="button" class="stile" data-go="${j + 1}" data-g="${sg}"><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : ic}</span><span class="fnm">${esc(st)}</span><small>${L.length}</small></button>`;
     }).join('') + '</div>';
@@ -1432,7 +1466,7 @@ async function renameFolder(g, t) {
   try { localStorage.setItem(LNK, JSON.stringify(ren)); } catch (e) {}
   renderNotes(); toast('Klasör adı değişti');
 }
-const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (n.thumb ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : `<button type="button" class="fthumb ph" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç">${PDF_ICON}</button>`) + (ov || '') + '</div>' : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
+const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (okThumb(n.thumb) ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : `<button type="button" class="fthumb ph" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç">${PDF_ICON}</button>`) + (ov || '') + '</div>' : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
 function renderNotes() {
   $('nq').hidden = hide; $('noteAdd').hidden = hide;
@@ -1452,7 +1486,7 @@ function ntFileShow() {
   $('ntFn').textContent = name ? name + (size ? ' · ' + fmtSize(size) : '') : 'Dosya seçilmedi';
   $('ntFx').hidden = !name;
   $('ntPick').textContent = name ? 'Değiştir' : 'PDF seç';
-  const th = ntFileSel ? ntThumb : (!ntFileGone && curNote && curNote.file_path ? curNote.thumb : null);
+  const th = ntFileSel ? ntThumb : (!ntFileGone && curNote && curNote.file_path ? okThumb(curNote.thumb) : null);
   $('ntTh').hidden = !th; if (th) $('ntTh').src = th; else $('ntTh').removeAttribute('src');
 }
 function openNote(n, pre) {
@@ -1606,7 +1640,7 @@ function openProfile() {
   $('pfName').innerHTML = '<b>' + esc(bTxt(brand1, 'KRC')) + '</b> ' + esc(bTxt(brand2, 'Matematik'));
   const names = Object.values(slots).map(v => sid(v.name)).filter(Boolean);
   $('pfS').textContent = new Set(names).size; $('pfF').textContent = notes.length; $('pfL').textContent = Object.keys(slots).length;
-  const th = notes.filter(n => n.thumb).slice(0, 9);
+  const th = notes.filter(n => okThumb(n.thumb)).slice(0, 9);
   $('pfG').innerHTML = th.length ? th.map(n => `<button type="button" data-open="${esc(n.id)}"><img src="${esc(n.thumb)}" alt=""></button>`).join('') : '<div class="blank" style="grid-column:1/-1">PDF ekledikçe kapakları burada görünür.</div>';
   $('profScrim').classList.add('open');
 }
@@ -2224,7 +2258,7 @@ else if (stuCached) {
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
-  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = cached.notes || []; fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {};
+  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {};
   me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');
