@@ -34,6 +34,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
       <div class="hint" style="margin-top:6px">Ders notlarına ve yazılıya hazırlık dosyalarına göz atın. Giriş gerekmez.</div>
       <button type="button" class="btn sec" id="aShow" style="width:100%;margin-top:14px">Giriş yap</button>
       <div class="hint" style="margin-top:6px">Ders programınızı özelleştirmek için giriş yapmalısınız.</div>
+      <div class="hint" style="margin-top:14px"><a href="gizlilik.html">Gizlilik Politikası</a></div>
     </div>
     <div id="authFold" hidden style="margin-top:14px;padding-top:12px;border-top:2px solid var(--line)">
     <p id="authP">Yükleniyor…</p>
@@ -59,6 +60,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
         <div id="upX" hidden>
           <label for="aP2">Şifre tekrar</label>
           <input class="inp" id="aP2" type="password" autocomplete="new-password" minlength="6">
+          <label class="kvkk" for="aKv"><input type="checkbox" id="aKv"> <span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni okudum, kabul ediyorum.</span></label>
         </div>
         <div class="err" id="aErr" role="alert"></div>
         <div class="ok" id="aOk" hidden></div>

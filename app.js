@@ -77,6 +77,7 @@ function setTab(up) {
 }
 $('tIn').onclick = () => setTab(false);
 $('tUp').onclick = () => setTab(true);
+$('aKv').addEventListener('change', () => { $('aErr').textContent = ''; });
 ['aE','aP','aP2'].forEach(id => $(id).addEventListener('input', () => { $('aErr').textContent = ''; }));
 const trErr = m => {
   m = String(m || '');
@@ -95,10 +96,11 @@ $('authF').addEventListener('submit', async e => {
   const email = $('aE').value.trim(), pw = $('aP').value, E = $('aErr');
   if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
   if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
+  if (signUp && !$('aKv').checked) { E.textContent = 'Hesap açmak için Gizlilik Politikası ve KVKK Aydınlatma Metni kutucuğunu işaretlemelisiniz.'; return; }
   $('aBtn').disabled = true;
   try {
     if (signUp) {
-      let meta = { role: 'teacher' };
+      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString() };
 
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
       if (error) throw error;
