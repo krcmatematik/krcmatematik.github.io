@@ -57,10 +57,22 @@ function setHours(h) {
 function showAuth(text) {
   uiMode = null; hideAllViews(); $('authV').hidden = false;
   $('authP').textContent = text || 'Kendi ders programınızı tutmak için giriş yapın ya da yeni hesap açın.';
-  $('authBox').hidden = !sb; $('authTop').hidden = false;
+  $('authBox').hidden = !sb; $('authTop').hidden = false; $('aShowX').hidden = false; $('authFold').hidden = true; $('aStartE').textContent = ''; $('aPick').hidden = true;
   if (text && text !== 'Yükleniyor…') openFold();
 }
-function openFold() { $('authFold').hidden = false; $('aShow').hidden = true; }
+function openFold() { $('authFold').hidden = false; $('aShowX').hidden = true; }
+$('aStart').onclick = () => { $('aPick').hidden = !$('aPick').hidden; $('aStartE').textContent = ''; };
+document.querySelectorAll('#aPick [data-kind]').forEach(b => b.onclick = () => startGuest(b.dataset.kind, b));
+async function startGuest(kind, B) {
+  const E = $('aStartE'); E.textContent = '';
+  if (!sb) { E.textContent = 'İnternet bağlantınızı kontrol edip tekrar deneyin.'; return; }
+  B.disabled = true;
+  try {
+    const { error } = await sb.auth.signInAnonymously({ options: { data: { role: 'teacher', kind, kvkk_ok: new Date().toISOString() } } });
+    if (error) throw error;
+  } catch (err) { E.textContent = /anonymous.*disabled|not enabled/i.test(String(err && err.message)) ? 'Bu özellik şu an kapalı. “Giriş yapın” bölümünden hesap açabilirsiniz.' : trErr(err && err.message); }
+  finally { B.disabled = false; }
+}
 $('aShow').onclick = () => { openFold(); setTimeout(() => { try { $('aE').focus(); } catch (e) {} }, 50); };
 function setTab(up) {
   signUp = up;
@@ -144,9 +156,11 @@ async function sendReset() {
   } catch (err) { E.textContent = trErr(err && err.message); }
   finally { $('aBtn').disabled = false; }
 };
-function showRecover() {
+let pwSetup = false;
+function showRecover(first) {
+  pwSetup = !!first;
   uiMode = null; hideAllViews(); $('authV').hidden = false; $('authBox').hidden = true; $('recBox').hidden = false; $('authTop').hidden = true; $('authFold').hidden = false;
-  $('authP').textContent = 'Yeni şifreni belirle.'; $('rE').textContent = '';
+  $('authP').textContent = first ? 'E-postanız onaylandı, dersleriniz yerinde. Giriş yaparken kullanacağınız şifreyi belirleyin.' : 'Yeni şifrenizi belirleyin.'; $('rE').textContent = '';
   setTimeout(() => $('rP').focus(), 50);
 }
 ['rP', 'rP2'].forEach(id => $(id).addEventListener('input', () => { $('rE').textContent = ''; }));
@@ -157,15 +171,34 @@ $('recBox').addEventListener('submit', async e => {
   if (pw !== $('rP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
   $('rBtn').disabled = true;
   try {
-    const { data, error } = await sb.auth.updateUser({ password: pw });
+    const { data, error } = await sb.auth.updateUser({ password: pw, data: { pw_set: true } });
     if (error) throw error;
     recovering = false; clearHash(); $('recBox').hidden = true; $('rP').value = $('rP2').value = '';
     openApp(data.user);
-    toast('Yeni şifreniz kaydedildi');
+    toast(pwSetup ? 'Hesabınız hazır. Artık her cihazdan giriş yapabilirsiniz.' : 'Yeni şifreniz kaydedildi'); pwSetup = false;
   } catch (err) { E.textContent = /same|different/i.test(String(err && err.message)) ? 'Yeni şifre eskisiyle aynı olamaz.' : trErr(err && err.message); }
   finally { $('rBtn').disabled = false; }
 });
-$('outB').onclick = async () => { userOut = true; if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
+const isAnon = () => !!(me && me.is_anonymous);
+const selfStu = () => !!(me && me.user_metadata && me.user_metadata.kind === 'student');
+function anonUI() { $('anonBar').hidden = !isAnon(); $('payTab').hidden = selfStu(); $('tabbar').classList.toggle('two', selfStu()); if (selfStu() && page === 'pay') showPage('prog'); }
+$('anonBar').onclick = () => { $('anErr').textContent = ''; $('anOk').hidden = true; $('anBtn').hidden = false; $('anNo').textContent = 'Vazgeç'; $('anonSh').hidden = false; setTimeout(() => { try { $('anE').focus(); } catch (e) {} }, 50); };
+$('anNo').onclick = () => { $('anonSh').hidden = true; };
+$('anonSh').onclick = e => { if (e.target === $('anonSh')) $('anonSh').hidden = true; };
+$('anonF').addEventListener('submit', async e => {
+  e.preventDefault();
+  const email = $('anE').value.trim(), E = $('anErr');
+  if (!email) return;
+  $('anBtn').disabled = true; E.textContent = '';
+  try {
+    const { error } = await sb.auth.updateUser({ email, data: { pw_set: false } }, { emailRedirectTo: location.origin + location.pathname });
+    if (error) throw error;
+    $('anOk').hidden = false; $('anBtn').hidden = true; $('anNo').textContent = 'Kapat';
+    $('anOk').textContent = 'E-postanıza bir onay bağlantısı gönderdik. Bağlantıya dokunun; ardından şifrenizi belirleyeceksiniz. Gelen kutunuzu ve spam klasörünü kontrol edin.';
+  } catch (err) { E.textContent = trErr(err && err.message); }
+  finally { $('anBtn').disabled = false; }
+});
+$('outB').onclick = async () => { if (isAnon() && !confirm('Henüz e-posta eklemediniz. Çıkış yaparsanız bu derslere bir daha ulaşamazsınız. Yine de çıkılsın mı?')) return; userOut = true; if (!sb) return; try { await sb.auth.signOut(); } catch (e) {} };
 
 /* ---------- data ---------- */
 let lastSig = '';
@@ -385,7 +418,7 @@ $('todayV').addEventListener('click', e => {
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
     const dir = dx < 0 ? 1 : -1;
     if (uiMode === 'teacher' && !$('appV').hidden) {
-      const ks = Object.keys(PAGES), n = ks.indexOf(page) + dir;
+      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !selfStu()), n = ks.indexOf(page) + dir;
       if (n >= 0 && n < ks.length) showPage(ks[n]);
     } else if (uiMode === 'student' && !$('stuV').hidden) {
       const ks = Object.keys(SPAGES), n = ks.indexOf(spage) + dir;
@@ -616,7 +649,7 @@ $('pF').addEventListener('submit', async e => {
 /* ---------- pages ---------- */
 const PAGES = { prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
 function showPage(p) {
-  if (!PAGES[p]) p = 'prog';
+  if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = PAGES[p][1];
@@ -1227,10 +1260,11 @@ function hideAllViews() {
   $('claimBox').hidden = true; $('recBox').hidden = true;
 }
 function openTeacher() {
-  if (uiMode === 'teacher') { loadAll(true); return; }
+  if (uiMode === 'teacher') { anonUI(); loadAll(true); return; }
   uiMode = 'teacher'; hideAllViews();
   $('appV').hidden = false; $('tabbar').hidden = false; showPage(page);
-  $('who').textContent = me.email ? 'Giriş yapılan hesap: ' + me.email : '';
+  $('who').textContent = me.email ? 'Giriş yapılan hesap: ' + me.email : 'Misafir hesap (e-posta eklenmedi)';
+  anonUI();
   render(); loadAll(false);
 }
 function openStudent() {
@@ -1701,6 +1735,7 @@ function start() {
     const u = session && session.user;
     setTimeout(() => {
       if (u && recovering) { me = u; showRecover(); return; }
+      if (u && !u.is_anonymous && u.user_metadata && u.user_metadata.pw_set === false) { me = u; showRecover(true); return; }
       if (uiMode === 'bos') { me = u || null; return; }
       /* öğretmen hesabı açıksa bu cihazda öğretmen ekranı öncelikli (öğrenci bağlantısı denemek için açılmış olsa bile) */
       if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }

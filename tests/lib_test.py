@@ -26,7 +26,7 @@ NOTES = [
 FAKE = """
 (function(){
   const MODE = %s, NOTES = %s;
-  const user = {id:'u1', email:'test@example.com', user_metadata:{}};
+  const user = {id:'u1', email: window.ANON ? '' : 'test@example.com', is_anonymous: !!window.ANON, user_metadata: window.ANON ? {kind: window.ANON} : {}};
   const res = (data) => Promise.resolve({data, error:null});
   function q(table){
     const b = {
@@ -41,9 +41,9 @@ FAKE = """
   }
   window.supabase = { createClient(){ return {
     auth: {
-      onAuthStateChange(cb){ window.__authcb=cb; setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
+      onAuthStateChange(cb){ window.__authcb=cb; setTimeout(()=>cb('INITIAL_SESSION',window.NOUSER?null:{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
       getSession(){ return res({session:{user}}) }, signOut(){ return res(null) }, updateUser(){ return res({user}) },
-      resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }
+      resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }
     },
     from: q,
     rpc(name){ if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
@@ -59,6 +59,8 @@ with sync_playwright() as p:
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
+    if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
+    if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
     if os.environ.get('FUZZ'): pg.add_init_script('window.FUZZ=1')
     if os.environ.get('TOKS'): pg.add_init_script("try{if(!sessionStorage.getItem('t0')){localStorage.setItem('krcTokens',JSON.stringify(['abcd1234efgh5678']));sessionStorage.setItem('t0','1')}}catch(e){}")
     pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
@@ -263,6 +265,22 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'icb.png'))
         pg.click('#icX'); pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(300); pg.click('#noteAdd'); pg.wait_for_timeout(300)
         pg.screenshot(path=str(OUT / 'note_dlg.png'))
+    elif MODE == 'anon':
+        print('anonBar', pg.is_visible('#anonBar'), 'payTab', pg.is_visible('#payTab'), 'who', pg.text_content('#who'))
+        pg.screenshot(path=str(OUT / 'anon_prog.png'))
+        if os.environ['ANON'] == 'student':
+            pg.evaluate("document.querySelector('#tabbar button[data-page=\"notes\"]').click()"); pg.wait_for_timeout(200)
+            print('pageT', pg.text_content('#pageT'))
+        pg.click('#anonBar'); pg.wait_for_timeout(300); pg.fill('#anE', 'a@b.co'); pg.click('#anBtn'); pg.wait_for_timeout(300)
+        print('ok', pg.text_content('#anOk')[:30])
+        pg.screenshot(path=str(OUT / 'anon_sheet.png'))
+        assert pg.is_visible('#anonBar') and (pg.is_visible('#payTab') == (os.environ['ANON'] != 'student'))
+    elif MODE == 'start':
+        pg.screenshot(path=str(OUT / 'start0.png'))
+        pg.click('#aStart'); pg.wait_for_timeout(200); pg.screenshot(path=str(OUT / 'start1.png'))
+        pg.click('#aPick [data-kind="student"]'); pg.wait_for_timeout(300)
+        print('anon opts', pg.evaluate('JSON.stringify(window.__anon)')[:80])
+        assert 'student' in pg.evaluate('JSON.stringify(window.__anon)')
     elif MODE == 'teacher':
         pg.click('#tabbar button[data-page="notes"]')
         pg.wait_for_timeout(400)

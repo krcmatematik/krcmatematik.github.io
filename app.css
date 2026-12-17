@@ -378,3 +378,15 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .kvkk input{width:20px;height:20px;flex:0 0 20px;margin:1px 0 0;accent-color:var(--or)}
 .kvkk a{color:inherit;font-weight:600;text-decoration:underline}
 .hint a{color:var(--soft)}
+
+.lnk.strong{color:var(--orD);font-weight:700;text-decoration:underline;font-size:inherit}
+#anonBar{display:block;width:100%;margin:6px 0 10px;padding:10px 14px;border:2px dashed var(--fill);border-radius:14px;background:var(--card);color:var(--ink);font:inherit;font-size:14px;text-align:center;cursor:pointer}
+#anonBar b{color:var(--orD)}#anonBar[hidden]{display:none}
+#anonSh{position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;padding:12px}
+#anonSh[hidden]{display:none}
+.anonCard{background:var(--card);color:var(--ink);border-radius:20px;padding:18px 18px calc(18px + env(safe-area-inset-bottom));width:100%;max-width:440px}
+.anonCard h3{margin:0 0 4px}.anonCard .acts{display:flex;gap:10px;justify-content:flex-end}
+.pick2{display:flex;gap:10px;margin-top:8px}.pick2 .btn{flex:1;padding-left:8px;padding-right:8px}
+#payTab[hidden]{display:none}
+.tabbar.two{grid-template-columns:repeat(2,1fr)}
+#anonBar{width:calc(100% - 58px);text-align:left}
