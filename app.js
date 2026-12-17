@@ -470,10 +470,12 @@ async function flushQ() {
     return true;
   } finally { flushing = false; netState(); }
 }
-async function setMark(k, di, status) {
+async function setMark(k, di, status, undoing) {
   const v = slots[k]; if (!v || !sb || !me) return;
   const d = weekDate(di), key = d + '|' + k, old = marks[key];
-  const clear = old && old.status === status; buzz();
+  /* undoing: geri alma — status null ise işareti kaldır */
+  if (undoing && !status && !old) return;
+  const clear = undoing ? !status : old && old.status === status; buzz();
   if (clear) delete marks[key]; else marks[key] = { sid: sid(v.name), name: v.name, status };
   render(); saveCache();
   let r;
@@ -482,7 +484,10 @@ async function setMark(k, di, status) {
               : await dbOp({ t: 'lesson_marks', a: 'upsert', row: { user_id: me.id, d, k, sid: sid(v.name), name: v.name, status, updated_at: new Date().toISOString() }, key: key });
   } catch (e) { r = { error: e }; }
   if (r.error) { if (old) marks[key] = old; else delete marks[key]; render(); saveCache(); toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
-  if (!clear) toast(selfStu() ? (status === 'done' ? '✓ ' + v.name + ' · çalıştım' : '↻ ' + v.name + ' · telafisini yapacağım') : (status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' + (fees[sid(v.name)] && fees[sid(v.name)].pesin && fees[sid(v.name)].per > 0 ? ' · ' + money(fees[sid(v.name)].per) + ' ödendi' : '') : '✕ ' + v.name + ' · ders iptal'));
+  if (undoing) { toast('İşaret geri alındı'); return; }
+  const back = () => setMark(k, di, old ? old.status : null, true);
+  if (clear) { toast((old.status === 'done' ? '✓' : selfStu() ? '↻' : '✕') + ' ' + v.name + ' · işaret kaldırıldı', back); return; }
+  toast(selfStu() ? (status === 'done' ? '✓ ' + v.name + ' · çalıştım' : '↻ ' + v.name + ' · telafisini yapacağım') : (status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' + (fees[sid(v.name)] && fees[sid(v.name)].pesin && fees[sid(v.name)].per > 0 ? ' · ' + money(fees[sid(v.name)].per) + ' ödendi' : '') : '✕ ' + v.name + ' · ders iptal'), back);
 }
 const doneOf = k => Math.max(0, monthMarks(k, 'done') + (adj[k + '|' + mSel] || 0));
 const monthMarks = (k, st) => Object.entries(marks).filter(([key, m]) => key.startsWith(mSel) && m.sid === k && m.status === st).length;

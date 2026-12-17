@@ -104,6 +104,15 @@ with sync_playwright() as p:
         pg.click('#menuX')
     elif MODE == 'mark':
         pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
+        # yanlışlıkla işaretleme: Geri al düğmesi
+        pg.click('#undo'); pg.wait_for_timeout(500)
+        print('undo cleared:', pg.locator('.slot.f >> nth=0').get_attribute('class'))
+        assert 'done' not in pg.locator('.slot.f >> nth=0').get_attribute('class')
+        pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
+        pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
+        print('toggle:', pg.text_content('#toastT'))
+        assert 'kaldırıldı' in pg.text_content('#toastT')
+        pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
         pg.click('.slot.f >> nth=1 >> .mb.no'); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'mark.png'))
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
