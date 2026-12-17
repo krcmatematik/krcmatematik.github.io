@@ -93,7 +93,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'pay.png'))
         pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.children[1].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'pay2.png'))
-        pg.click('#payFeed .post >> nth=1 >> .pact'); pg.wait_for_timeout(300); print('sheet open:', pg.eval_on_selector('#pyScrim','e=>e.classList.contains("open")'))
+        print('kerem borç satırı:', pg.text_content('#payFeed .post >> nth=1 >> .pr.big'))
     elif MODE == 'swipe':
         cdp = pg.context.new_cdp_session(pg)
         def swipe(x1, x2, y=400):
@@ -281,6 +281,19 @@ with sync_playwright() as p:
         pg.click('#aPick [data-kind="student"]'); pg.wait_for_timeout(300)
         print('anon opts', pg.evaluate('JSON.stringify(window.__anon)')[:80])
         assert 'student' in pg.evaluate('JSON.stringify(window.__anon)')
+    elif MODE == 'pay':
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
+        pg.fill('.ppage .pfee', '600'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+        print('fee', pg.input_value('.ppage .pfee'))
+        pg.fill('.ppage .pamt', '1500'); pg.click('.ppage [data-padd]'); pg.wait_for_timeout(400)
+        print('lines', pg.locator('.ppage .pyl2').count(), pg.text_content('.ppage .pyl2'))
+        pg.click('.ppage [data-pedit]'); pg.wait_for_timeout(200); pg.fill('.ppage .peamt', '1200'); pg.click('.ppage [data-psave]'); pg.wait_for_timeout(400)
+        print('edited', pg.text_content('.ppage .pyl2'))
+        pg.screenshot(path=str(OUT / 'pay.png'))
+        assert '1.200' in pg.text_content('.ppage .pyl2')
+        pg.click('.ppage [data-pdel]'); pg.wait_for_timeout(400)
+        print('after del', pg.locator('.ppage .pyl2').count())
+        assert pg.locator('.ppage .pyl2').count() == 0
     elif MODE == 'teacher':
         pg.click('#tabbar button[data-page="notes"]')
         pg.wait_for_timeout(400)

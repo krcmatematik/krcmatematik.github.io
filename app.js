@@ -1481,7 +1481,11 @@ function payStudents() {
   return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 }
 const paidOf = k => pays.filter(p => p.month === mSel && p.sid === k).reduce((a, p) => a + p.amount, 0);
+let payWait = false;
 function renderPay() {
+  const ae = document.activeElement;
+  if (ae && ae.tagName === 'INPUT' && $('payL').contains(ae)) { payWait = true; return; }
+  payWait = false;
   $('mT').textContent = monthName(mSel);
   if (hide) { $('pStats').innerHTML = ''; $('payL').innerHTML = hiddenBox(); return; }
   const list = payStudents();
@@ -1493,12 +1497,17 @@ function renderPay() {
     got += paid; if (fee > 0) { exp += fee; feeN++; if (paid >= fee) paidN++; }
     const st = fee <= 0 ? (paid > 0 ? ['c-ok', 'Ödendi'] : ['c-none', f.per > 0 ? 'Ders yok' : 'Ücret girilmedi']) : paid >= fee ? ['c-ok', 'Ödendi'] : paid > 0 ? ['c-part', 'Kalan ' + money(fee - paid)] : ['c-no', 'Ödenmedi'];
     const pl = pays.filter(p => p.month === mSel && p.sid === k);
-    const tile = (l, v, cls) => `<div class="pt${cls ? ' ' + cls : ''}"><small>${l}</small><b>${v}</b></div>`;
-    return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div>
-      <div class="pgrid">${tile('✓ Yapılan ders', done, 'ok')}${tile('✕ İptal', canc, 'no')}${tile(f.per > 0 || !(f.monthly > 0) ? 'Ders başı ücret' : 'Aylık ücret', f.per > 0 ? esc(money(f.per)) : f.monthly > 0 ? esc(money(f.monthly)) : '—')}${tile('Bu ay borç', esc(money(fee)))}${tile('Ödenen', esc(money(paid)))}${tile('Kalan', esc(money(Math.max(0, fee - paid))), fee > paid ? 'warn' : '')}</div>
+    const row = (l, v, cls) => `<div class="pr${cls ? ' ' + cls : ''}"><span>${l}</span>${v}</div>`;
+    const isM = !(f.per > 0) && f.monthly > 0;
+    return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div>
+      ${row(isM ? 'Aylık ücret' : 'Ders başı ücret', isM ? `<b>${esc(money(f.monthly))}</b>` : `<label class="ped"><input class="pfee" inputmode="decimal" enterkeyhint="done" placeholder="Yazın" value="${f.per > 0 ? esc(amtStr(f.per)) : ''}" aria-label="${esc(name)} ders başı ücret"> ₺ <i aria-hidden="true">✎</i></label>`)}
+      ${row('Bu ay yapılan ders', `<b>✓ ${done} ders</b>`)}
+      ${row('Bu ay borç', `<b>${esc(money(fee))}</b>`, 'big')}
+      ${row('Ödenen', `<b class="okc">${esc(money(paid))}</b>`)}
       <div class="sep">${esc(monthName(mSel))} ödemeleri</div>
-      ${pl.length ? pl.map(p => `<div class="pyl"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
-      <button type="button" class="btn prow pact" data-sid="${esc(k)}" data-name="${esc(name)}">Ödeme ekle / ücret düzenle</button></section>${poster(name, 'Ödemeler')}</div>`;
+      ${pl.length ? pl.map(p => `<div class="pyl2" data-pid="${esc(p.id)}"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" class="ic" data-pedit aria-label="Ödemeyi düzelt">✎</button><button type="button" class="ic" data-pdel aria-label="Ödemeyi sil">×</button></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
+      <div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>
+      <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
   });
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
@@ -1510,7 +1519,71 @@ function drawPayList() {
   const l = pays.filter(p => p.month === mSel && p.sid === curPay.sid);
   $('pyList').innerHTML = l.length ? `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>` + l.map(p => `<div class="pyl"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" data-del="${esc(p.id)}" aria-label="Ödemeyi sil">×</button></div>`).join('') : '';
 }
-$('payL').addEventListener('click', e => {
+$('payL').addEventListener('focusout', () => { setTimeout(() => { if (payWait) renderPay(); }, 0); });
+async function saveFee(inp) {
+  const sec = inp.closest('.ppage'), k = sec.dataset.sid, name = sec.dataset.name, E = sec.querySelector('.pErr');
+  const fee = parseAmt(inp.value), oldFee = fees[k] ? fees[k].per || 0 : 0;
+  if (Number.isNaN(fee) || (fee !== null && fee < 0)) { E.textContent = 'Ücreti rakamla yazın (örn. 500).'; return; }
+  E.textContent = '';
+  if ((fee || 0) === oldFee) return;
+  const r = await dbOp({ t: 'fees', a: 'upsert', row: { user_id: me.id, sid: k, name, per_lesson: fee || null, updated_at: new Date().toISOString() }, key: k });
+  if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
+  fees[k] = Object.assign(fees[k] || { name, monthly: 0 }, { name, per: fee || 0 });
+  saveCache(); toast('Ücret kaydedildi'); setTimeout(renderPay, 0);
+}
+$('payL').addEventListener('change', e => { if (e.target.classList.contains('pfee')) saveFee(e.target); });
+$('payL').addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+  e.preventDefault();
+  if (e.target.classList.contains('pamt')) e.target.closest('.ppage').querySelector('[data-padd]').click();
+  else if (e.target.classList.contains('peamt')) e.target.closest('.pyl2').querySelector('[data-psave]').click();
+  else e.target.blur();
+});
+async function delPay(p) {
+  const r = await dbOp({ t: 'payments', a: 'delete', m: { id: p.id }, key: p.id });
+  if (r.error) { toast('Silinemedi, tekrar deneyin.'); return; }
+  pays = pays.filter(x => x.id !== p.id); renderPay(); saveCache();
+  toast('Ödeme silindi', async () => {
+    const back = await dbOp({ t: 'payments', a: 'insert', row: { user_id: me.id, ...p }, key: p.id });
+    if (!back.error) { pays = [p, ...pays]; renderPay(); saveCache(); }
+  });
+}
+$('payL').addEventListener('click', async e => {
+  const sec = e.target.closest('.ppage'); if (!sec || !sb || !me) return;
+  const k = sec.dataset.sid, name = sec.dataset.name, E = sec.querySelector('.pErr');
+  const line = e.target.closest('.pyl2'), p = line && pays.find(x => x.id === line.dataset.pid);
+  if (e.target.closest('[data-padd]')) {
+    const amt = parseAmt(sec.querySelector('.pamt').value);
+    if (amt === null || Number.isNaN(amt) || amt <= 0) { E.textContent = 'Alınan tutarı rakamla yazın (örn. 1500).'; return; }
+    const btn = e.target.closest('[data-padd]'); btn.disabled = true;
+    const row = { id: uuid(), sid: k, name, amount: amt, month: mSel, paid_on: ymd(new Date()), note: '' };
+    const r = await dbOp({ t: 'payments', a: 'insert', row: { user_id: me.id, ...row }, key: row.id });
+    btn.disabled = false;
+    if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
+    pays = [row, ...pays]; document.activeElement && document.activeElement.blur && document.activeElement.blur(); renderPay(); saveCache();
+    try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
+    toast('✓ ' + name + ' · ' + money(amt) + ' ödeme alındı');
+    return;
+  }
+  if (p && e.target.closest('[data-pdel]')) { delPay(p); return; }
+  if (p && e.target.closest('[data-pedit]')) {
+    line.innerHTML = `<input class="peamt" inputmode="decimal" value="${esc(amtStr(p.amount))}" aria-label="Tutar"><input class="pedate" type="date" value="${esc(p.paid_on || '')}" aria-label="Tarih"><button type="button" class="ic ok" data-psave aria-label="Kaydet">✓</button>`;
+    line.classList.add('edit'); const i = line.querySelector('.peamt'); i.focus(); try { i.select(); } catch (x) {}
+    return;
+  }
+  if (p && e.target.closest('[data-psave]')) {
+    const amt = parseAmt(line.querySelector('.peamt').value), d = line.querySelector('.pedate').value;
+    if (amt === null || Number.isNaN(amt) || amt <= 0) { E.textContent = 'Tutarı rakamla yazın.'; return; }
+    if (!d) { E.textContent = 'Tarihi seçin.'; return; }
+    const nw = Object.assign({}, p, { amount: amt, paid_on: d });
+    const r = await dbOp({ t: 'payments', a: 'upsert', row: { user_id: me.id, ...nw }, key: p.id });
+    if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
+    E.textContent = ''; pays = pays.map(x => x.id === p.id ? nw : x);
+    document.activeElement && document.activeElement.blur && document.activeElement.blur(); renderPay(); saveCache(); toast('Ödeme düzeltildi');
+  }
+});
+$('payL').addEventListener('input', e => { const sec = e.target.closest('.ppage'); if (sec) sec.querySelector('.pErr').textContent = ''; });
+$('pyX') && $('payL').addEventListener('click', e => {
   const b = e.target.closest('.prow'); if (!b) return;
   curPay = { sid: b.dataset.sid, name: b.dataset.name };
   const f = fees[curPay.sid] || {}, done = monthMarks(curPay.sid, 'done'), paid = paidOf(curPay.sid);
