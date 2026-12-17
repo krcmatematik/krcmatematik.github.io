@@ -350,7 +350,9 @@ function feedSize(id) {
   /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
   const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && f.contains(ae)) return;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
-  f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
+  /* alttaki sekme çubuğunun kapladığı yükseklik (yüzen çubukta alttaki boşluk dahil; yandaki çubukta 0) */
+  const tbH = tb && tb.offsetHeight ? Math.max(0, innerHeight - tb.getBoundingClientRect().top) : 0;
+  f.style.height = Math.max(360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10) + 'px';
   /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
   const over = document.scrollingElement.scrollHeight - innerHeight;
   if (over > 0 && !(tb && tb.offsetHeight)) f.style.height = Math.max(360, f.offsetHeight - over) + 'px';
