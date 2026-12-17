@@ -317,6 +317,7 @@ function render() {
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
   $('names').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'tr')).map(n => `<option value="${esc(n)}">`).join('');
   renderNotes(); renderPay(); if (page === 'home') renderHome();
+  requestAnimationFrame(() => { alignCards(); feedSize(PFEED[page] || 'tFeed'); });
 }
 
 /* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
@@ -703,20 +704,40 @@ $('pF').addEventListener('submit', async e => {
 
 /* ---------- pages ---------- */
 const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
+/* sayfa görünümünü (gizle/göster ve sınıflar) ayarlar; ölçüm için de kullanılır */
+const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', pay: 'payFeed' };
+function pageView(p) {
+  Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
+  $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
+  $('appV').classList.toggle('reels', p === 'prog');
+  $('appV').classList.toggle('lib', p === 'notes');
+  $('appV').classList.toggle('payp', p === 'pay');
+  $('appV').classList.toggle('homep', p === 'home');
+}
+/* bütün sekmelerde kutu aynı yükseklikte başlasın: her sayfanın başlık alanı farklı olduğu için en uzun başlığa göre üstten boşluk verilir */
+function alignCards() {
+  if ($('appV').hidden) return;
+  const cur = page, tops = {};
+  Object.keys(PAGES).forEach(k => {
+    if (k === 'pay' && selfStu()) return;
+    pageView(k); const sec = $(PAGES[k][0]); sec.style.paddingTop = '0px';
+    const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top + scrollY;
+  });
+  pageView(cur);
+  const vals = Object.values(tops); if (!vals.length) return;
+  const common = Math.max(...vals);
+  Object.keys(tops).forEach(k => { $(PAGES[k][0]).style.paddingTop = Math.round(common - tops[k]) + 'px'; });
+}
+addEventListener('resize', () => { clearTimeout(alignCards.t); alignCards.t = setTimeout(() => { alignCards(); placeBars(); }, 120); });
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
   { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); } }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
-  Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
-  $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
   if (p === 'home') renderHome();
-  $('appV').classList.toggle('reels', p === 'prog');
-  $('appV').classList.toggle('lib', p === 'notes');
-  $('appV').classList.toggle('payp', p === 'pay');
-  if (p !== 'home') requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
-  $('appV').classList.toggle('homep', p === 'home');
+  pageView(p); alignCards();
+  if (p !== 'home') requestAnimationFrame(() => feedSize(PFEED[p]));
   document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));

@@ -108,6 +108,7 @@ with sync_playwright() as p:
         print('tab after swipe', pg.evaluate("document.querySelector('#tabbar [aria-current]').dataset.page"))
         assert pg.evaluate("document.querySelector('#tabbar [aria-current]').dataset.page") == 'home'
     elif MODE == 'noscroll':
+        cards = []
         for pgname in ['home', 'prog', 'notes', 'pay']:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(600)
             over = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
@@ -115,6 +116,9 @@ with sync_playwright() as p:
             print(pgname, 'over', over, 'scrollY', pg.evaluate('scrollY'), 'card', pg.evaluate("(() => { const e = document.querySelector('#hFeed .day, #tFeed > .post:not(.clone) .day, #nFeed > .post:not(.clone) > .day, #payFeed .ppage'); const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed > .post:not(.clone)>.day, #nFeed > .post:not(.clone)>.day, #payFeed > .post:not(.clone)>.day')].find(x => x.offsetParent); if (!v) return null; const r = v.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()"))
             pg.screenshot(path=str(OUT / ('ns_' + pgname + '.png')))
             assert pg.evaluate('scrollY') == 0
+            cards.append(pg.evaluate("(() => { const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post:not(.clone)>.day, #nFeed .post:not(.clone)>.day, #payFeed .post:not(.clone)>.day')].find(x => x.offsetParent); const r = v.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })()"))
+        print('cards', cards)
+        if int(os.environ.get('VW', '400')) >= 700: assert all(abs(c[0] - cards[0][0]) <= 2 and abs(c[1] - cards[0][1]) <= 2 for c in cards)
     elif MODE == 'dbgw':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         print(pg.evaluate("[...(function(){let a=[],e=document.getElementById('tFeed');while(e){const c=getComputedStyle(e);a.push([e.id||e.className,Math.round(e.getBoundingClientRect().left),Math.round(e.getBoundingClientRect().width),c.marginLeft,c.marginRight,c.paddingLeft,c.paddingRight,c.display]);e=e.parentElement}return a})()]"))

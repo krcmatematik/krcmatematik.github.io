@@ -528,3 +528,5 @@ body.appOn #appV{padding-bottom:0}
 @media (prefers-reduced-motion:reduce){.pgInR,.pgInL,.pgInR *,.pgInL *{animation:none!important}}
 /* Programım: yapılan dersin yeşil çerçevesi kaldırıldı (✓ düğmesi yeşil kalır) */
 .slot.done{box-shadow:none}
+/* alt profil satırı her sekmede aynı boyda (kutular eşit boyda kalsın) */
+.post.d1 .poster,.post.d2 .poster{padding-top:14px}.post.d1 .pav,.post.d2 .pav{width:58px;height:58px}.post.d1 .pname,.post.d2 .pname{font-size:20px}.post.d1 .poster small,.post.d2 .poster small{font-size:15px}
