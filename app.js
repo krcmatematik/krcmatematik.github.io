@@ -380,6 +380,14 @@ function placeBars() {
     }
     b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : ''; b.style.bottom = y !== null ? y + 'px' : '';
   });
+  /* geniş ekran: ⋯ düğmesi yan düğmelerin hizasında, arama kutusunun yüksekliğinde */
+  const m = $('moreB'); if (!m) return;
+  const bar = page === 'prog' ? document.querySelector('#todayV .abar') : page === 'notes' ? $('tAbar') : null;
+  const qi = page === 'prog' ? $('q') : page === 'notes' ? $('nq') : null;
+  if (bar && qi && bar.classList.contains('side') && qi.offsetParent && !$('appV').hidden) {
+    const br = bar.getBoundingClientRect(), qr = qi.getBoundingClientRect();
+    m.classList.add('atbar'); m.style.left = Math.round(br.left + br.width / 2 - 23) + 'px'; m.style.top = Math.round(qr.top + qr.height / 2 - 23) + 'px';
+  } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
 try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
@@ -673,6 +681,7 @@ function showPage(p) {
   $('appV').classList.toggle('payp', p === 'pay');
   if (p !== 'home') requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
   $('appV').classList.toggle('homep', p === 'home');
+  requestAnimationFrame(placeBars);
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
