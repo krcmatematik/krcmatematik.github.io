@@ -530,3 +530,6 @@ body.appOn #appV{padding-bottom:0}
 .slot.done{box-shadow:none}
 /* alt profil satırı her sekmede aynı boyda (kutular eşit boyda kalsın) */
 .post.d1 .poster,.post.d2 .poster{padding-top:14px}.post.d1 .pav,.post.d2 .pav{width:58px;height:58px}.post.d1 .pname,.post.d2 .pname{font-size:20px}.post.d1 .poster small,.post.d2 .poster small{font-size:15px}
+/* dokununca çıkan mavi vurgu ve yazı seçimi olmasın (açılış ekranı ve kartlar) */
+#splash,#splash *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:transparent}
