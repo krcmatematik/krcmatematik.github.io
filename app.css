@@ -449,4 +449,5 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .fgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ngrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
-@media (min-width:700px) and (max-width:999px){:root{--col:750px}}
+/* dikey tablet: sütun 750px'e kadar; sağda düğmeler için 66px yer ayrılır, düğmeler kutunun üstüne binmez. Bütün sayfalar aynı genişlikte. */
+@media (min-width:700px) and (max-width:999px){:root{--col:750px}#appV.wrap{padding-right:calc(max(4vw,14px) + 66px)}#tabProg{padding-right:0}}
