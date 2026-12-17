@@ -355,7 +355,7 @@ function feedSize(id) {
   f.style.height = Math.max(360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10) + 'px';
   /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
   const over = document.scrollingElement.scrollHeight - innerHeight;
-  if (over > 0 && !(tb && tb.offsetHeight)) f.style.height = Math.max(360, f.offsetHeight - over) + 'px';
+  if (over > 0) f.style.height = Math.max(300, f.offsetHeight - over) + 'px';
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
   placeBars();
 }
@@ -364,7 +364,9 @@ function fitPosts(f) {
   const H = f.clientHeight; if (!H) return;
   [...f.children].forEach(p => {
     p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5');
-    for (let l = 1; l <= 5 && p.scrollHeight > H + 1; l++) p.classList.add('d' + l);
+    const d = p.querySelector('.day');
+    const over = () => p.scrollHeight > H + 1 || (d && d.scrollHeight > d.clientHeight + 1);
+    for (let l = 1; l <= 4 && over(); l++) p.classList.add('d' + l);
   });
 }
 /* sağdaki düğmeler: yer varsa kutunun hemen sağına */
@@ -392,7 +394,7 @@ function placeBars() {
     m.classList.add('atbar'); m.style.left = Math.round(br.left + br.width / 2 - 23) + 'px'; m.style.top = Math.round(qr.top + qr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
-addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed'].forEach(feedSize));
+addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed'].forEach(feedSize));
 try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
@@ -411,7 +413,7 @@ document.addEventListener('click', e => {
 $('moreB').onclick = () => $('menuScrim').classList.add('open');
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
-['tabNotes', 'tabPay'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
+['tabNotes', 'tabPay', 'tabHome'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
@@ -684,6 +686,7 @@ function showPage(p) {
   $('appV').classList.toggle('payp', p === 'pay');
   if (p !== 'home') requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
   $('appV').classList.toggle('homep', p === 'home');
+  document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
@@ -1282,7 +1285,7 @@ function readStu() {
   } catch (e) { return null; }
 }
 const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
-function hideAllViews() { hideSplash();
+function hideAllViews() { hideSplash(); document.body.classList.remove('appOn');
   ['appV', 'stuV', 'authV', 'pubV', 'bosV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
   $('claimBox').hidden = true; $('recBox').hidden = true;
@@ -1715,7 +1718,8 @@ function renderHome() {
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok, iyi dinlenmeler.`;
-  let html = `<h2 class="hHi">${hi}${esc(who)} 👋</h2><p class="hSub">${sub}</p>`;
+  const title = `<div class="hTop"><h1 class="hHi">${hi}${esc(who)} 👋</h1><p class="hSub">${esc(homeDate())} · ${sub}</p></div>`;
+  let html = '';
   html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
   if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;
   else if (les.length) html += `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>`;
@@ -1733,7 +1737,10 @@ function renderHome() {
   html += `<button type="button" class="hCard" data-go="notes"><span class="hH">📚 Kitaplık <span>Kitaplığa git ›</span></span>`;
   html += fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`;
   html += `</button>`;
-  box.innerHTML = html;
+  const keep = $('hFeed') && $('hFeed').firstElementChild && $('hFeed').firstElementChild.querySelector('.day'), st = keep ? keep.scrollTop : 0;
+  box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage">${html}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
+  const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
+  feedSize('hFeed');
 }
 $('homeV').addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (c) showPage(c.dataset.go); });
 setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);

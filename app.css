@@ -480,3 +480,27 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .tabbar{top:0;bottom:0;left:0;right:auto;transform:none;width:92px;flex-direction:column;justify-content:center;gap:10px;border-radius:0;border-right:2px solid var(--line);box-shadow:none;padding:10px 8px}
   .tabbar button{width:100%;min-height:62px}
 }
+
+/* ---- kaydırma çubuğu hiçbir yerde görünmesin; sayfa kımıldamasın ---- */
+*{scrollbar-width:none}*::-webkit-scrollbar{display:none;width:0;height:0}
+body.appOn{overflow:hidden;overscroll-behavior:none}
+body.appOn #appV{padding-bottom:0}
+/* bilgi çok fazlaysa (yazılar en küçük okunur boya indikten sonra) kutunun içi parmakla kaydırılır */
+#tFeed>.post>.day,#hFeed>.post>.day{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#tFeed>.post,#hFeed>.post{height:100%;min-height:0}
+/* okunabilirlik alt sınırı: ara yazılar 12px, isim/saat 14px */
+.on{font-size:12px}.post.d2 .t.tn .tc em{font-size:12px}.ngrid .ncard small{font-size:12px}.tabbar button{font-size:12px}
+.post.d3>.day .rows2 .slot .who,.post.d4>.day .rows2 .slot .who{font-size:14px}.post.d3 .slot .t b,.post.d4 .slot .t b{font-size:14px}
+.post.d3 .lb,.post.d4 .lb{font-size:12px}
+/* ---- ana sayfa: diğer sekmeler gibi tek standart kutu ---- */
+#tabHome{max-width:var(--col);margin:0 auto;padding-bottom:0}
+#appV.homep>header{min-height:0;margin:0}#appV.homep>header .logo,#appV.homep>header .htxt{display:none}
+.hTop{padding:6px 2px 10px}.hHi{font-size:clamp(24px,6vw,32px);margin:0;line-height:1.2}.hSub{margin:2px 0 0;color:var(--soft);font-size:14px}
+#hFeed .hpage{background:var(--card);border-radius:22px;padding:6px 16px;box-shadow:0 2px 0 var(--line);display:block}
+#hFeed .hCard{background:none;box-shadow:none;border-radius:0;padding:14px 0;margin:0;border-bottom:1px solid var(--line)}
+#hFeed .hCard:last-child{border-bottom:0}
+#hFeed .hFiles>span{aspect-ratio:auto;height:clamp(90px,16vh,150px)}
+.hFiles i{font-size:12px}
+@media (min-width:700px){#appV.homep .hmore{position:fixed;top:24px;right:calc((100vw - min(var(--col), 100vw - 2 * var(--padx))) / 2);background:none;box-shadow:none}}
+@media (max-width:699px){#appV.homep .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}}
+.post.d4 .rows2.two{grid-template-columns:repeat(3,minmax(0,1fr))}
