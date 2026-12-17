@@ -81,13 +81,14 @@ with sync_playwright() as p:
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
     if MODE == 'loop':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
-        pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; f.scrollTop=f.scrollHeight"); pg.wait_for_timeout(400)
+        pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); pg.wait_for_timeout(500)
         end = pg.evaluate("document.getElementById('tFeed').scrollTop")
-        box = pg.locator('#tFeed').bounding_box(); pg.mouse.move(box['x'] + 30, box['y'] + 60)
-        pg.mouse.wheel(0, 200); pg.wait_for_timeout(1200)
+        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollTop=f.scrollHeight")
+        pg.wait_for_timeout(600)
         back = pg.evaluate("document.getElementById('tFeed').scrollTop")
-        print('loop end', end, '-> after', back)
-        assert end > 100 and back < 20
+        clones = pg.evaluate("document.querySelectorAll('#tFeed > .clone').length")
+        print('loop end', end, '-> after', back, 'clones', clones)
+        assert end > 100 and back < 6 and clones == 1
         # sağa-sola: son sekmeden ilk sekmeye
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
         pg.evaluate("(() => { const t = (x, type) => { const tt = new Touch({identifier: 1, target: document.body, clientX: x, clientY: 300}); document.body.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [tt], changedTouches: [tt], bubbles: true})); }; t(300, 'touchstart'); t(100, 'touchend'); })()")

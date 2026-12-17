@@ -333,7 +333,7 @@ function feedBars(id) {
   const f = $(id); if (!f) return;
   let b = f.previousElementSibling;
   if (!b || !b.classList.contains('sbars')) { b = document.createElement('div'); b.className = 'sbars'; b.setAttribute('aria-hidden', 'true'); f.parentNode.insertBefore(b, f); }
-  const n = f.children.length; b.hidden = n < 2;
+  const n = [...f.children].filter(p => !p.classList.contains('clone')).length; b.hidden = n < 2;
   b.innerHTML = Array.from({ length: n }, () => '<i></i>').join('');
 }
 const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} };
@@ -343,39 +343,23 @@ function feedMark(id, d) {
   if (b && b.classList.contains('sbars')) { const ix = [...f.children].findIndex(p => +p.dataset.day === d); [...b.children].forEach((s, i) => s.classList.toggle('on', i <= ix)); }
   document.querySelectorAll(`[data-feed="${id}"] .story`).forEach(b => b.classList.toggle('cur', +b.dataset.go === d));
 }
-function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
+function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post:not(.clone)[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
 const feedObs = {};
-/* aşağı-yukarı döngü: en sondayken bir daha aşağı kaydırınca en başa, en baştayken yukarı kaydırınca en sona */
-(function () {
-  const IDS = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
-  const feedOf = t => { const f = t && t.closest && t.closest('.feed'); return f && IDS.includes(f.id) ? f : null; };
-  const atEnd = f => f.scrollTop + f.clientHeight >= f.scrollHeight - 4, atTop = f => f.scrollTop <= 4;
-  const jump = (f, toFirst) => {
-    const ps = [...f.children].filter(p => p.classList.contains('post')); if (ps.length < 2) return;
-    const p = toFirst ? ps[0] : ps[ps.length - 1];
-    f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); feedMark(f.id, +p.dataset.day); buzz();
-  };
-  let f0 = null, y0 = 0, end0 = false, top0 = false, inner = null, in0 = 0;
-  addEventListener('touchstart', e => {
-    f0 = e.touches.length === 1 ? feedOf(e.target) : null; if (!f0) return;
-    y0 = e.touches[0].clientY; end0 = atEnd(f0); top0 = atTop(f0);
-    inner = e.target.closest('.day'); in0 = inner ? inner.scrollTop : 0;
-  }, { passive: true });
-  addEventListener('touchend', e => {
-    const f = f0; f0 = null; if (!f) return;
-    if (inner && Math.abs(inner.scrollTop - in0) > 2) return; /* kutunun kendi içi kaydıysa dokunma */
-    const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) < 50) return;
-    if (dy < 0 && end0 && atEnd(f)) jump(f, true);
-    else if (dy > 0 && top0 && atTop(f)) jump(f, false);
-  }, { passive: true });
-  let wl = 0, wacc = 0;
-  addEventListener('wheel', e => {
-    const f = feedOf(e.target); if (!f || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
-    const d = e.target.closest('.day'); if (d && d.scrollHeight > d.clientHeight + 2 && !(e.deltaY > 0 ? d.scrollTop + d.clientHeight >= d.scrollHeight - 2 : d.scrollTop <= 2)) return;
-    const now = Date.now(); if (now - wl < 900) return;
-    if ((e.deltaY > 0 && atEnd(f)) || (e.deltaY < 0 && atTop(f))) { wacc += e.deltaY; if (Math.abs(wacc) > 120) { wl = now; wacc = 0; jump(f, e.deltaY > 0); } } else wacc = 0;
-  }, { passive: true });
-})();
+/* aşağı-yukarı döngü: son kutudan sonra ilk kutu, sanki devamıymış gibi altta görünür (kopyası); oraya gelince fark ettirmeden gerçeğine geçilir */
+const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
+function feedLoop(id) {
+  const f = $(id); if (!f || !LOOPF.includes(id)) return;
+  f.querySelectorAll(':scope > .clone').forEach(c => c.remove());
+  const ps = [...f.children].filter(p => p.classList.contains('post')); if (ps.length < 2) return;
+  const c = ps[0].cloneNode(true); c.classList.add('clone'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
+  c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
+  f.appendChild(c);
+  if (f.dataset.loop) return; f.dataset.loop = '1';
+  let t = null;
+  const fix = () => { const cl = f.querySelector(':scope > .clone'); if (!cl) return; if (Math.abs(f.scrollTop - (cl.offsetTop - f.offsetTop)) < 6) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = 0; f.style.scrollBehavior = sb0; } };
+  f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(fix, 140); }, { passive: true });
+  if ('onscrollend' in f) f.addEventListener('scrollend', fix);
+}
 function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
@@ -430,7 +414,7 @@ try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } c
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
 function feedInit(id) {
-  feedBars(id); feedMark(id, $(id) && $(id).children[0] ? +$(id).children[0].dataset.day : 0);
+  feedLoop(id); feedBars(id); feedMark(id, $(id) && $(id).children[0] ? +$(id).children[0].dataset.day : 0);
   feedSize(id); requestAnimationFrame(() => feedSize(id));
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
   if (feedObs[id]) feedObs[id].disconnect();
@@ -709,6 +693,7 @@ $('pF').addEventListener('submit', async e => {
 const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
+  { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); } }
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
