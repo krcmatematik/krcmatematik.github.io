@@ -415,8 +415,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .spRing::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--or),#FFD3A6,#FFB066,var(--or));animation:spSpin 2.2s linear infinite;box-shadow:0 12px 36px rgba(242,122,26,.4)}
 .spLg{position:relative;width:124px;height:124px;border-radius:50%;background:url(krc-logo.webp) center/cover no-repeat;border:4px solid var(--bg);animation:spGlow 2s ease-in-out 1s infinite}
 .spT{font-size:clamp(30px,9.5vw,44px);font-weight:800;margin-top:26px;letter-spacing:.5px;white-space:nowrap}.spT b{color:var(--or)}.spT span{color:var(--ink)}
-.spT i{font-style:normal;display:inline-block;opacity:0;animation:spLetter .55s cubic-bezier(.2,1.5,.4,1) both}
-.spBar{width:120px;height:5px;border-radius:5px;background:var(--fill);margin-top:30px;overflow:hidden}.spBar i{display:block;height:100%;width:0;background:var(--or);border-radius:5px;animation:spFill 4s ease-in-out .2s both}
+.spT i{font-style:normal;display:inline-block;opacity:0;animation:spLetter .7s cubic-bezier(.2,1.5,.4,1) both}
+.spBar{width:120px;height:5px;border-radius:5px;background:var(--fill);margin-top:30px;overflow:hidden}.spBar i{display:block;height:100%;width:0;background:var(--or);border-radius:5px;animation:spFill 6.6s ease-in-out .2s both}
 @keyframes spPop{0%{opacity:0;transform:scale(.2) rotate(-200deg)}70%{opacity:1}100%{opacity:1;transform:scale(1) rotate(0)}}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 @keyframes spGlow{50%{transform:scale(1.04)}}
