@@ -460,3 +460,11 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 }
 /* dikey tablet: sütun 750px'e kadar; iki yanda 66px eşit pay: sütun ortada, düğmeler sağdaki paya sığar, düğmeler kutunun üstüne binmez. Bütün sayfalar aynı genişlikte. */
 @media (min-width:700px) and (max-width:999px){:root{--col:750px}#appV.wrap{padding-left:66px;padding-right:66px}#tabProg{padding-right:0}}
+/* tablet/bilgisayar: ⋯ düğmesi her sayfada ana sayfadaki gibi sütunun sağ üst köşesinde */
+:root{--padx:max(4vw,14px)}
+@media (min-width:700px) and (max-width:999px){:root{--padx:66px}}
+@media (min-width:700px){
+  #appV.lib .hmore,#appV.payp .hmore,#appV.reels .hmore{position:fixed;top:16px;right:calc((100vw - min(var(--col), 100vw - 2 * var(--padx))) / 2);background:none;box-shadow:none}
+  #appV.lib .lhead{padding-right:56px}
+}
+@media (min-width:700px){#appV.reels .hmore{top:34px}#appV.lib .hmore{top:45px}#appV.payp .hmore{top:43px}}

@@ -86,7 +86,7 @@ with sync_playwright() as p:
         js = "s => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }"
         for pgname, sels in [('home', ['.hCard', 'header']), ('prog', ['#tFeed .post .day', '#tFeed', 'header']), ('notes', ['#nFeed .post > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(500)
-            print(pgname, [(sl, pg.evaluate(js, sl)) for sl in sels])
+            print(pgname, [(sl, pg.evaluate(js, sl)) for sl in sels + ['#moreB']])
             pg.screenshot(path=str(OUT / ('w_' + pgname + '.png')))
     elif MODE == 'homepage':
         pg.screenshot(path=str(OUT / 'homepage.png'))
