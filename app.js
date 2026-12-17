@@ -11,10 +11,11 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return ''; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let avatar = null, pDraft = null, brand1 = null, brand2 = null;
+let avatar = null, pDraft = null, brand1 = null, brand2 = null, greet = null;
 let notes = [], fees = {}, pays = [], marks = {}, adj = {}, page = 'prog';
 const weekDate = i => { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + i); return ymd(n); };
-try { page = localStorage.getItem('krcPage') || 'prog'; } catch (e) {}
+/* uygulama her açılışta ana sayfadan başlar; arka plandan dönünce kaldığı yerde kalır */
+page = 'home';
 let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
 let cur = null, undoFn = null, toastT = 0, signUp = false, loading = false;
 let hide = false; try { hide = localStorage.getItem('krcHide') === '1'; } catch (e) {}
@@ -31,7 +32,7 @@ function saveThumbs() {
   while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
 }
 function saveCache() {
-  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
+  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, greet, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
   saveThumbs();
 }
 function readCache() {
@@ -55,6 +56,7 @@ function setHours(h) {
 
 /* ---------- auth ---------- */
 function showAuth(text) {
+  hideSplash();
   uiMode = null; hideAllViews(); $('authV').hidden = false;
   $('authP').textContent = text || 'Kendi ders programınızı tutmak için giriş yapın ya da yeni hesap açın.';
   $('authBox').hidden = !sb; $('authTop').hidden = false; $('aShowX').hidden = false; $('authFold').hidden = true; $('aStartE').textContent = ''; $('aPick').hidden = true;
@@ -214,7 +216,7 @@ async function loadAll(quiet) {
     if (queue.length && !(await flushQ())) return;
     const since = new Date(); since.setDate(since.getDate() - 400);
     const [p, s, t, nt, fe, py, mk, aj] = await Promise.all([
-      sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
+      sb.from('programs').select('hours,avatar,brand1,brand2,invite_code,greet_name').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw,hw_done'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
@@ -241,12 +243,12 @@ async function loadAll(quiet) {
     setHours(noHours ? STD_HOURS : p.data.hours);
     if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
     myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
-    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; applyBrand();
+    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done }); studs = st;
     showMsg('');
     /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
-    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
+    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
     if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
     if (!myCode) ensureCode();
   } catch (err) {
@@ -314,7 +316,7 @@ function render() {
   $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
   $('names').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'tr')).map(n => `<option value="${esc(n)}">`).join('');
-  renderNotes(); renderPay();
+  renderNotes(); renderPay(); if (page === 'home') renderHome();
 }
 
 /* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
@@ -654,16 +656,18 @@ $('pF').addEventListener('submit', async e => {
 });
 
 /* ---------- pages ---------- */
-const PAGES = { prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
+const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
-  $('pageT').textContent = PAGES[p][1];
+  $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
+  if (p === 'home') renderHome();
   $('appV').classList.toggle('reels', p === 'prog');
   $('appV').classList.toggle('lib', p === 'notes');
   $('appV').classList.toggle('payp', p === 'pay');
-  requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
+  if (p !== 'home') requestAnimationFrame(() => feedSize(p === 'prog' ? 'tFeed' : p === 'notes' ? 'nFeed' : 'payFeed'));
+  $('appV').classList.toggle('homep', p === 'home');
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
@@ -1261,7 +1265,7 @@ function readStu() {
   } catch (e) { return null; }
 }
 const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
-function hideAllViews() {
+function hideAllViews() { hideSplash();
   ['appV', 'stuV', 'authV', 'pubV', 'bosV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
   $('claimBox').hidden = true; $('recBox').hidden = true;
@@ -1674,13 +1678,56 @@ $('pyF').addEventListener('submit', async e => {
   finally { $('pySave').disabled = false; }
 });
 
+/* ---------- açılış ekranı ---------- */
+function hideSplash() {
+  const S = $('splash'); if (!S || S.classList.contains('out')) return;
+  setTimeout(() => { S.classList.add('out'); setTimeout(() => S.remove(), 400); }, Math.max(0, 900 - performance.now()));
+}
+
+/* ---------- ana sayfa ---------- */
+const TRM = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+function homeDate() { const n = new Date(); return n.getDate() + ' ' + TRM[n.getMonth()] + ' ' + ALL[(n.getDay() + 6) % 7][1]; }
+function renderHome() {
+  const box = $('homeV'); if (!box) return;
+  const h = new Date().getHours(), hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
+  const stu = selfStu(), who = stu ? (greet ? ' ' + greet : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
+  const ti = (new Date().getDay() + 6) % 7, [d, , list] = DAYS[ti], dt = weekDate(ti);
+  const now = String(h).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
+  const les = list.map(s => ({ s, v: slots[key(d, s)], m: (marks[dt + '|' + key(d, s)] || {}).status })).filter(x => x.v);
+  const nx = les.find(x => x.s[1] > now && !x.m);
+  const nst = nx && studs[sid(nx.v.name)];
+  const nm = x => hide ? 'Ders' : esc(x.v.name);
+  const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok, iyi dinlenmeler.`;
+  let html = `<h2 class="hHi">${hi}${esc(who)} 👋</h2><p class="hSub">${sub}</p>`;
+  html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
+  if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;
+  else if (les.length) html += `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>`;
+  if (les.length) html += `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>`;
+  else html += `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`;
+  html += `</button>`;
+  if (!stu) {
+    const m0 = mSel; mSel = ym(new Date());
+    let got = 0, exp = 0;
+    payStudents().forEach(([k]) => { const f = fees[k] || {}, dn = doneOf(k), fee = f.per > 0 ? f.per * dn : (f.monthly || 0), pd = f.pesin && f.per > 0 ? fee : paidOf(k); got += pd; exp += Math.max(0, fee - pd); });
+    mSel = m0;
+    html += `<button type="button" class="hCard" data-go="pay"><span class="hH">💳 Bu ay <span>Ödemelere git ›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`;
+  }
+  const fl = notes.filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
+  html += `<button type="button" class="hCard" data-go="notes"><span class="hH">📚 Kitaplık <span>Kitaplığa git ›</span></span>`;
+  html += fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`;
+  html += `</button>`;
+  box.innerHTML = html;
+}
+$('homeV').addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (c) showPage(c.dataset.go); });
+setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);
+
 /* ---------- brand text ---------- */
 const bTxt = (v, d) => typeof v === 'string' ? v : d;
 function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); document.querySelectorAll('.pname[data-act]').forEach(b => b.innerHTML = '<b>' + esc(bTxt(brand1, 'KRC')) + '</b> ' + esc(bTxt(brand2, 'Matematik'))); }
 function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); }
 $('brandBtn').onclick = () => {
   if (!me) return;
-  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); bPrev(); $('bE').textContent = '';
+  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bPrev(); $('bE').textContent = '';
   $('bScrim').classList.add('open'); setTimeout(() => $('bIn1').focus(), 50);
 };
 ['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
@@ -1694,10 +1741,11 @@ $('bF').addEventListener('submit', async e => {
   if (!sb) { $('bE').textContent = 'İnternete bağlanılamadı, birazdan tekrar deneyin.'; return; }
   const def = a === 'KRC' && b === 'Matematik';
   $('bSave').disabled = true;
-  const r = await sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, updated_at: new Date().toISOString() });
+  const g = $('bIn3').value.trim().slice(0, 40) || null;
+  const r = await sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, greet_name: g, updated_at: new Date().toISOString() });
   $('bSave').disabled = false;
   if (r.error) { $('bE').textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
-  brand1 = def ? null : a; brand2 = def ? null : b; applyBrand(); saveCache();
+  brand1 = def ? null : a; brand2 = def ? null : b; greet = g; applyBrand(); saveCache(); if (page === 'home') renderHome();
   $('bScrim').classList.remove('open'); toast('Başlık yazısı kaydedildi');
 });
 
@@ -1834,7 +1882,7 @@ else if (stuCached) {
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
-  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {};
+  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {}; greet = typeof cached.greet === 'string' ? cached.greet : null;
   me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');

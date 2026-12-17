@@ -76,6 +76,14 @@ with sync_playwright() as p:
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/')
     pg.wait_for_timeout(1500)
+    # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
+    if MODE == 'homepage':
+        pg.screenshot(path=str(OUT / 'homepage.png'))
+        t = pg.text_content('#homeV'); print('home:', t[:120])
+        assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
+        pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
+    elif pg.is_visible('#tabbar button[data-page="prog"]'):
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
     elif MODE == 'feed':
@@ -331,7 +339,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    else:
+    elif MODE != 'homepage':
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
