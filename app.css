@@ -443,3 +443,9 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 #appV.lib .ctitle,#appV.payp .ctitle{max-width:var(--col);margin-left:auto;margin-right:auto}
 @media (min-width:800px){#tabProg{padding-right:0}}
 @media(min-width:760px){.post.d1 .rows2.two{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* yatay tablet ve bilgisayar: biraz daha geniş sütun, kitaplıkta 4 sütun */
+@media (min-width:1000px){
+  :root{--col:800px}
+  .fgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ngrid{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
