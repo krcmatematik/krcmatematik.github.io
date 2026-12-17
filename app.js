@@ -740,7 +740,8 @@ function showPage(p) {
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
   pageView(p); alignCards(); placeBars();
-  if (p !== 'home') requestAnimationFrame(() => feedSize(PFEED[p]));
+  /* üst boşluk (hizalama) değişince kutu yüksekliğini de yeniden hesapla: ana sayfa dahil */
+  feedSize(PFEED[p]); requestAnimationFrame(() => feedSize(PFEED[p]));
   document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
