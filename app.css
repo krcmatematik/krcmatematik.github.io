@@ -449,3 +449,4 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
   .fgrid{grid-template-columns:repeat(4,minmax(0,1fr))}
   .ngrid{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
+@media (min-width:700px) and (max-width:999px){:root{--col:750px}}
