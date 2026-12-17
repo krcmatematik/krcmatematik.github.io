@@ -191,8 +191,10 @@ $('anonF').addEventListener('submit', async e => {
   if (!email) return;
   $('anBtn').disabled = true; E.textContent = '';
   try {
-    const { error } = await sb.auth.updateUser({ email, data: { pw_set: false } }, { emailRedirectTo: location.origin + location.pathname });
+    const { data, error } = await sb.auth.updateUser({ email, data: { pw_set: false } }, { emailRedirectTo: location.origin + location.pathname });
     if (error) throw error;
+    const nu = data && data.user;
+    if (nu && nu.email === email && !nu.new_email) { $('anonSh').hidden = true; me = nu; showRecover(true); return; }
     $('anOk').hidden = false; $('anBtn').hidden = true; $('anNo').textContent = 'Kapat';
     $('anOk').textContent = 'E-postanıza bir onay bağlantısı gönderdik. Bağlantıya dokunun; ardından şifrenizi belirleyeceksiniz. Gelen kutunuzu ve spam klasörünü kontrol edin.';
   } catch (err) { E.textContent = trErr(err && err.message); }
