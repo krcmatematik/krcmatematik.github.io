@@ -307,6 +307,14 @@ with sync_playwright() as p:
         print('focused', pg.evaluate('document.activeElement.className'))
         pg.keyboard.press('Control+A'); pg.keyboard.type('3'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
         print('after', pg.input_value('.ppage .pdone'), pg.text_content('.ppage .pr.big'), pg.text_content('.ppage .pErr'))
+    elif MODE == 'paykeep':
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
+        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.children[1].offsetTop - f.offsetTop, behavior:'instant'})"); pg.wait_for_timeout(500)
+        before = pg.evaluate("document.getElementById('payFeed').scrollTop")
+        pg.fill('#payFeed .post >> nth=1 >> .pfee', '750'); pg.keyboard.press('Enter'); pg.wait_for_timeout(600)
+        after = pg.evaluate("document.getElementById('payFeed').scrollTop")
+        print('scroll', before, after)
+        assert before > 0 and abs(after - before) < 5
     elif MODE == 'teacher':
         pg.click('#tabbar button[data-page="notes"]')
         pg.wait_for_timeout(400)

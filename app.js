@@ -1494,6 +1494,9 @@ function renderPay() {
   $('mT').textContent = monthName(mSel);
   if (hide) { $('pStats').innerHTML = ''; $('payL').innerHTML = hiddenBox(); return; }
   const list = payStudents();
+  /* yeniden çizince en başa dönmesin: ekranda hangi öğrenci varsa ona geri dön */
+  let keepSid = null; const of = $('payFeed');
+  if (of && of.children.length && of.clientHeight) { const i = Math.round(of.scrollTop / of.clientHeight); const c = of.children[Math.min(i, of.children.length - 1)]; const sec = c && c.querySelector('.ppage'); keepSid = sec ? sec.dataset.sid : null; }
   let exp = 0, got = 0, paidN = 0, feeN = 0, doneAll = 0;
   const rows = list.map(([k, name]) => {
     const f = fees[k] || {}, done = doneOf(k), canc = monthMarks(k, 'cancel'), pes = !!f.pesin && f.per > 0;
@@ -1518,7 +1521,11 @@ function renderPay() {
   });
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
-  if (rows.length) feedInit('payFeed');
+  if (rows.length) {
+    const f = $('payFeed');
+    const go = () => { const sec = keepSid && [...f.querySelectorAll('.ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
+    go(); feedInit('payFeed'); go(); requestAnimationFrame(go);
+  }
 }
 $('mPrev').onclick = () => { mSel = shiftMonth(mSel, -1); renderPay(); };
 $('mNext').onclick = () => { mSel = shiftMonth(mSel, 1); renderPay(); };
