@@ -297,6 +297,12 @@ with sync_playwright() as p:
         pg.click('.ppage [data-pdel]'); pg.wait_for_timeout(400)
         print('after del', pg.locator('.ppage .pyl2').count())
         assert pg.locator('.ppage .pyl2').count() == 0
+    elif MODE == 'paytap':
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
+        pg.tap('.ppage .pdone'); pg.wait_for_timeout(300)
+        print('focused', pg.evaluate('document.activeElement.className'))
+        pg.keyboard.press('Control+A'); pg.keyboard.type('3'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
+        print('after', pg.input_value('.ppage .pdone'), pg.text_content('.ppage .pr.big'), pg.text_content('.ppage .pErr'))
     elif MODE == 'teacher':
         pg.click('#tabbar button[data-page="notes"]')
         pg.wait_for_timeout(400)

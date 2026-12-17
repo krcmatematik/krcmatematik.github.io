@@ -345,6 +345,8 @@ function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .po
 const feedObs = {};
 function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
+  /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
+  const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && f.contains(ae)) return;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   f.style.height = Math.max(360, innerHeight - top - (tb ? tb.offsetHeight : 0) - 10) + 'px';
   /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
