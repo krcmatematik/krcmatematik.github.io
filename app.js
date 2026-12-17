@@ -1686,7 +1686,7 @@ $('pyF').addEventListener('submit', async e => {
 /* ---------- açılış ekranı ---------- */
 function hideSplash() {
   const S = $('splash'); if (!S || S.classList.contains('out')) return;
-  setTimeout(() => { S.classList.add('out'); setTimeout(() => S.remove(), 400); }, Math.max(0, 900 - performance.now()));
+  setTimeout(() => { S.classList.add('out'); setTimeout(() => S.remove(), 450); }, Math.max(0, 4300 - performance.now()));
 }
 
 /* ---------- ana sayfa ---------- */

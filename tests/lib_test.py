@@ -76,6 +76,8 @@ with sync_playwright() as p:
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/')
     pg.wait_for_timeout(1500)
+    # açılış animasyonu: dokununca hemen geçilir
+    if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
     if MODE == 'dbgw':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
