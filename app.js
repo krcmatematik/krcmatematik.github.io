@@ -340,23 +340,31 @@ const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(12); } catch
 function feedMark(id, d) {
   feedPos[id] = d;
   const f = $(id), b = f && f.previousElementSibling;
-  if (b && b.classList.contains('sbars')) { const ix = [...f.children].findIndex(p => +p.dataset.day === d); [...b.children].forEach((s, i) => s.classList.toggle('on', i <= ix)); }
+  if (b && b.classList.contains('sbars')) { const ix = [...f.children].filter(p => !p.classList.contains('clone')).findIndex(p => +p.dataset.day === d); [...b.children].forEach((s, i) => s.classList.toggle('on', i <= ix)); }
   document.querySelectorAll(`[data-feed="${id}"] .story`).forEach(b => b.classList.toggle('cur', +b.dataset.go === d));
 }
 function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post:not(.clone)[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
 const feedObs = {};
 /* aşağı-yukarı döngü: son kutudan sonra ilk kutu, sanki devamıymış gibi altta görünür (kopyası); oraya gelince fark ettirmeden gerçeğine geçilir */
+function feedJump(f, top) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = top; f.style.scrollBehavior = sb0; }
 const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
 function feedLoop(id) {
   const f = $(id); if (!f || !LOOPF.includes(id)) return;
   f.querySelectorAll(':scope > .clone').forEach(c => c.remove());
   const ps = [...f.children].filter(p => p.classList.contains('post')); if (ps.length < 2) return;
-  const c = ps[0].cloneNode(true); c.classList.add('clone'); c.setAttribute('aria-hidden', 'true'); c.inert = true;
-  c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id'));
-  f.appendChild(c);
+  const mk = p => { const c = p.cloneNode(true); c.classList.add('clone'); c.setAttribute('aria-hidden', 'true'); c.inert = true; c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); return c; };
+  const head = mk(ps[ps.length - 1]); head.classList.add('cHead'); f.insertBefore(head, ps[0]);
+  const tail = mk(ps[0]); tail.classList.add('cTail'); f.appendChild(tail);
+  /* başta, sondaki kutunun kopyası durur: sayfa ilk kutudan başlasın */
+  const top0 = ps[0].offsetTop - f.offsetTop; if (f.scrollTop < top0 - 2) feedJump(f, top0);
   if (f.dataset.loop) return; f.dataset.loop = '1';
   let t = null;
-  const fix = () => { const cl = f.querySelector(':scope > .clone'); if (!cl) return; if (Math.abs(f.scrollTop - (cl.offsetTop - f.offsetTop)) < 6) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = 0; f.style.scrollBehavior = sb0; } };
+  const fix = () => {
+    const h = f.querySelector(':scope > .cHead'), tl = f.querySelector(':scope > .cTail'); if (!h || !tl) return;
+    const real = [...f.children].filter(p => p.classList.contains('post') && !p.classList.contains('clone'));
+    if (Math.abs(f.scrollTop - (tl.offsetTop - f.offsetTop)) < 6) feedJump(f, real[0].offsetTop - f.offsetTop);
+    else if (Math.abs(f.scrollTop - (h.offsetTop - f.offsetTop)) < 6) feedJump(f, real[real.length - 1].offsetTop - f.offsetTop);
+  };
   f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(fix, 140); }, { passive: true });
   if ('onscrollend' in f) f.addEventListener('scrollend', fix);
 }
@@ -414,7 +422,7 @@ try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } c
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
 function feedInit(id) {
-  feedLoop(id); feedBars(id); feedMark(id, $(id) && $(id).children[0] ? +$(id).children[0].dataset.day : 0);
+  feedLoop(id); feedBars(id); { const fp = $(id) && $(id).querySelector(':scope > .post:not(.clone)'); feedMark(id, fp ? +fp.dataset.day : 0); }
   feedSize(id); requestAnimationFrame(() => feedSize(id));
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
   if (feedObs[id]) feedObs[id].disconnect();
@@ -601,7 +609,7 @@ $('edF').addEventListener('submit', e => {
 });
 $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
 $('edN').addEventListener('input', () => $('edE').textContent = '');
-$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const k = [...f.children].findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +f.children[k].dataset.day); });
+$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const rp = [...f.children].filter(p => !p.classList.contains('clone')), k = rp.findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +rp[k].dataset.day); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
 
 /* ---------- hours editor ---------- */
@@ -694,6 +702,8 @@ const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Program�
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
   { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); } }
+  /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
+  clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
@@ -863,7 +873,7 @@ function toggleSave(id) {
   Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); const sc = document.querySelector(`#${fid} .stile[data-g="sv"] small`); if (sc) sc.textContent = c.list.filter(n => isSaved(n.id)).length; });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
-document.addEventListener('click', e => { const t = e.target.closest('.stile[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && f.children[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
+document.addEventListener('click', e => { const t = e.target.closest('.stile[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children].filter(x => !x.classList.contains('clone'))[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
 function libPager(list, card, opt, id) {
   opt = opt || {};
@@ -1564,7 +1574,7 @@ function renderPay() {
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
   if (rows.length) {
     const f = $('payFeed');
-    const go = () => { const sec = keepSid && [...f.querySelectorAll('.ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
+    const go = () => { const sec = keepSid && [...f.querySelectorAll('.post:not(.clone) .ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
     go(); feedInit('payFeed'); go(); requestAnimationFrame(go);
   }
 }

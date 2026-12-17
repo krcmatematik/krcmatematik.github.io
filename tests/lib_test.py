@@ -79,7 +79,14 @@ with sync_playwright() as p:
     # açılış animasyonu: dokununca hemen geçilir
     if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
-    if MODE == 'loop':
+    if MODE == 'barpos':
+        res = []
+        for pgname, bar, feed in [('notes', '#tAbar', 'nFeed'), ('prog', '#todayV .abar', 'tFeed'), ('notes', '#tAbar', 'nFeed')]:
+            pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(700)
+            r = pg.evaluate("([b, f]) => { const br = document.querySelector(b).getBoundingClientRect(); const ps = [...document.getElementById(f).children]; const fr = document.getElementById(f).getBoundingClientRect(); const cur = ps.reduce((a, p) => Math.abs(p.getBoundingClientRect().top - fr.top) < Math.abs(a.getBoundingClientRect().top - fr.top) ? p : a); const cr = (cur.querySelector('.day') || cur).getBoundingClientRect(); return [Math.round(br.left), Math.round(cr.right + 14), Math.round(br.bottom), Math.round(cr.bottom)]; }", [bar, feed])
+            print(pgname, 'bar left/expected, bar bottom/card bottom', r); res.append(r)
+        assert all(abs(r[0] - r[1]) < 3 for r in res) and res[0] == res[2]
+    elif MODE == 'loop':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); pg.wait_for_timeout(500)
         end = pg.evaluate("document.getElementById('tFeed').scrollTop")
@@ -88,7 +95,12 @@ with sync_playwright() as p:
         back = pg.evaluate("document.getElementById('tFeed').scrollTop")
         clones = pg.evaluate("document.querySelectorAll('#tFeed > .clone').length")
         print('loop end', end, '-> after', back, 'clones', clones)
-        assert end > 100 and back < 6 and clones == 1
+        first = pg.evaluate("(() => { const f=document.getElementById('tFeed'); return f.querySelector(':scope > .post:not(.clone)').offsetTop - f.offsetTop; })()")
+        assert end > 100 and abs(back - first) < 6 and clones == 2
+        pg.evaluate("document.getElementById('tFeed').scrollTop = 0"); pg.wait_for_timeout(600)
+        rev = pg.evaluate("document.getElementById('tFeed').scrollTop")
+        print('reverse ->', rev, 'last real', end)
+        assert abs(rev - end) < 6
         # sağa-sola: son sekmeden ilk sekmeye
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
         pg.evaluate("(() => { const t = (x, type) => { const tt = new Touch({identifier: 1, target: document.body, clientX: x, clientY: 300}); document.body.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [tt], changedTouches: [tt], bubbles: true})); }; t(300, 'touchstart'); t(100, 'touchend'); })()")
@@ -100,7 +112,7 @@ with sync_playwright() as p:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(600)
             over = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
             pg.mouse.wheel(0, 400); pg.wait_for_timeout(200)
-            print(pgname, 'over', over, 'scrollY', pg.evaluate('scrollY'), 'card', pg.evaluate("(() => { const e = document.querySelector('#hFeed .day, #tFeed .post .day, #nFeed .post > .day, #payFeed .ppage'); const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post>.day, #nFeed .post>.day, #payFeed .post>.day')].find(x => x.offsetParent); if (!v) return null; const r = v.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()"))
+            print(pgname, 'over', over, 'scrollY', pg.evaluate('scrollY'), 'card', pg.evaluate("(() => { const e = document.querySelector('#hFeed .day, #tFeed > .post:not(.clone) .day, #nFeed > .post:not(.clone) > .day, #payFeed .ppage'); const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed > .post:not(.clone)>.day, #nFeed > .post:not(.clone)>.day, #payFeed > .post:not(.clone)>.day')].find(x => x.offsetParent); if (!v) return null; const r = v.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()"))
             pg.screenshot(path=str(OUT / ('ns_' + pgname + '.png')))
             assert pg.evaluate('scrollY') == 0
     elif MODE == 'dbgw':
@@ -108,7 +120,7 @@ with sync_playwright() as p:
         print(pg.evaluate("[...(function(){let a=[],e=document.getElementById('tFeed');while(e){const c=getComputedStyle(e);a.push([e.id||e.className,Math.round(e.getBoundingClientRect().left),Math.round(e.getBoundingClientRect().width),c.marginLeft,c.marginRight,c.paddingLeft,c.paddingRight,c.display]);e=e.parentElement}return a})()]"))
     elif MODE == 'widths':
         js = "s => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }"
-        for pgname, sels in [('home', ['.hCard', 'header']), ('prog', ['#tFeed .post .day', '#tFeed', 'header']), ('notes', ['#nFeed .post > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
+        for pgname, sels in [('home', ['.hCard', 'header']), ('prog', ['#tFeed > .post:not(.clone) .day', '#tFeed', 'header']), ('notes', ['#nFeed > .post:not(.clone) > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(500)
             print(pgname, [(sl, pg.evaluate(js, sl)) for sl in sels + ['#moreB']])
             pg.screenshot(path=str(OUT / ('w_' + pgname + '.png')))
@@ -117,7 +129,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -143,9 +155,9 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'mark.png'))
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
         pg.screenshot(path=str(OUT / 'pay.png'))
-        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.children[1].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
+        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.querySelectorAll(':scope > .post:not(.clone)')[1].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'pay2.png'))
-        print('kerem borç satırı:', pg.text_content('#payFeed .post >> nth=1 >> .pr.big'))
+        print('kerem borç satırı:', pg.text_content('#payFeed > .post:not(.clone) >> nth=1 >> .pr.big'))
     elif MODE == 'swipe':
         cdp = pg.context.new_cdp_session(pg)
         def swipe(x1, x2, y=400):
@@ -178,14 +190,14 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'pdf.png'))
     elif MODE == 'dbl':
         pg.wait_for_timeout(500)
-        el = pg.query_selector('#tFeed .post .slot.f:not(.done)')
+        el = pg.query_selector('#tFeed > .post:not(.clone) .slot.f:not(.done)')
         print('before', el.get_attribute('class'))
         el.dblclick(); pg.wait_for_timeout(250)
         pg.screenshot(path=str(OUT / 'dbl.png'))
         pg.wait_for_timeout(900)
         print('open editor?', pg.eval_on_selector('#scrim', 'e=>e.classList.contains("open")'), 'done count', len(pg.query_selector_all('#tFeed .slot.done')))
         pg.screenshot(path=str(OUT / 'dbl2.png'))
-        pg.query_selector('#tFeed .post .slot.f').click(); pg.wait_for_timeout(600)
+        pg.query_selector('#tFeed > .post:not(.clone) .slot.f').click(); pg.wait_for_timeout(600)
         print('single opens editor', pg.eval_on_selector('#scrim', 'e=>e.classList.contains("open")'))
     elif MODE == 'prof':
         pg.click('#moreB'); pg.wait_for_timeout(300); pg.click('#profB'); pg.wait_for_timeout(500)
@@ -201,7 +213,7 @@ with sync_playwright() as p:
         pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
         pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(3500)
         pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1500)
-        pg.evaluate("(()=>{const f=document.getElementById('nFeed');f.scrollTo({top:f.children[1].offsetTop-f.offsetTop})})()"); pg.wait_for_timeout(600); pg.click('#nFeed .post >> nth=1 >> .ncard[data-pid] >> nth=0'); pg.wait_for_timeout(300)
+        pg.evaluate("(()=>{const f=document.getElementById('nFeed');f.scrollTo({top:f.children[1].offsetTop-f.offsetTop})})()"); pg.wait_for_timeout(600); pg.click('#nFeed > .post:not(.clone) >> nth=1 >> .ncard[data-pid] >> nth=0'); pg.wait_for_timeout(300)
         pg.click('#tAbar [data-pa=save]'); pg.wait_for_timeout(1300)
         pg.screenshot(path=str(OUT / 'tbar.png'))
         print('sel', len(pg.query_selector_all('#notesL .ncard.sel')), 'saved', len(pg.query_selector_all('#nFeed .svl .ncard')), 'bar visible', pg.is_visible('#tAbar'))
@@ -212,7 +224,7 @@ with sync_playwright() as p:
         print('bar on prog', pg.is_visible('#tAbar'))
     elif MODE == 'full':
         pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'full.png'))
-        print('classes', pg.evaluate("[...document.querySelectorAll('#tFeed .post')].map(p=>p.className+':'+(p.scrollHeight<=document.getElementById('tFeed').clientHeight+1))"))
+        print('classes', pg.evaluate("[...document.querySelectorAll('#tFeed > .post:not(.clone)')].map(p=>p.className+':'+(p.scrollHeight<=document.getElementById('tFeed').clientHeight+1))"))
     elif MODE == 'tabs':
         def ab(): return pg.evaluate("(()=>{const b=document.querySelector('#todayV .abar');if(!b)return 'none';const r=b.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),b.style.bottom,b.style.left,getComputedStyle(b).display]})()")
         pg.wait_for_timeout(500); print('start', ab())
@@ -254,10 +266,10 @@ with sync_playwright() as p:
         print('thumbs stored', pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('krcThumbs')||'{}')).length"), 'cache has thumb', pg.evaluate("(localStorage.getItem('krcCache')||'').indexOf('data:image')>=0"))
         pg.reload(); pg.wait_for_timeout(1500)
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
-        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[2].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700)
+        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.querySelectorAll(':scope > .post:not(.clone)')[2].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700)
         print('imgs after reload', pg.evaluate("document.querySelectorAll('#nFeed img').length"))
         pg.screenshot(path=str(OUT / 'fgrid1.png'))
-        pg.evaluate("document.querySelector('#nFeed .post:nth-child(3) .fgrid>details>summary').click()"); pg.wait_for_timeout(500)
+        pg.evaluate("document.querySelector('#nFeed > .post:nth-child(4) .fgrid>details>summary').click()"); pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 'fgrid2.png'))
     elif MODE == 'home':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(600)
@@ -269,7 +281,7 @@ with sync_playwright() as p:
         pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))"); pg.wait_for_timeout(300)
         print('bar visible', pg.is_visible('#offBar'))
         pg.screenshot(path=str(OUT / 'offline.png'))
-        pg.click('#tFeed .post >> nth=0 >> .slot.f >> nth=0 >> [data-mark="done"]'); pg.wait_for_timeout(400)
+        pg.click('#tFeed > .post:not(.clone) >> nth=0 >> .slot.f >> nth=0 >> [data-mark="done"]'); pg.wait_for_timeout(400)
         q = pg.evaluate("JSON.parse(localStorage.getItem('krcQueue')||'[]').length")
         print('queued', q, 'bar text', pg.text_content('#offBar'), 'done tiles', len(pg.query_selector_all('#tFeed .slot.done')))
         pg.screenshot(path=str(OUT / 'offline2.png'))
@@ -335,35 +347,35 @@ with sync_playwright() as p:
         assert 'student' in pg.evaluate('JSON.stringify(window.__anon)')
     elif MODE == 'pay':
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
-        pg.fill('.ppage .pfee', '600'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
-        print('fee', pg.input_value('.ppage .pfee'))
-        pg.fill('.ppage .pdone', '4'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
-        print('done', pg.input_value('.ppage .pdone'), pg.text_content('.ppage .pr.big'))
-        assert '2.400' in pg.text_content('.ppage .pr.big')
-        pg.fill('.ppage .pamt', '1500'); pg.click('.ppage [data-padd]'); pg.wait_for_timeout(400)
-        print('lines', pg.locator('.ppage .pyl2').count(), pg.text_content('.ppage .pyl2'))
-        pg.click('.ppage [data-pedit]'); pg.wait_for_timeout(200); pg.fill('.ppage .peamt', '1200'); pg.click('.ppage [data-psave]'); pg.wait_for_timeout(400)
-        print('edited', pg.text_content('.ppage .pyl2'))
+        pg.fill('.post:not(.clone) .ppage .pfee', '600'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+        print('fee', pg.input_value('.post:not(.clone) .ppage .pfee'))
+        pg.fill('.post:not(.clone) .ppage .pdone', '4'); pg.keyboard.press('Enter'); pg.wait_for_timeout(400)
+        print('done', pg.input_value('.post:not(.clone) .ppage .pdone'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
+        assert '2.400' in pg.text_content('.post:not(.clone) .ppage .pr.big')
+        pg.fill('.post:not(.clone) .ppage .pamt', '1500'); pg.click('.post:not(.clone) .ppage [data-padd]'); pg.wait_for_timeout(400)
+        print('lines', pg.locator('.post:not(.clone) .ppage .pyl2').count(), pg.text_content('.post:not(.clone) .ppage .pyl2'))
+        pg.click('.post:not(.clone) .ppage [data-pedit]'); pg.wait_for_timeout(200); pg.fill('.post:not(.clone) .ppage .peamt', '1200'); pg.click('.post:not(.clone) .ppage [data-psave]'); pg.wait_for_timeout(400)
+        print('edited', pg.text_content('.post:not(.clone) .ppage .pyl2'))
         pg.screenshot(path=str(OUT / 'pay.png'))
-        assert '1.200' in pg.text_content('.ppage .pyl2')
-        pg.click('.ppage [data-pdel]'); pg.wait_for_timeout(400)
-        print('after del', pg.locator('.ppage .pyl2').count())
-        assert pg.locator('.ppage .pyl2').count() == 0
-        pg.click('.ppage [data-pmode="pesin"]'); pg.wait_for_timeout(400)
-        print('pesin', pg.text_content('.ppage .chip'), pg.text_content('.ppage .pr.big'))
+        assert '1.200' in pg.text_content('.post:not(.clone) .ppage .pyl2')
+        pg.click('.post:not(.clone) .ppage [data-pdel]'); pg.wait_for_timeout(400)
+        print('after del', pg.locator('.post:not(.clone) .ppage .pyl2').count())
+        assert pg.locator('.post:not(.clone) .ppage .pyl2').count() == 0
+        pg.click('.post:not(.clone) .ppage [data-pmode="pesin"]'); pg.wait_for_timeout(400)
+        print('pesin', pg.text_content('.post:not(.clone) .ppage .chip'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
         pg.screenshot(path=str(OUT / 'pay_pesin.png'))
-        assert 'Peşin' in pg.text_content('.ppage .chip') and pg.locator('.ppage >> nth=0 >> .addp').count() == 0
+        assert 'Peşin' in pg.text_content('.post:not(.clone) .ppage .chip') and pg.locator('.post:not(.clone) .ppage >> nth=0 >> .addp').count() == 0
     elif MODE == 'paytap':
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
-        pg.tap('.ppage .pdone'); pg.wait_for_timeout(300)
+        pg.tap('.post:not(.clone) .ppage .pdone'); pg.wait_for_timeout(300)
         print('focused', pg.evaluate('document.activeElement.className'))
         pg.keyboard.press('Control+A'); pg.keyboard.type('3'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
-        print('after', pg.input_value('.ppage .pdone'), pg.text_content('.ppage .pr.big'), pg.text_content('.ppage .pErr'))
+        print('after', pg.input_value('.post:not(.clone) .ppage .pdone'), pg.text_content('.post:not(.clone) .ppage .pr.big'), pg.text_content('.post:not(.clone) .ppage .pErr'))
     elif MODE == 'paykeep':
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
-        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.children[1].offsetTop - f.offsetTop, behavior:'instant'})"); pg.wait_for_timeout(500)
+        pg.evaluate("const f=document.getElementById('payFeed'); f.scrollTo({top: f.querySelectorAll(':scope > .post:not(.clone)')[1].offsetTop - f.offsetTop, behavior:'instant'})"); pg.wait_for_timeout(500)
         before = pg.evaluate("document.getElementById('payFeed').scrollTop")
-        pg.fill('#payFeed .post >> nth=1 >> .pfee', '750'); pg.keyboard.press('Enter'); pg.wait_for_timeout(600)
+        pg.fill('#payFeed > .post:not(.clone) >> nth=1 >> .pfee', '750'); pg.keyboard.press('Enter'); pg.wait_for_timeout(600)
         after = pg.evaluate("document.getElementById('payFeed').scrollTop")
         print('scroll', before, after)
         assert before > 0 and abs(after - before) < 5
@@ -383,7 +395,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
