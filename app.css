@@ -526,3 +526,5 @@ body.appOn #appV{padding-bottom:0}
 @keyframes pgInR{from{opacity:.3;transform:translateX(48px)}to{opacity:1;transform:none}}
 @keyframes pgInL{from{opacity:.3;transform:translateX(-48px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.pgInR,.pgInL,.pgInR *,.pgInL *{animation:none!important}}
+/* Programım: yapılan dersin yeşil çerçevesi kaldırıldı (✓ düğmesi yeşil kalır) */
+.slot.done{box-shadow:none}

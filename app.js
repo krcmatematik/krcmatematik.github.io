@@ -345,6 +345,8 @@ function feedMark(id, d) {
 }
 function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post:not(.clone)[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
 const feedObs = {};
+/* sekme kayma animasyonu bitince yan düğmelerin yerini yeniden hesapla */
+document.addEventListener('animationend', e => { if (/^pgIn/.test(e.animationName)) placeBars(); });
 /* aşağı-yukarı döngü: son kutudan sonra ilk kutu, sanki devamıymış gibi altta görünür (kopyası); oraya gelince fark ettirmeden gerçeğine geçilir */
 function feedJump(f, top) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = top; f.style.scrollBehavior = sb0; }
 const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
@@ -380,6 +382,8 @@ function feedSize(id) {
   const over = document.scrollingElement.scrollHeight - innerHeight;
   if (over > 0) f.style.height = Math.max(300, f.offsetHeight - over) + 'px';
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
+  /* döngü kopyası en üstte görünmesin: sayfa açılınca ilk gerçek kutudan başla */
+  { const h = f.querySelector(':scope > .cHead'); if (h && f.scrollTop < 2 && h.nextElementSibling) feedJump(f, h.nextElementSibling.offsetTop - f.offsetTop); }
   placeBars();
 }
 /* çok dersli günler: kutu reels sayfasına sığana kadar yazıları küçült */

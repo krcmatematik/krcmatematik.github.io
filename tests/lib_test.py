@@ -81,11 +81,11 @@ with sync_playwright() as p:
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
     if MODE == 'barpos':
         res = []
-        for pgname, bar, feed in [('notes', '#tAbar', 'nFeed'), ('prog', '#todayV .abar', 'tFeed'), ('notes', '#tAbar', 'nFeed')]:
+        for pgname, bar, feed in [('prog', '#todayV .abar', 'tFeed'), ('notes', '#tAbar', 'nFeed'), ('prog', '#todayV .abar', 'tFeed'), ('notes', '#tAbar', 'nFeed')]:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(700)
-            r = pg.evaluate("([b, f]) => { const br = document.querySelector(b).getBoundingClientRect(); const ps = [...document.getElementById(f).children]; const fr = document.getElementById(f).getBoundingClientRect(); const cur = ps.reduce((a, p) => Math.abs(p.getBoundingClientRect().top - fr.top) < Math.abs(a.getBoundingClientRect().top - fr.top) ? p : a); const cr = (cur.querySelector('.day') || cur).getBoundingClientRect(); return [Math.round(br.left), Math.round(cr.right + 14), Math.round(br.bottom), Math.round(cr.bottom)]; }", [bar, feed])
+            r = pg.evaluate("([b, f]) => { const br = document.querySelector(b).getBoundingClientRect(); const ps = [...document.getElementById(f).children]; const fr = document.getElementById(f).getBoundingClientRect(); const cur = ps.reduce((a, p) => Math.abs(p.getBoundingClientRect().top - fr.top) < Math.abs(a.getBoundingClientRect().top - fr.top) ? p : a); const cr = (cur.querySelector('.day') || cur).getBoundingClientRect(); return [Math.round(br.left), Math.round(cr.right + 14), Math.round(br.bottom), Math.round(cr.bottom), cur.classList.contains('clone')]; }", [bar, feed])
             print(pgname, 'bar left/expected, bar bottom/card bottom', r); res.append(r)
-        assert all(abs(r[0] - r[1]) < 3 for r in res) and res[0] == res[2]
+        assert all(abs(r[0] - r[1]) < 3 and not r[4] for r in res) and res[1] == res[3]
     elif MODE == 'loop':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); pg.wait_for_timeout(500)
