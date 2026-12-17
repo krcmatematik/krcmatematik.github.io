@@ -345,6 +345,37 @@ function feedMark(id, d) {
 }
 function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
 const feedObs = {};
+/* aşağı-yukarı döngü: en sondayken bir daha aşağı kaydırınca en başa, en baştayken yukarı kaydırınca en sona */
+(function () {
+  const IDS = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
+  const feedOf = t => { const f = t && t.closest && t.closest('.feed'); return f && IDS.includes(f.id) ? f : null; };
+  const atEnd = f => f.scrollTop + f.clientHeight >= f.scrollHeight - 4, atTop = f => f.scrollTop <= 4;
+  const jump = (f, toFirst) => {
+    const ps = [...f.children].filter(p => p.classList.contains('post')); if (ps.length < 2) return;
+    const p = toFirst ? ps[0] : ps[ps.length - 1];
+    f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); feedMark(f.id, +p.dataset.day); buzz();
+  };
+  let f0 = null, y0 = 0, end0 = false, top0 = false, inner = null, in0 = 0;
+  addEventListener('touchstart', e => {
+    f0 = e.touches.length === 1 ? feedOf(e.target) : null; if (!f0) return;
+    y0 = e.touches[0].clientY; end0 = atEnd(f0); top0 = atTop(f0);
+    inner = e.target.closest('.day'); in0 = inner ? inner.scrollTop : 0;
+  }, { passive: true });
+  addEventListener('touchend', e => {
+    const f = f0; f0 = null; if (!f) return;
+    if (inner && Math.abs(inner.scrollTop - in0) > 2) return; /* kutunun kendi içi kaydıysa dokunma */
+    const dy = e.changedTouches[0].clientY - y0; if (Math.abs(dy) < 50) return;
+    if (dy < 0 && end0 && atEnd(f)) jump(f, true);
+    else if (dy > 0 && top0 && atTop(f)) jump(f, false);
+  }, { passive: true });
+  let wl = 0, wacc = 0;
+  addEventListener('wheel', e => {
+    const f = feedOf(e.target); if (!f || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return;
+    const d = e.target.closest('.day'); if (d && d.scrollHeight > d.clientHeight + 2 && !(e.deltaY > 0 ? d.scrollTop + d.clientHeight >= d.scrollHeight - 2 : d.scrollTop <= 2)) return;
+    const now = Date.now(); if (now - wl < 900) return;
+    if ((e.deltaY > 0 && atEnd(f)) || (e.deltaY < 0 && atTop(f))) { wacc += e.deltaY; if (Math.abs(wacc) > 120) { wl = now; wacc = 0; jump(f, e.deltaY > 0); } } else wacc = 0;
+  }, { passive: true });
+})();
 function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
@@ -439,11 +470,12 @@ $('todayV').addEventListener('click', e => {
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
     const dir = dx < 0 ? 1 : -1;
     if (uiMode === 'teacher' && !$('appV').hidden) {
-      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !selfStu()), n = ks.indexOf(page) + dir;
-      if (n >= 0 && n < ks.length) showPage(ks[n]);
+      /* döngü: son sekmeden sonra ilk sekmeye, ilkten önce sonuncuya */
+      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !selfStu()), n = (ks.indexOf(page) + dir + ks.length) % ks.length;
+      showPage(ks[n]);
     } else if (uiMode === 'student' && !$('stuV').hidden) {
-      const ks = Object.keys(SPAGES), n = ks.indexOf(spage) + dir;
-      if (n >= 0 && n < ks.length) showSPage(ks[n]);
+      const ks = Object.keys(SPAGES), n = (ks.indexOf(spage) + dir + ks.length) % ks.length;
+      showSPage(ks[n]);
     }
   }, { passive: true });
 })();

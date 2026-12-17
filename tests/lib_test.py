@@ -79,12 +79,27 @@ with sync_playwright() as p:
     # açılış animasyonu: dokununca hemen geçilir
     if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
-    if MODE == 'noscroll':
+    if MODE == 'loop':
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
+        pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; f.scrollTop=f.scrollHeight"); pg.wait_for_timeout(400)
+        end = pg.evaluate("document.getElementById('tFeed').scrollTop")
+        box = pg.locator('#tFeed').bounding_box(); pg.mouse.move(box['x'] + 30, box['y'] + 60)
+        pg.mouse.wheel(0, 200); pg.wait_for_timeout(1200)
+        back = pg.evaluate("document.getElementById('tFeed').scrollTop")
+        print('loop end', end, '-> after', back)
+        assert end > 100 and back < 20
+        # sağa-sola: son sekmeden ilk sekmeye
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(400)
+        pg.evaluate("(() => { const t = (x, type) => { const tt = new Touch({identifier: 1, target: document.body, clientX: x, clientY: 300}); document.body.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [tt], changedTouches: [tt], bubbles: true})); }; t(300, 'touchstart'); t(100, 'touchend'); })()")
+        pg.wait_for_timeout(400)
+        print('tab after swipe', pg.evaluate("document.querySelector('#tabbar [aria-current]').dataset.page"))
+        assert pg.evaluate("document.querySelector('#tabbar [aria-current]').dataset.page") == 'home'
+    elif MODE == 'noscroll':
         for pgname in ['home', 'prog', 'notes', 'pay']:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(600)
             over = pg.evaluate('document.scrollingElement.scrollHeight - innerHeight')
             pg.mouse.wheel(0, 400); pg.wait_for_timeout(200)
-            print(pgname, 'over', over, 'scrollY', pg.evaluate('scrollY'))
+            print(pgname, 'over', over, 'scrollY', pg.evaluate('scrollY'), 'card', pg.evaluate("(() => { const e = document.querySelector('#hFeed .day, #tFeed .post .day, #nFeed .post > .day, #payFeed .ppage'); const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post>.day, #nFeed .post>.day, #payFeed .post>.day')].find(x => x.offsetParent); if (!v) return null; const r = v.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })()"))
             pg.screenshot(path=str(OUT / ('ns_' + pgname + '.png')))
             assert pg.evaluate('scrollY') == 0
     elif MODE == 'dbgw':
@@ -101,7 +116,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -367,7 +382,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)

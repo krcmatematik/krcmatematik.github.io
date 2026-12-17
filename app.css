@@ -486,7 +486,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 body.appOn{overflow:hidden;overscroll-behavior:none}
 body.appOn #appV{padding-bottom:0}
 /* bilgi çok fazlaysa (yazılar en küçük okunur boya indikten sonra) kutunun içi parmakla kaydırılır */
-#tFeed>.post>.day,#hFeed>.post>.day{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#tFeed>.post>.day,#hFeed>.post>.day{flex:1 1 auto;min-height:0;overflow-y:auto}
 #tFeed>.post,#hFeed>.post{height:100%;min-height:0}
 /* okunabilirlik alt sınırı: ara yazılar 12px, isim/saat 14px */
 .on{font-size:12px}.post.d2 .t.tn .tc em{font-size:12px}.ngrid .ncard small{font-size:12px}.tabbar button{font-size:12px}
@@ -504,3 +504,16 @@ body.appOn #appV{padding-bottom:0}
 @media (min-width:700px){#appV.homep .hmore{position:fixed;top:24px;right:calc((100vw - min(var(--col), 100vw - 2 * var(--padx))) / 2);background:none;box-shadow:none}}
 @media (max-width:699px){#appV.homep .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}}
 .post.d4 .rows2.two{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* ana sayfa kutusu: içerik kutuyu doldursun (diğer sekmelerdeki kutular gibi dolu görünsün) */
+#hFeed .hpage{display:flex;flex-direction:column}
+#hFeed .hCard{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
+#hFeed .hCard:last-child{flex-grow:2}
+#hFeed .hCard:last-child .hFiles{flex:1;min-height:60px}
+#hFeed .hCard:last-child .hFiles>span{height:auto;max-height:260px}
+@media (min-width:700px){
+  #hFeed .hH{font-size:18px}#hFeed .hH span{font-size:15px}
+  #hFeed .hNext{padding:14px 16px}#hFeed .hNext>b{font-size:24px}#hFeed .hNext .n{font-size:18px}#hFeed .hNext small{font-size:14px}
+  #hFeed .hChips span{font-size:15px;padding:6px 12px}
+  #hFeed .hTwo>span{padding:12px 14px}#hFeed .hTwo small{font-size:14px}#hFeed .hTwo b{font-size:26px}
+  #hFeed .hFiles i{font-size:13px}
+}
