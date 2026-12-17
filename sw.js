@@ -1,7 +1,7 @@
-const C = 'krc-ders-v103';
+const C = 'krc-ders-v104';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'manifest.webmanifest', 'krc-logo.webp', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {}))))); self.skipWaiting(); });
+self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => c.add(u).catch(() => {}))))))); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const put = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(C).then(c => c.put(req, cp)); } return res; };
 self.addEventListener('fetch', e => {
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
   if (u.origin !== location.origin) return;
   // Sitenin kendi dosyaları: önbellekten hemen aç, arkada güncelle
   e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then(m => {
-    const net = fetch(r).then(res => put(r, res)).catch(() => m || caches.match('./'));
+    const net = fetch(r.mode === 'navigate' ? r : new Request(r, { cache: 'no-cache' })).then(res => put(r, res)).catch(() => m || caches.match('./'));
     return m || net;
   }));
 });

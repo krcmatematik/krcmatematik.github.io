@@ -1786,13 +1786,20 @@ $('installB').onclick = async () => {
 };
 addEventListener('appinstalled', () => { $('installB').hidden = true; $('aInstX').hidden = true; toast('Uygulama ana ekrana eklendi'); });
 if ('serviceWorker' in navigator) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(r => { try { r.update(); } catch (e) {} }).catch(() => {}));
+  let swReg = null;
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; try { r.update(); } catch (e) {} }).catch(() => {}));
+  /* uygulamaya geri dönünce yeni sürüm var mı bak */
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) try { swReg.update(); } catch (e) {} });
   /* yeni sürüm gelince sayfayı bir kez kendiliğinden yenile (kapatıp açmaya gerek kalmasın) */
   const hadCtl = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadCtl) return;
-    let done = false; try { done = sessionStorage.getItem('krcUpd') === '1'; sessionStorage.setItem('krcUpd', '1'); } catch (e) {}
-    if (!done && !document.querySelector('.scrim.open')) location.reload();
+    /* döngüye girmesin: 15 sn içinde ikinci kez yenileme */
+    let last = 0; try { last = +sessionStorage.getItem('krcUpd') || 0; } catch (e) {}
+    if (Date.now() - last < 15000) return;
+    try { sessionStorage.setItem('krcUpd', String(Date.now())); } catch (e) {}
+    const busy = document.querySelector('.scrim.open') || (document.activeElement && document.activeElement.tagName === 'INPUT');
+    if (!busy) location.reload(); else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); }, { once: true });
   });
 }
 
