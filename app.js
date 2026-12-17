@@ -405,7 +405,10 @@ function placeBars() {
     if (f && f.offsetParent) {
       const fr = f.getBoundingClientRect();
       let cur = null, best = 1e9; [...f.children].forEach(p => { const d = Math.abs(p.getBoundingClientRect().top - fr.top); if (d < best) { best = d; cur = p; } });
-      const r = ((cur && cur.querySelector('.day')) || f).getBoundingClientRect();
+      const r0 = ((cur && cur.querySelector('.day')) || f).getBoundingClientRect();
+      /* sekme geçişinde kutu kayarken (animasyon) ölçülse bile son yerini hesapla: kaymayı çıkar */
+      let tx = 0, ty = 0; try { const tr = getComputedStyle(f).transform; if (tr && tr !== 'none') { const m = new DOMMatrixReadOnly(tr); tx = m.m41; ty = m.m42; } } catch (e) {}
+      const r = { right: r0.right - tx, bottom: r0.bottom - ty, top: r0.top - ty, left: r0.left - tx };
       y = Math.round(innerHeight - Math.min(Math.max(r.bottom, fr.top + 260), fr.bottom)) + (innerWidth >= 700 && r.right + 66 <= innerWidth ? 0 : 12);
       y = Math.min(Math.max(20, y), innerHeight - 260);
       if (innerWidth >= 700 && r.right + 66 <= innerWidth) x = Math.round(r.right + 14);
@@ -736,7 +739,7 @@ function showPage(p) {
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
-  pageView(p); alignCards();
+  pageView(p); alignCards(); placeBars();
   if (p !== 'home') requestAnimationFrame(() => feedSize(PFEED[p]));
   document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
