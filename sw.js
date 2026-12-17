@@ -1,7 +1,10 @@
-const C = 'krc-ders-v110';
-const SHELL = ['./', 'index.html', 'app.css?v=110', 'app.js?v=110', 'manifest.webmanifest', 'krc-logo.webp', 'icon-192.png', 'icon-512.png', 'favicon.png',
+const C = 'krc-ders-v111';
+const SHELL = ['./', 'index.html', 'app.css?v=111', 'app.js?v=111', 'manifest.webmanifest', 'krc-logo.webp', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
-self.addEventListener('install', e => { e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => c.add(u).catch(() => {}))))))); self.skipWaiting(); });
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => c.add(u).catch(() => {}))))));
+});
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const put = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(C).then(c => c.put(req, cp)); } return res; };
 self.addEventListener('fetch', e => {
@@ -15,7 +18,18 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (u.origin !== location.origin) return;
-  // Sitenin kendi dosyaları: önbellekten hemen aç, arkada güncelle
+  // Sayfanın kendisi: önce internetten (en yeni sürüm), 3 sn'de gelmezse veya internet yoksa önbellekten
+  if (r.mode === 'navigate') {
+    e.respondWith(new Promise(res => {
+      let done = false;
+      const cached = () => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./'));
+      const t = setTimeout(() => { if (!done) cached().then(m => { if (m && !done) { done = true; res(m); } }); }, 3000);
+      fetch(r, { cache: 'no-cache' }).then(n => { put(r, n); if (!done) { done = true; clearTimeout(t); res(n.clone()); } })
+        .catch(() => cached().then(m => { if (!done) { done = true; clearTimeout(t); res(m || Response.error()); } }));
+    }));
+    return;
+  }
+  // Sitenin diğer dosyaları: önbellekten hemen aç, arkada güncelle
   e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then(m => {
     const net = fetch(r.mode === 'navigate' ? r : new Request(r, { cache: 'no-cache' })).then(res => put(r, res)).catch(() => m || caches.match('./'));
     return m || net;
