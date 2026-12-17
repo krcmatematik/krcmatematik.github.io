@@ -405,3 +405,4 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .addp input{flex:1;min-width:0;border:2px solid var(--fill);border-radius:12px;padding:10px;font:inherit;font-weight:700;background:var(--empty);color:var(--ink)}
 .addp input:focus{border-color:var(--or);outline:0}.addp .btn{white-space:nowrap}
 .ppage .pErr:empty{display:none}
+.ped .pdone{width:42px}

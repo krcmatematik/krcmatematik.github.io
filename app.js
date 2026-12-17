@@ -12,7 +12,7 @@ const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m)
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 let avatar = null, pDraft = null, brand1 = null, brand2 = null;
-let notes = [], fees = {}, pays = [], marks = {}, page = 'prog';
+let notes = [], fees = {}, pays = [], marks = {}, adj = {}, page = 'prog';
 const weekDate = i => { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + i); return ymd(n); };
 try { page = localStorage.getItem('krcPage') || 'prog'; } catch (e) {}
 let sb = null, me = null, slots = {}, studs = {}, hours = null, DAYS = ALL.map(([d, n]) => [d, n, []]);
@@ -31,7 +31,7 @@ function saveThumbs() {
   while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
 }
 function saveCache() {
-  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks })); } catch (e) {}
+  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
   saveThumbs();
 }
 function readCache() {
@@ -213,14 +213,15 @@ async function loadAll(quiet) {
     /* bekleyen değişiklikler önce gönderilir; gönderilemezse ekrandaki (telefondaki) hal korunur */
     if (queue.length && !(await flushQ())) return;
     const since = new Date(); since.setDate(since.getDate() - 400);
-    const [p, s, t, nt, fe, py, mk] = await Promise.all([
+    const [p, s, t, nt, fe, py, mk, aj] = await Promise.all([
       sb.from('programs').select('hours,avatar,brand1,brand2,invite_code').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw,hw_done'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson'),
       sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false }),
-      sb.from('lesson_marks').select('d,k,sid,name,status').gte('d', ymd(since))
+      sb.from('lesson_marks').select('d,k,sid,name,status').gte('d', ymd(since)),
+      sb.from('lesson_adjust').select('sid,month,extra')
     ]);
     if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
     if (!nt.error) {
@@ -234,6 +235,7 @@ async function loadAll(quiet) {
     }
     if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0, per: Number(r.per_lesson) || 0 }); fees = f; }
     if (mk && !mk.error) { const m = {}; (mk.data || []).forEach(r => m[r.d + '|' + r.k] = { sid: r.sid, name: r.name, status: r.status }); marks = m; }
+    if (aj && !aj.error) { const a = {}; (aj.data || []).forEach(r => { if (r.extra) a[r.sid + '|' + r.month] = r.extra; }); adj = a; }
     if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 }));
     const noHours = !p.data || p.data.hours == null;
     setHours(noHours ? STD_HOURS : p.data.hours);
@@ -244,7 +246,7 @@ async function loadAll(quiet) {
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done }); studs = st;
     showMsg('');
     /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
-    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, avatar, brand1, brand2, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
+    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
     if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
     if (!myCode) ensureCode();
   } catch (err) {
@@ -478,6 +480,7 @@ async function setMark(k, di, status) {
   if (r.error) { if (old) marks[key] = old; else delete marks[key]; render(); saveCache(); toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
   if (!clear) toast(selfStu() ? (status === 'done' ? '✓ ' + v.name + ' · çalıştım' : '↻ ' + v.name + ' · telafisini yapacağım') : (status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' : '✕ ' + v.name + ' · ders iptal'));
 }
+const doneOf = k => Math.max(0, monthMarks(k, 'done') + (adj[k + '|' + mSel] || 0));
 const monthMarks = (k, st) => Object.entries(marks).filter(([key, m]) => key.startsWith(mSel) && m.sid === k && m.status === st).length;
 
 /* ---------- slot editor ---------- */
@@ -1068,7 +1071,7 @@ function openProfile() {
 $('profB').onclick = openProfile;
 $('bakB').onclick = () => {
   $('menuScrim').classList.remove('open');
-  const d = { uygulama: 'KRC Ders Programı', tarih: new Date().toISOString(), saatler: hours, dersler: slots, ogrenciler: studs, ucretler: fees, odemeler: pays, isaretler: marks, kitaplik: notes.map(n => Object.assign({}, n, { thumb: undefined })) };
+  const d = { uygulama: 'KRC Ders Programı', tarih: new Date().toISOString(), saatler: hours, dersler: slots, ogrenciler: studs, ucretler: fees, odemeler: pays, isaretler: marks, ders_duzeltme: adj, kitaplik: notes.map(n => Object.assign({}, n, { thumb: undefined })) };
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
   a.href = url; a.download = 'krc-yedek-' + ymd(new Date()) + '.json'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
@@ -1491,7 +1494,7 @@ function renderPay() {
   const list = payStudents();
   let exp = 0, got = 0, paidN = 0, feeN = 0, doneAll = 0;
   const rows = list.map(([k, name]) => {
-    const f = fees[k] || {}, done = monthMarks(k, 'done'), canc = monthMarks(k, 'cancel'), paid = paidOf(k);
+    const f = fees[k] || {}, done = doneOf(k), canc = monthMarks(k, 'cancel'), paid = paidOf(k);
     const fee = f.per > 0 ? f.per * done : (f.monthly || 0);
     doneAll += done;
     got += paid; if (fee > 0) { exp += fee; feeN++; if (paid >= fee) paidN++; }
@@ -1501,7 +1504,7 @@ function renderPay() {
     const isM = !(f.per > 0) && f.monthly > 0;
     return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div>
       ${row(isM ? 'Aylık ücret' : 'Ders başı ücret', isM ? `<b>${esc(money(f.monthly))}</b>` : `<label class="ped"><input class="pfee" inputmode="decimal" enterkeyhint="done" placeholder="Yazın" value="${f.per > 0 ? esc(amtStr(f.per)) : ''}" aria-label="${esc(name)} ders başı ücret"> ₺ <i aria-hidden="true">✎</i></label>`)}
-      ${row('Bu ay yapılan ders', `<b>✓ ${done} ders</b>`)}
+      ${row('Bu ay yapılan ders', `<label class="ped"><input class="pdone" inputmode="numeric" enterkeyhint="done" value="${done}" aria-label="${esc(name)} bu ay yapılan ders"> ders <i aria-hidden="true">✎</i></label>`)}
       ${row('Bu ay borç', `<b>${esc(money(fee))}</b>`, 'big')}
       ${row('Ödenen', `<b class="okc">${esc(money(paid))}</b>`)}
       <div class="sep">${esc(monthName(mSel))} ödemeleri</div>
@@ -1531,7 +1534,20 @@ async function saveFee(inp) {
   fees[k] = Object.assign(fees[k] || { name, monthly: 0 }, { name, per: fee || 0 });
   saveCache(); toast('Ücret kaydedildi'); setTimeout(renderPay, 0);
 }
-$('payL').addEventListener('change', e => { if (e.target.classList.contains('pfee')) saveFee(e.target); });
+async function saveDone(inp) {
+  const sec = inp.closest('.ppage'), k = sec.dataset.sid, E = sec.querySelector('.pErr');
+  const v = inp.value.trim(), n = Number(v);
+  if (!/^\d{1,3}$/.test(v)) { E.textContent = 'Ders sayısını rakamla yazın (örn. 4).'; return; }
+  E.textContent = '';
+  const key = k + '|' + mSel, old = adj[key] || 0, extra = n - monthMarks(k, 'done');
+  if (extra === old) return;
+  if (Math.abs(extra) > 500) { E.textContent = 'Ders sayısı çok büyük.'; return; }
+  const r = await dbOp({ t: 'lesson_adjust', a: 'upsert', row: { user_id: me.id, sid: k, month: mSel, extra, updated_at: new Date().toISOString() }, key });
+  if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
+  if (extra) adj[key] = extra; else delete adj[key];
+  saveCache(); toast('Ders sayısı kaydedildi'); setTimeout(renderPay, 0);
+}
+$('payL').addEventListener('change', e => { if (e.target.classList.contains('pfee')) saveFee(e.target); else if (e.target.classList.contains('pdone')) saveDone(e.target); });
 $('payL').addEventListener('keydown', e => {
   if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
   e.preventDefault();
@@ -1586,7 +1602,7 @@ $('payL').addEventListener('input', e => { const sec = e.target.closest('.ppage'
 $('pyX') && $('payL').addEventListener('click', e => {
   const b = e.target.closest('.prow'); if (!b) return;
   curPay = { sid: b.dataset.sid, name: b.dataset.name };
-  const f = fees[curPay.sid] || {}, done = monthMarks(curPay.sid, 'done'), paid = paidOf(curPay.sid);
+  const f = fees[curPay.sid] || {}, done = doneOf(curPay.sid), paid = paidOf(curPay.sid);
   const fee = f.per > 0 ? f.per * done : (f.monthly || 0);
   $('pyT').textContent = curPay.name; $('pyP').textContent = monthName(mSel) + ' · ✓ ' + done + ' ders yapıldı' + (f.per > 0 ? ' · borç ' + money(fee) : '');
   $('pyFee').value = f.per > 0 ? amtStr(f.per) : '';
@@ -1789,7 +1805,7 @@ else if (stuCached) {
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
-  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {};
+  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {};
   me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');
@@ -1820,7 +1836,7 @@ function start() {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
         if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }
       }
-      else { userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
+      else { userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
     }, 0);
   });
 }
