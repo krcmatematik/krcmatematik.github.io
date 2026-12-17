@@ -260,7 +260,7 @@ body.noToday .pav::before,body.noToday #meLogo::before{background:var(--line)}
 .tw .bm svg{width:28px;height:28px;stroke:#fff}.tw .bm.on svg{fill:#fff;stroke:#fff}
 .tw .bm span{display:block;font-size:10px;font-weight:700;color:#fff}
 .bm span{display:none}
-#pAbar button.on svg,#sAbar button.on svg,#tAbar button.on svg{fill:var(--or);stroke:var(--or)}#pAbar:not(.has) button,#sAbar:not(.has) button,#tAbar:not(.has) button{opacity:.55}
+#pAbar button.on svg,#sAbar button.on svg,#tAbar button.on svg{fill:var(--or);stroke:var(--or)}
 #pubL .ncard,#sFiles .ncard,#notesL .ncard{cursor:pointer;transition:box-shadow .15s}#pubL .ncard.sel,#sFiles .ncard.sel,#notesL .ncard.sel{box-shadow:0 0 0 3px var(--or)}
 .svd{font-style:normal;margin-left:auto}
 .bm{margin-left:auto;background:none;border:0;padding:2px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
