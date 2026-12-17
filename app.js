@@ -383,7 +383,8 @@ function placeBars() {
   /* geniş ekran: ⋯ düğmesi yan düğmelerin hizasında, arama kutusunun yüksekliğinde */
   const m = $('moreB'); if (!m) return;
   const bar = page === 'prog' ? document.querySelector('#todayV .abar') : page === 'notes' ? $('tAbar') : null;
-  const qi = page === 'prog' ? $('q') : page === 'notes' ? $('nq') : null;
+  /* Programım'da başlık (Ders Programım) satırı, Kitaplık'ta arama kutusu satırı */
+  const qi = page === 'prog' ? $('pageT') : page === 'notes' ? $('nq') : null;
   if (bar && qi && bar.classList.contains('side') && qi.offsetParent && !$('appV').hidden) {
     const br = bar.getBoundingClientRect(), qr = qi.getBoundingClientRect();
     m.classList.add('atbar'); m.style.left = Math.round(br.left + br.width / 2 - 23) + 'px'; m.style.top = Math.round(qr.top + qr.height / 2 - 23) + 'px';
