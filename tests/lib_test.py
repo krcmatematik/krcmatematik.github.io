@@ -77,12 +77,21 @@ with sync_playwright() as p:
     pg.goto('http://local.test/')
     pg.wait_for_timeout(1500)
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
-    if MODE == 'homepage':
+    if MODE == 'dbgw':
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
+        print(pg.evaluate("[...(function(){let a=[],e=document.getElementById('tFeed');while(e){const c=getComputedStyle(e);a.push([e.id||e.className,Math.round(e.getBoundingClientRect().left),Math.round(e.getBoundingClientRect().width),c.marginLeft,c.marginRight,c.paddingLeft,c.paddingRight,c.display]);e=e.parentElement}return a})()]"))
+    elif MODE == 'widths':
+        js = "s => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }"
+        for pgname, sels in [('home', ['.hCard', 'header']), ('prog', ['#tFeed .post .day', '#tFeed', 'header']), ('notes', ['#nFeed .post > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
+            pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(500)
+            print(pgname, [(sl, pg.evaluate(js, sl)) for sl in sels])
+            pg.screenshot(path=str(OUT / ('w_' + pgname + '.png')))
+    elif MODE == 'homepage':
         pg.screenshot(path=str(OUT / 'homepage.png'))
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -339,7 +348,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE != 'homepage':
+    elif MODE not in ('homepage', 'widths', 'dbgw'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
