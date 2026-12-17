@@ -297,6 +297,10 @@ with sync_playwright() as p:
         pg.click('.ppage [data-pdel]'); pg.wait_for_timeout(400)
         print('after del', pg.locator('.ppage .pyl2').count())
         assert pg.locator('.ppage .pyl2').count() == 0
+        pg.click('.ppage [data-pmode="pesin"]'); pg.wait_for_timeout(400)
+        print('pesin', pg.text_content('.ppage .chip'), pg.text_content('.ppage .pr.big'))
+        pg.screenshot(path=str(OUT / 'pay_pesin.png'))
+        assert 'Peşin' in pg.text_content('.ppage .chip') and pg.locator('.ppage >> nth=0 >> .addp').count() == 0
     elif MODE == 'paytap':
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500)
         pg.tap('.ppage .pdone'); pg.wait_for_timeout(300)

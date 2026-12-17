@@ -406,3 +406,4 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .addp input:focus{border-color:var(--or);outline:0}.addp .btn{white-space:nowrap}
 .ppage .pErr:empty{display:none}
 .ped .pdone{width:42px}
+.pmode{display:inline-flex;background:var(--empty);border:2px solid var(--fill);border-radius:12px;padding:2px;gap:2px}.pmode button{border:0;background:transparent;font:inherit;font-weight:700;font-size:14px;padding:6px 12px;border-radius:9px;color:var(--soft);cursor:pointer}.pmode button.on{background:var(--or);color:#fff}
