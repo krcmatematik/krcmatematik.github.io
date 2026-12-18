@@ -58,6 +58,12 @@ with sync_playwright() as p:
     errs = []
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.on('console', lambda m: m.type == 'error' and errs.append(m.text))
+    # testler haftanın gününe bağlı kalmasın: hafta sonu saatleri farklı olduğu için saati sabit bir hafta içi güne ayarla (saat yine ilerler)
+    import datetime as _dt
+    if not os.environ.get('REALCLOCK'):
+        _n = _dt.datetime.now(); _back = (_n.weekday() - 4) % 7 if _n.weekday() >= 5 else 0
+        pg.clock.install(time=_dt.datetime(_n.year, _n.month, _n.day, 15, 0) - _dt.timedelta(days=_back))
+        pg.clock.resume()
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
     if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
@@ -139,6 +145,81 @@ with sync_playwright() as p:
             pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
             mn = pg.evaluate("Math.min(...window.__op)"); print('blink', pn, 'min opacity', mn); res.append(mn)
         assert all(m > 0.99 for m in res)
+    elif MODE == 'stab':
+        # genel tarama: her boyut x her sekme için değişmezler
+        sizes = [(360, 740), (390, 844), (412, 915), (430, 932), (600, 960), (750, 1100), (800, 1280), (834, 1194), (1024, 768), (1100, 700), (1280, 600), (1366, 657), (1388, 837), (1536, 730), (1728, 1080), (1920, 960), (716, 860), (2560, 1300), (837, 1388), (1388, 837), (844, 390), (390, 844), (1080, 1728), (1728, 1080)]
+        if os.environ.get('SIZES'): sizes = [tuple(map(int, x.split('x'))) for x in os.environ['SIZES'].split(',')]
+        CHECK = r'''() => {
+          const iw = innerWidth, ih = innerHeight, P = [], vis = e => e && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden' && +getComputedStyle(e).opacity > 0.05;
+          const R = e => e.getBoundingClientRect(), page = document.querySelector('#tabbar button.on, #tabbar button[aria-current]');
+          const de = document.documentElement;
+          if (de.scrollWidth > iw + 1) P.push('sayfa yatay taşıyor ' + de.scrollWidth);
+          if (de.scrollHeight > ih + 1) P.push('sayfa dikey taşıyor ' + de.scrollHeight);
+          const sec = [...document.querySelectorAll('#appV > section')].find(x => !x.hidden);
+          const feed = sec && sec.querySelector('.feed'); const post = feed && feed.querySelector(':scope > .post:not(.clone)');
+          const card = post && (post.querySelector('.day') || post.firstElementChild);
+          const tb = document.getElementById('tabbar'), tr = vis(tb) ? R(tb) : null;
+          if (card) { const c = R(card);
+            if (c.left < -1 || c.right > iw + 1) P.push('kutu ekrandan taşıyor ' + Math.round(c.left) + '..' + Math.round(c.right));
+            if (c.width < 260) P.push('kutu çok dar ' + Math.round(c.width));
+            if (tr && tr.top < iw && c.bottom > tr.top + 1 && tr.left < c.right && tr.right > c.left && tr.width < iw * 0.9 && (tr.height < 120)) P.push('alt menü kutunun üstüne biniyor ' + Math.round(c.bottom) + '>' + Math.round(tr.top));
+            /* kutunun içinden taşan yazı/düğme */
+            const clipped = e => { for (let a = e.parentElement; a && a !== card; a = a.parentElement) { const o = getComputedStyle(a); if (o.overflow !== 'visible' || o.overflowX !== 'visible') return true; } return false; };
+            [...card.querySelectorAll('*')].filter(vis).forEach(e => { const r = R(e); if (r.width && r.right > c.right + 2 && getComputedStyle(e).position !== 'fixed' && !clipped(e)) P.push('kutudan taşan öğe ' + (e.className || e.tagName).toString().slice(0, 30) + ' ' + Math.round(r.right - c.right) + 'px'); });
+          }
+          if (tr && (tr.left < -1 || tr.right > iw + 1 || tr.bottom > ih + 1 || tr.top < 0)) P.push('alt menü ekran dışında');
+          ['#todayV .abar', '#tAbar', '#moreB'].forEach(sel => { const e = document.querySelector(sel); if (!vis(e)) return; const r = R(e);
+            if (r.left < -1 || r.right > iw + 1 || r.top < -1 || r.bottom > ih + 1) P.push(sel + ' ekran dışında ' + [r.left, r.top, r.right, r.bottom].map(Math.round));
+            if (tr && r.bottom > tr.top + 1 && r.right > tr.left && r.left < tr.right && r.top < tr.bottom) P.push(sel + ' alt menüyle çakışıyor'); });
+          const mb = document.querySelector('#moreB');
+          if (vis(mb) && sec) { const m = R(mb); [...sec.querySelectorAll('.phead input, .phead h1, .phead .pr1 > *:first-child')].filter(vis).forEach(e => { const r = R(e); if (r.right > m.left + 1 && r.left < m.right && r.bottom > m.top && r.top < m.bottom) P.push('⋯ başlık/aramayla çakışıyor'); }); }
+          /* en küçük yazı */
+          const small = new Set(); (sec ? [sec, tb] : [document.body]).forEach(root => root && [...root.querySelectorAll('*')].forEach(e => { if (!vis(e)) return; const t = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return; const fs = parseFloat(getComputedStyle(e).fontSize); const r = R(e); if (r.bottom < 0 || r.top > ih) return; if (fs > 0 && fs < 11.5) small.add(Math.round(fs * 10) / 10 + 'px:' + e.textContent.trim().slice(0, 18)); }));
+          if (small.size) P.push('küçük yazı ' + [...small].slice(0, 4).join(' | '));
+          /* kesilmiş metin: … olmadan sığmayan yazı */
+          const cut = new Set(); (sec ? [sec, tb, document.getElementById('appV')] : []).forEach(root => root && [...root.querySelectorAll('*')].forEach(e => { if (!vis(e)) return; const t = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return; const o = getComputedStyle(e); if (e.clientWidth < 20) return; const r0 = R(e); if (r0.bottom < 0 || r0.top > ih) return;
+            if (e.scrollWidth > e.clientWidth + 1 && o.textOverflow !== 'ellipsis' && (o.overflow !== 'visible' || o.overflowX !== 'visible')) cut.add(e.textContent.trim().slice(0, 24));
+            /* üst öğe kesiyor mu (… iç bloklarda çalışmaz) */
+            for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const ao = getComputedStyle(a); if (ao.overflowX !== 'visible' || ao.overflow !== 'visible') { const ar = R(a); if (r0.left + e.scrollWidth > ar.right + 2 && !(o.textOverflow === 'ellipsis' && o.overflow !== 'visible')) cut.add(e.textContent.trim().slice(0, 24) + ' (üst kesiyor)'); break; } } }));
+          [...document.querySelectorAll('#appV input[placeholder]')].filter(vis).forEach(i => { const c = document.createElement('canvas').getContext('2d'); const o = getComputedStyle(i); c.font = o.fontWeight + ' ' + o.fontSize + ' ' + o.fontFamily; const need = c.measureText(i.placeholder).width + parseFloat(o.paddingLeft) + parseFloat(o.paddingRight); if (need > i.clientWidth + 1) cut.add('arama: ' + i.placeholder); });
+          if (cut.size) P.push('kesik yazı ' + [...cut].slice(0, 4).join(' | '));
+          return P;
+        }'''
+        allp = {}
+        pages = ['home', 'prog', 'notes', 'pay']
+        for w, h in sizes:
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(700)
+            # döndürme / pencere boyutu değişince sekmeye dokunmadan da düzgün olmalı
+            pr = pg.evaluate(CHECK)
+            for x in pr: allp.setdefault('döndürünce ' + ' '.join(x.split(' ')[:3]), []).append('%dx%d' % (w, h))
+            if pr: print('STAB döndürünce %dx%d' % (w, h), pr); pg.screenshot(path=str(OUT / ('stab_rot_%dx%d.png' % (w, h))))
+            for pn in pages:
+                bt = pg.query_selector('#tabbar button[data-page="%s"]' % pn)
+                if not bt or not bt.is_visible(): continue
+                bt.click(); pg.wait_for_timeout(750)
+                pr = pg.evaluate(CHECK)
+                for x in pr: allp.setdefault(x.split(' ')[0] + ' ' + ' '.join(x.split(' ')[1:3]), []).append('%dx%d/%s' % (w, h, pn))
+                if pr: print('STAB %dx%d %s' % (w, h, pn), pr); pg.screenshot(path=str(OUT / ('stab_%dx%d_%s.png' % (w, h, pn))))
+            # açılır pencereler (menü, ders düzenleme, saatler, marka, ödeme...)
+            SHEETS = r'''() => { const iw = innerWidth, ih = innerHeight, out = {};
+              const vis = e => e && e.offsetParent !== null && getComputedStyle(e).visibility !== 'hidden';
+              [...document.querySelectorAll('[id$=Scrim]')].forEach(sc => { sc.classList.add('open'); const sh = sc.querySelector('.sheet, .menu, [role=dialog]') || sc.firstElementChild; const P = [];
+                if (sh && vis(sh)) { const r = sh.getBoundingClientRect();
+                  if (r.left < -1 || r.right > iw + 1) P.push('yatay taşma ' + Math.round(r.left) + '..' + Math.round(r.right));
+                  if (r.top < -1 || r.bottom > ih + 1) P.push('dikey taşma ' + Math.round(r.top) + '..' + Math.round(r.bottom));
+                  if (sh.scrollWidth > sh.clientWidth + 1) P.push('içte yatay kaydırma');
+                  [...sh.querySelectorAll('*')].filter(vis).forEach(e => { const t = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); const er = e.getBoundingClientRect(); if (!er.width) return;
+                    if (er.right > r.right + 2 || er.left < r.left - 2) P.push('pencereden taşan: ' + (e.textContent || e.className || e.tagName).toString().trim().slice(0, 20));
+                    if (t) { const fs = parseFloat(getComputedStyle(e).fontSize); if (fs > 0 && fs < 11.5) P.push('küçük yazı ' + fs + ':' + e.textContent.trim().slice(0, 16)); } }); }
+                sc.classList.remove('open'); if (P.length) out[sc.id] = [...new Set(P)].slice(0, 4); });
+              return out; }'''
+            sp = pg.evaluate(SHEETS)
+            for k, v in sp.items():
+                for x in v: allp.setdefault('pencere ' + k + ' ' + ' '.join(x.split(' ')[:2]), []).append('%dx%d' % (w, h))
+            if sp: print('STAB %dx%d pencereler' % (w, h), sp)
+        print('STAB OZET', json.dumps(allp, ensure_ascii=False))
+        print('STAB errors', errs); assert not allp, allp
+        pg.set_viewport_size({'width': 400, 'height': 860}); pg.wait_for_timeout(300)
     elif MODE == 'wiggle':
         out = []
         for a, b in [('home', 'prog'), ('prog', 'notes'), ('notes', 'pay'), ('pay', 'home'), ('home', 'notes')]:
@@ -218,7 +299,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -485,7 +566,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)

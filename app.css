@@ -566,3 +566,18 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 .pmode button.on{background:var(--card);color:var(--orD);box-shadow:0 1px 4px rgba(0,0,0,.1)}
 .pic::after{background:var(--card);color:var(--orD);box-shadow:0 0 0 2px var(--or)}
 .pick1{width:100%;margin-top:10px}
+#sum .bh{font-weight:inherit;color:inherit}@media (max-width:440px){#sum .bh{display:none}}
+/* kayma animasyonu sırasında taşan kısım telefonda sayfayı genişletip yakınlaştırmayı bozmasın */
+#appV{overflow-x:clip}
+/* yatay telefon (kısa ekran): başlık ve arama tek satırda, kutuya yer kalsın */
+@media (max-height:520px) and (orientation:landscape){
+  #anonBar{display:none!important}
+  .phead{display:flex;align-items:center;gap:14px}
+  .pr1{flex:0 0 auto;height:44px;padding-right:0}
+  #appV .post>.poster{display:none}
+  .pr1 h1,.phead .hHi{font-size:22px}
+  .pr2{flex:1 1 auto;min-width:0;height:44px;padding-top:0;align-items:center;padding-right:56px}
+  .pr2 .pinfo{height:auto}.pinfo .meter{display:none}
+  .pr2 .search{height:36px}
+  .phead+.sbars,.phead~#todayV>.sbars,.phead~.nlist>.sbars,.phead~.plist>.sbars{margin-top:2px;margin-bottom:6px}
+}

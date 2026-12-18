@@ -313,7 +313,7 @@ function render() {
     : feedHtml(DAYS.map((x, i) => i), i => DAYS[i][1], i => DAYS[i][2].length,
         i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>${poster(DAYS[i][1])}`), 'tFeed') + abar;
   feedInit('tFeed');
-  $('sum').innerHTML = `Bu hafta <span>${full}</span> / ${total} saat dolu`;
+  $('sum').innerHTML = `<b class="bh">Bu hafta </b><span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
   $('names').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'tr')).map(n => `<option value="${esc(n)}">`).join('');
   renderNotes(); renderPay(); if (page === 'home') renderHome();
@@ -378,10 +378,10 @@ function feedSize(id) {
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   /* alttaki sekme çubuğunun kapladığı yükseklik (yüzen çubukta alttaki boşluk dahil; yandaki çubukta 0) */
   const tbH = tb && tb.offsetHeight ? Math.max(0, innerHeight - tb.getBoundingClientRect().top) : 0;
-  f.style.height = Math.max(360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10) + 'px';
+  f.style.height = Math.max(innerHeight < 560 ? 180 : 360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10) + 'px';
   /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
   const over = document.scrollingElement.scrollHeight - innerHeight;
-  if (over > 0) f.style.height = Math.max(300, f.offsetHeight - over) + 'px';
+  if (over > 0) f.style.height = Math.max(innerHeight < 560 ? 160 : 300, f.offsetHeight - over) + 'px';
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
   /* döngü kopyası en üstte görünmesin: sayfa açılınca ilk gerçek kutudan başla */
   { const h = f.querySelector(':scope > .cHead'); if (h && f.scrollTop < 2 && h.nextElementSibling) feedJump(f, h.nextElementSibling.offsetTop - f.offsetTop); }
