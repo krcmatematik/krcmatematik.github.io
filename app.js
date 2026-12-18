@@ -59,11 +59,20 @@ function showAuth(text) {
   hideSplash();
   uiMode = null; hideAllViews(); $('authV').hidden = false;
   $('authP').textContent = text || 'Kendi ders programınızı tutmak için giriş yapın ya da yeni hesap açın.';
-  $('authBox').hidden = !sb; $('authTop').hidden = false; $('aShowX').hidden = false; $('authFold').hidden = true; $('aStartE').textContent = ''; $('aPick').hidden = true;
+  $('authBox').hidden = !sb; $('authTop').hidden = false; $('authV').classList.remove('picking', 'folding'); $('aShowX').hidden = false; $('authFold').hidden = true; $('aStartE').textContent = ''; $('aPick').hidden = true;
   if (text && text !== 'Yükleniyor…') openFold();
 }
-function openFold() { $('authFold').hidden = false; $('aShowX').hidden = true; }
-$('aStart').onclick = () => { $('aPick').hidden = !$('aPick').hidden; $('aStartE').textContent = ''; };
+/* giriş ekranında adımlar: başlangıç → (kim için? seçimi) ya da (giriş formu); her adımda "← Geri" ve telefonun geri tuşu başa döner */
+function authStep(st) {
+  const v = $('authV'); v.classList.toggle('picking', st === 'pick'); v.classList.toggle('folding', st === 'fold');
+  $('aPick').hidden = st !== 'pick'; $('authFold').hidden = st !== 'fold'; $('aShowX').hidden = st === 'fold'; $('aStartE').textContent = '';
+  try { if (st && !(history.state && history.state.auth)) history.pushState({ auth: st }, ''); } catch (e) {}
+}
+function authBack() { if (history.state && history.state.auth) { try { history.back(); return; } catch (e) {} } authStep(null); }
+addEventListener('popstate', () => { if (!$('authV').hidden && ($('authV').classList.contains('picking') || $('authV').classList.contains('folding'))) authStep(null); });
+function openFold() { authStep('fold'); }
+$('aStart').onclick = () => authStep('pick');
+$('aPickBk').onclick = authBack; $('aFoldBk').onclick = authBack;
 document.querySelectorAll('#aPick [data-kind]').forEach(b => b.onclick = () => startGuest(b.dataset.kind, b));
 async function startGuest(kind, B) {
   const E = $('aStartE'); E.textContent = '';
@@ -235,6 +244,7 @@ async function loadAll(quiet) {
         if (!th.error) { (th.data || []).forEach(r => { thumbMap[r.id] = r.thumb || 0; }); notes = withThumbs(notes); }
       }
     }
+    loadPubNotes();
     if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0, per: Number(r.per_lesson) || 0, pesin: r.pay_mode === 'pesin' }); fees = f; }
     if (mk && !mk.error) { const m = {}; (mk.data || []).forEach(r => m[r.d + '|' + r.k] = { sid: r.sid, name: r.name, status: r.status }); marks = m; }
     if (aj && !aj.error) { const a = {}; (aj.data || []).forEach(r => { if (r.extra) a[r.sid + '|' + r.month] = r.extra; }); adj = a; }
@@ -369,6 +379,30 @@ function feedLoop(id) {
     else if (Math.abs(f.scrollTop - (h.offsetTop - f.offsetTop)) < 6) feedJump(f, real[real.length - 1].offsetTop - f.offsetTop);
   };
   f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(fix, 140); }, { passive: true });
+  /* bilgisayarda fare tekerleği: her tekerlek hareketi tam bir kutu ilerler (yarım kayıp geri sekme yok); kutunun içi kayabiliyorsa önce içi kayar */
+  let acc = 0, lock = false, last = 0, rel = null, tgt = null, tAt = 0;
+  f.addEventListener('wheel', e => {
+    if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? f.clientHeight : 1);
+    for (let el = e.target; el && el !== f; el = el.parentElement) {
+      const o = getComputedStyle(el).overflowY;
+      if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
+        if ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 2) || (dy < 0 && el.scrollTop > 2)) return;
+      }
+    }
+    e.preventDefault();
+    const now = performance.now(); clearTimeout(rel);
+    rel = setTimeout(() => { lock = false; acc = 0; }, 200);
+    if (lock) { last = now; return; }
+    acc += dy; if (Math.abs(acc) < 40) return;
+    lock = true; last = now; const dir = acc > 0 ? 1 : -1; acc = 0;
+    const ps = [...f.children].filter(p => p.classList.contains('post')); if (!ps.length) return;
+    const base = tgt != null && now - tAt < 600 ? tgt : f.scrollTop;
+    let i = 0, bd = 1e9; ps.forEach((p, k) => { const d = Math.abs(p.offsetTop - f.offsetTop - base); if (d < bd) { bd = d; i = k; } });
+    const to = ps[Math.max(0, Math.min(ps.length - 1, i + dir))];
+    tgt = to.offsetTop - f.offsetTop; tAt = now;
+    f.scrollTo({ top: to.offsetTop - f.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, { passive: false });
   if ('onscrollend' in f) f.addEventListener('scrollend', fix);
 }
 function feedSize(id) {
@@ -987,12 +1021,25 @@ async function renameFolder(g, t) {
 }
 const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (okThumb(n.thumb) ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : `<button type="button" class="fthumb ph" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç">${PDF_ICON}</button>`) + (ov || '') + '</div>' : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
+/* başka öğretmenlerin herkese açık paylaştığı dosyalar (ör. KRC Matematik'in yazılıya hazırlık PDF'leri): kitaplıkta salt okunur görünür */
+let pubNotes = [];
+const libAll = () => pubNotes.length ? notes.concat(pubNotes.filter(p => !notes.some(n => n.id === p.id))) : notes;
+async function loadPubNotes() {
+  if (!sb) return;
+  let r; try { r = await sb.rpc('public_library'); } catch (e) { return; }
+  if (r.error || !Array.isArray(r.data)) return;
+  const mine = new Set(notes.map(n => n.id));
+  const next = r.data.filter(x => !mine.has(x.id)).map(x => ({ ...x, body: x.body || '', student: '', share: 'all', _pub: true }));
+  const sig = a => a.map(x => x.id + (x.topic || '') + (x.thumb ? 1 : 0)).join('|');
+  if (sig(next) === sig(pubNotes)) return;
+  pubNotes = next; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {}
+}
 function renderNotes() {
-  { const n = notes.filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.textContent = n ? n + ' dosya' : 'Henüz dosya yok'; }
+  { const n = libAll().filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.textContent = n ? n + ' dosya' : 'Henüz dosya yok'; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
-  const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
+  const list = libAll().filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   libG = libFix(list, libG, !q);
-  const card = n => `<div class="ncard${LSEL.tea.sel === n.id ? ' sel' : ''}" data-id="${esc(n.id)}" data-pid="${esc(n.id)}" role="button" tabindex="0" aria-label="Seç"><small>${esc(fmtDT(n.created_at))}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}${isSaved(n.id) ? '<i class="svd" aria-label="Kaydedildi">🔖</i>' : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
+  const card = n => `<div class="ncard${LSEL.tea.sel === n.id ? ' sel' : ''}" data-id="${esc(n.id)}" data-pid="${esc(n.id)}" role="button" tabindex="0" aria-label="Seç"><small>${esc(fmtDT(n.created_at))}${n._pub && n.teacher ? `<span class="ntag">${esc(n.teacher)}</span>` : ''}${n.student ? `<b>${esc(n.student)}</b>` : ''}${(n.file_path || n.link_url) && n.share && n.share !== 'none' ? `<i class="shr">👁 ${esc(n.share === 'all' ? 'Kitaplıkta herkese açık' : (n.student || 'Öğrenci') + ' görebilir')}</i>` : ''}${isSaved(n.id) ? '<i class="svd" aria-label="Kaydedildi">🔖</i>' : ''}</small>${n.body ? `<div class="nb">${esc(n.body)}</div>` : ''}${n.file_path || okLink(n.link_url) ? `<div class="nf">${fileBtns(n, 'data-open')}</div>` : ''}</div>`;
   $('notesL').innerHTML = q ? (list.length ? libGroups(list, 'all', card, { edit: true, open: true }) : '<div class="blank">Aramanıza uyan kayıt yok.</div>')
     : libPager(list, card, { skel: true, edit: true }, 'nFeed');
   if (!q) feedInit('nFeed');
@@ -1039,7 +1086,7 @@ $('notesL').addEventListener('click', e => {
 });
 $('tAbar').addEventListener('click', e => libAct(e, 'tea'));
 $('notesL').addEventListener('keydown', e => {
-  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ncard')) { e.preventDefault(); openNote(notes.find(n => n.id === e.target.dataset.id)); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('ncard')) { e.preventDefault(); const n = libAll().find(n => n.id === e.target.dataset.id); if (n && n._pub) openFile(n); else openNote(n); }
 });
 $('ntG').addEventListener('change', () => fillFolders($('ntG').value, null));
 $('ntFo').addEventListener('change', () => { ntNewShow(); if (!$('ntNew').hidden) $('ntTp').focus(); });
@@ -1207,7 +1254,7 @@ let pubData = null, pubG = 'all', pubPrev = null;
 const PUB_PARAM = (() => { try { return new URLSearchParams(location.search).has('kitaplik'); } catch (e) { return false; } })();
 function openPublic() {
   pubPrev = uiMode; uiMode = 'public'; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
-  $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap';
+  $('pubBack').textContent = me ? 'Geri dön' : (PUB_PARAM ? 'Giriş yap' : '← Geri');
   try { if (!PUB_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?kitaplik'); } catch (e) {}
   renderPublic(); loadPublic();
 }
@@ -1236,7 +1283,7 @@ $('pubL').addEventListener('click', e => {
   if (pubData) libTap(e, 'pub');
 });
 /* kitaplık: dosya seç + sağ alttaki Kaydet / İndir / Paylaş */
-const LSEL = { tea: { list: () => notes, bar: 'tAbar', root: 'notesL', attr: 'open', sel: null }, pub: { list: () => pubData || [], bar: 'pAbar', root: 'pubL', attr: 'popen', sel: null }, stu: { list: () => stuFiles, bar: 'sAbar', root: 'sFiles', attr: 'sopen', sel: null } };
+const LSEL = { tea: { list: () => libAll(), bar: 'tAbar', root: 'notesL', attr: 'open', sel: null }, pub: { list: () => pubData || [], bar: 'pAbar', root: 'pubL', attr: 'popen', sel: null }, stu: { list: () => stuFiles, bar: 'sAbar', root: 'sFiles', attr: 'sopen', sel: null } };
 function libTap(e, w) {
   const C = LSEL[w], L = C.list();
   const fb = e.target.closest(`.fbtn[data-${C.attr}]`); if (fb) { openFile(L.find(n => n.id === fb.dataset[C.attr])); return; }
@@ -1268,7 +1315,7 @@ async function libAct(e, w) {
     if (!n) return;
   }
   const a = b.dataset.pa;
-  if (a === 'edit') { openNote(n); return; }
+  if (a === 'edit') { if (n._pub) { toast((n.teacher || 'Başka bir öğretmen') + ' paylaştı; bu dosyayı düzenleyemezsiniz.'); return; } openNote(n); return; }
   if (a === 'save') { toggleSave(n.id); svdMark(n, C.root); document.querySelectorAll(`#${C.root} .ncard[data-pid]`).forEach(x => x.classList.toggle('sel', x.dataset.pid === C.sel)); libBar(w); return; }
   if (a === 'share') {
     const url = location.origin + location.pathname + '?kitaplik', title = n.file_name || n.body || 'KRC Matematik Kitaplık';
@@ -1803,7 +1850,7 @@ function renderHome() {
     mSel = m0;
     html += `<button type="button" class="hCard" data-go="pay"><span class="hH">💳 Bu ay <span>Ödemelere git ›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`;
   }
-  const fl = notes.filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
+  const fl = libAll().filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
   html += `<button type="button" class="hCard" data-go="notes"><span class="hH">📚 Kitaplık <span>Kitaplığa git ›</span></span>`;
   html += fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`;
   html += `</button>`;
@@ -2001,7 +2048,7 @@ function start() {
       if (uiMode === 'bos') { me = u || null; return; }
       /* öğretmen hesabı açıksa bu cihazda öğretmen ekranı öncelikli (öğrenci bağlantısı denemek için açılmış olsa bile) */
       if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }
-      if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : 'Giriş yap'; return; }
+      if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : (PUB_PARAM ? 'Giriş yap' : '← Geri'); return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else if (!userOut && (me || readCache()) && !sessGone) {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */

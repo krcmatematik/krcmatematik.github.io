@@ -46,7 +46,7 @@ FAKE = """
       resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }
     },
     from: q,
-    rpc(name){ if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
+    rpc(name){ if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
     storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(){ return res({}) }, remove(){ return res({}) } } } }
   } } };
 })();
@@ -68,6 +68,7 @@ with sync_playwright() as p:
     if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
     if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
     if os.environ.get('EMPTY'): pg.add_init_script('window.EMPTY=1')
+    if os.environ.get('PUBN'): pg.add_init_script('window.PUBN=1')
     if os.environ.get('FUZZ'): pg.add_init_script('window.FUZZ=1')
     if os.environ.get('TOKS'): pg.add_init_script("try{if(!sessionStorage.getItem('t0')){localStorage.setItem('krcTokens',JSON.stringify(['abcd1234efgh5678']));sessionStorage.setItem('t0','1')}}catch(e){}")
     pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
@@ -145,6 +146,53 @@ with sync_playwright() as p:
             pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
             mn = pg.evaluate("Math.min(...window.__op)"); print('blink', pn, 'min opacity', mn); res.append(mn)
         assert all(m > 0.99 for m in res)
+    elif MODE == 'pubnotes':
+        # başka öğretmenin herkese açık dosyaları kitaplıkta görünür, düzenlenemez; kendi dosyası iki kez görünmez
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(900)
+        info = pg.text_content('#nInfo'); print('pubnotes info', info)
+        has = pg.evaluate("() => !!document.querySelector('#notesL .ncard[data-pid=\"pz1\"]') || [...document.querySelectorAll('#notesL summary')].some(x => /Yazılıya/.test(x.textContent))")
+        print('pubnotes has', has); assert info.startswith('5 ') and has, info
+        # yayıncı etiketi görünür; dosyayı seçip ✎'ye basınca düzenleme açılmaz
+        pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"]'); if (c) { c.closest('details') && (c.closest('details').open = true); } }")
+        c = pg.query_selector('#notesL .ncard[data-pid="pz1"]')
+        if c: c.scroll_into_view_if_needed(); c.click(); pg.wait_for_timeout(300)
+        print('pubnotes tag', pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"] .ntag'); return c && c.textContent; }"))
+        pg.click('#tAbar [data-pa="edit"]'); pg.wait_for_timeout(400)
+        print('pubnotes edit sheet open?', pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')"), 'toast', pg.evaluate("() => (document.querySelector('.toast, #toast') || {}).textContent"))
+        assert not pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')")
+    elif MODE == 'authback':
+        pg.wait_for_timeout(900)
+        if pg.is_visible('#splash'): pg.click('#splash'); pg.wait_for_timeout(600)
+        st = lambda: pg.evaluate("() => ['aStart','aPick','aLib','authFold','aShowX'].map(i => { const e = document.getElementById(i); return e && e.offsetParent !== null ? 1 : 0; }).join('')")
+        r = [st()]
+        pg.click('#aStart'); pg.wait_for_timeout(300); r.append(st())
+        pg.click('#aPickBk'); pg.wait_for_timeout(400); r.append(st())
+        pg.click('#aStart'); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(400); r.append(st())
+        pg.click('#aShow'); pg.wait_for_timeout(300); r.append(st())
+        pg.click('#aFoldBk'); pg.wait_for_timeout(400); r.append(st())
+        pg.click('#aLib'); pg.wait_for_timeout(600); bt = pg.text_content('#pubBack'); pg.click('#pubBack'); pg.wait_for_timeout(500); r.append(st())
+        print('authback', r, 'pubBack', bt)
+        assert r == ['10101', '01000', '10101', '10101', '00010', '10101', '10101'] and 'Geri' in bt, r
+    elif MODE == 'loopwheel':
+        # PC: her tekerlek hareketi tam bir kutu; sondan sonra ilk kutuya döner, geri sekme yok
+        bad = []
+        for pn, fid in [('prog', 'tFeed'), ('notes', 'nFeed')]:
+            pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(800)
+            real = pg.evaluate("f => [...document.getElementById(f).querySelectorAll(':scope > .post:not(.clone)')].map(p => p.offsetTop - document.getElementById(f).offsetTop)", fid)
+            box = pg.evaluate("f => { const r = document.getElementById(f).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }", fid)
+            pg.mouse.move(box[0] + box[2] / 2, box[1] + 20)
+            seen = []
+            for i in range(len(real) + 1):
+                pg.evaluate("f => { const F = document.getElementById(f); window.__back = 0; let mx = F.scrollTop; window.__mx = 0; const t0 = performance.now(); const g = () => { if (F.scrollTop > mx) mx = F.scrollTop; else if (F.scrollTop < mx - 30 && F.scrollTop > 2 && mx - F.scrollTop < F.clientHeight * 0.6) window.__back = 1; if (performance.now() - t0 < 900) requestAnimationFrame(g); }; requestAnimationFrame(g); }", fid)
+                for _ in range(3): pg.mouse.wheel(0, 100); pg.wait_for_timeout(16)
+                pg.wait_for_timeout(1000)
+                st = pg.evaluate("f => Math.round(document.getElementById(f).scrollTop)", fid); back = pg.evaluate('window.__back')
+                seen.append(real.index(st) if st in real else ('?', st)); 
+                if back: bad.append((pn, i, 'geri sekme'))
+            print('loopwheel', pn, 'kutu sırası', seen)
+            exp = list(range(1, len(real))) + [0, 1]
+            if seen != exp: bad.append((pn, 'sıra', seen))
+        print('loopwheel bad', bad); assert not bad
     elif MODE == 'stab':
         # genel tarama: her boyut x her sekme için değişmezler
         sizes = [(360, 740), (390, 844), (412, 915), (430, 932), (600, 960), (750, 1100), (800, 1280), (834, 1194), (1024, 768), (1100, 700), (1280, 600), (1366, 657), (1388, 837), (1536, 730), (1728, 1080), (1920, 960), (716, 860), (2560, 1300), (837, 1388), (1388, 837), (844, 390), (390, 844), (1080, 1728), (1728, 1080)]
@@ -299,7 +347,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -566,7 +614,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
