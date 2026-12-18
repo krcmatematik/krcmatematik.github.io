@@ -418,11 +418,11 @@ function placeBars() {
   /* geniş ekran: ⋯ düğmesi yan düğmelerin hizasında, arama kutusunun yüksekliğinde */
   const m = $('moreB'); if (!m) return;
   const bar = page === 'prog' ? document.querySelector('#todayV .abar') : page === 'notes' ? $('tAbar') : null;
-  /* Programım'da başlık (Ders Programım) satırı, Kitaplık'ta arama kutusu satırı */
-  const qi = page === 'prog' ? $('pageT') : page === 'notes' ? $('nq') : null;
-  if (bar && qi && bar.classList.contains('side') && qi.offsetParent && !$('appV').hidden) {
-    const br = bar.getBoundingClientRect(), qr = qi.getBoundingClientRect();
-    m.classList.add('atbar'); m.style.left = Math.round(br.left + br.width / 2 - 23) + 'px'; m.style.top = Math.round(qr.top + qr.height / 2 - 23) + 'px';
+  const sec = PAGES[page] && $(PAGES[page][0]), h1 = sec && sec.querySelector('.phead h1');
+  if (innerWidth >= 700 && h1 && h1.offsetParent && !$('appV').hidden) {
+    const hr = h1.getBoundingClientRect(), fe = $(PFEED[page]), fr = fe && fe.offsetParent ? fe.getBoundingClientRect() : sec.getBoundingClientRect();
+    let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; } else x = fr.right - 46;
+    m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
 addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed'].forEach(feedSize));
@@ -975,6 +975,7 @@ async function renameFolder(g, t) {
 const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (okThumb(n.thumb) ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : `<button type="button" class="fthumb ph" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç">${PDF_ICON}</button>`) + (ov || '') + '</div>' : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
 function renderNotes() {
+  { const n = notes.filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.textContent = n ? n + ' dosya' : 'Henüz dosya yok'; }
   $('nq').hidden = hide; $('noteAdd').hidden = hide;
   if (hide) { $('notesL').innerHTML = hiddenBox(); return; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
@@ -1599,6 +1600,7 @@ function renderPay() {
       <div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}
       <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
   });
+  $('payInfo').textContent = monthName(mSel) + ' · Alınan ' + money(got) + (exp > got ? ' · Bekleyen ' + money(exp - got) : '');
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
   if (rows.length) {
@@ -1774,7 +1776,7 @@ function renderHome() {
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok, iyi dinlenmeler.`;
-  const title = `<div class="hTop"><h1 class="hHi">${hi}${esc(who)} 👋</h1><p class="hSub">${esc(homeDate())} · ${sub}</p></div>`;
+  const title = `<div class="phead"><div class="pr1"><h1 class="hHi">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo">${esc(homeDate())} · ${sub}</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   let html = '';
   html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
   if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;

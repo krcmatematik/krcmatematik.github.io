@@ -533,3 +533,28 @@ body.appOn #appV{padding-bottom:0}
 /* dokununca çıkan mavi vurgu ve yazı seçimi olmasın (açılış ekranı ve kartlar) */
 #splash,#splash *{-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:transparent}
+
+/* ---- bütün sekmelerde kutunun üstü aynı kalıp: 1) başlık  2) bilgi + arama  3) ilerleme çizgileri ---- */
+#appV>header .htxt,#appV>header .logo{display:none}#appV>header{min-height:0;margin:0}
+#appV .lhead,#appV .ctitle,.hTop{display:none!important}
+.phead{max-width:var(--col);margin:0 auto}
+.pr1{display:flex;align-items:center;gap:10px;height:52px;padding-right:56px}
+.pr1 h1,.phead .hHi{margin:0;font-size:clamp(24px,5.2vw,32px);line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr2{display:flex;align-items:center;gap:12px;height:48px;margin:0}
+.pr2.bar{display:flex!important}
+.pinfo{flex:1;min-width:0;color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:10px}
+.pinfo .sum{font-size:14px;white-space:nowrap}.pinfo .meter{flex:1;max-width:160px}
+.pr2 .search{flex:0 1 46%;min-width:120px;margin:0}
+.hbars{max-width:var(--col);margin:0 auto 8px;height:3px}
+#tabNotes .phead,#tabPay .phead{margin-top:0}
+.nlist,.plist{row-gap:0}
+/* arama kutusu alttaki çizgiye değmesin */
+.pr2{height:50px;align-items:flex-start;padding-top:2px}.pr2 .pinfo{height:40px}
+.pr2 .search{height:40px;min-height:0;padding-top:0;padding-bottom:0}
+.phead+.sbars,.phead~#todayV>.sbars,.phead~.nlist>.sbars,.phead~.plist>.sbars{margin-top:6px}
+
+/* ekle (+) düğmesi: dolu turuncu daire, ortada düzgün beyaz artı */
+.addc{position:relative;width:38px;height:38px;border:0;background:linear-gradient(145deg,#FF9A47,var(--or));color:#fff;font-size:0;padding:0;box-shadow:0 4px 12px rgba(242,122,26,.35);transition:transform .12s,box-shadow .12s}
+.addc::before,.addc::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:3px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
+.addc::after{transform:translate(-50%,-50%) rotate(90deg)}
+.addc:hover{box-shadow:0 6px 16px rgba(242,122,26,.45)}.addc:active{transform:scale(.9)}

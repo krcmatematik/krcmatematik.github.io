@@ -123,7 +123,7 @@ with sync_playwright() as p:
             pg.screenshot(path=str(OUT / ('ns_' + pgname + '.png')))
             assert pg.evaluate('scrollY') == 0
             cards.append(pg.evaluate("(() => { const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post:not(.clone)>.day, #nFeed .post:not(.clone)>.day, #payFeed .post:not(.clone)>.day')].find(x => x.offsetParent); const r = v.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })()"))
-        print('cards', cards)
+        print('cards', cards, 'pads', pg.evaluate("['tabHome','tabProg','tabNotes','tabPay'].map(id => document.getElementById(id).style.paddingTop)"))
         if int(os.environ.get('VW', '400')) >= 700: assert all(abs(c[0] - cards[0][0]) <= 2 and abs(c[1] - cards[0][1]) <= 2 for c in cards)
     elif MODE == 'dbgw':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
