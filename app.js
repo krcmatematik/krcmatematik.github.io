@@ -411,9 +411,9 @@ function placeBars() {
       /* kaydırma sırasında oynamasın: kartın, kendi gönderisinin üstüne göre yerini kutunun üstüne ekle (kaydırma miktarından bağımsız) */
       const pr = cur ? cur.getBoundingClientRect() : fr, off = r0.bottom - pr.top;
       const r = { right: r0.right - tx, bottom: fr.top - ty + off, top: fr.top - ty + (r0.top - pr.top), left: r0.left - tx };
-      y = Math.round(innerHeight - Math.min(Math.max(r.bottom, fr.top + 260), fr.bottom)) + (innerWidth >= 700 && r.right + 66 <= innerWidth ? 0 : 12);
+      y = Math.round(innerHeight - Math.min(Math.max(r.bottom, fr.top + 260), fr.bottom)) + (innerWidth >= 700 && r.right + 61.5 <= innerWidth ? 0 : 12);
       y = Math.min(Math.max(20, y), innerHeight - 260);
-      if (innerWidth >= 700 && r.right + 66 <= innerWidth) x = Math.round(r.right + 14);
+      if (innerWidth >= 700 && r.right + 61.5 <= innerWidth) x = Math.round(r.right + 14);
     }
     b.classList.toggle('side', x !== null); b.style.left = x !== null ? x + 'px' : ''; b.style.bottom = y !== null ? y + 'px' : '';
   });
@@ -428,7 +428,7 @@ function placeBars() {
     else { const card = sec.querySelector('.post:not(.clone)>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr;
       /* sekme kayarken ölçülse de son yeri: kaymayı çıkar */
       let tx = 0; try { const tr = fe ? getComputedStyle(fe).transform : 'none'; if (tr && tr !== 'none') tx = new DOMMatrixReadOnly(tr).m41; } catch (e) {}
-      const right = cr.right - tx; x = right + 66 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
+      const right = cr.right - tx; x = right + 61.5 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
@@ -741,7 +741,7 @@ function alignCards() {
 addEventListener('resize', () => { clearTimeout(alignCards.t); alignCards.t = setTimeout(() => { alignCards(); placeBars(); }, 120); });
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
-  { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); } }
+  { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); clearTimeout(sec._pgT); sec._pgT = setTimeout(() => sec.classList.remove('pgInR', 'pgInL'), 450); } }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
@@ -754,7 +754,7 @@ function showPage(p) {
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
-$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (b) showPage(b.dataset.page); });
+$('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (!b) return; /* açık sekmeye tekrar dokununca ekran yeniden çizilip göz kırpmasın */ if (b.dataset.page === page && !$('appV').hidden && document.body.classList.contains('appOn')) return; showPage(b.dataset.page); });
 const hiddenBox = () => '<div class="blank">Bilgiler gizli. Görmek için üstteki “Bilgileri göster”e dokunun.</div>';
 const sheetClose = id => () => $(id).classList.remove('open');
 

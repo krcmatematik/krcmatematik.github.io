@@ -1,5 +1,5 @@
-const C = 'krc-ders-v147';
-const SHELL = ['./', 'index.html', 'app.css?v=147', 'app.js?v=147', 'manifest.webmanifest', 'krc-logo.webp', 'icon-192.png', 'icon-512.png', 'favicon.png',
+const C = 'krc-ders-v148';
+const SHELL = ['./', 'index.html', 'app.css?v=148', 'app.js?v=148', 'manifest.webmanifest', 'krc-logo.webp', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
 self.addEventListener('install', e => {
   self.skipWaiting();
