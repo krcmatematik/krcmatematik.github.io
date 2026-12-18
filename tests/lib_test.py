@@ -115,6 +115,17 @@ with sync_playwright() as p:
             r = pg.evaluate("([b, f]) => { const br = document.querySelector(b).getBoundingClientRect(); const ps = [...document.getElementById(f).children]; const fr = document.getElementById(f).getBoundingClientRect(); const cur = ps.reduce((a, p) => Math.abs(p.getBoundingClientRect().top - fr.top) < Math.abs(a.getBoundingClientRect().top - fr.top) ? p : a); const cr = (cur.querySelector('.day') || cur).getBoundingClientRect(); return [Math.round(br.left), Math.round(cr.right + 14), Math.round(br.bottom), Math.round(cr.bottom), cur.classList.contains('clone')]; }", [bar, feed])
             print(pgname, 'bar left/expected, bar bottom/card bottom', r, 'early', early); res.append(r + [early])
         assert all(abs(r[0] - r[1]) < 3 and not r[4] and abs(r[5] - r[0]) < 3 for r in res) and res[1] == res[3]
+        b0 = pg.evaluate("Math.round(document.querySelector('#tAbar').getBoundingClientRect().bottom)")
+        pg.evaluate("const f=document.getElementById('nFeed'); f.style.scrollSnapType='none'; f.style.scrollBehavior='auto'; f.scrollTop += 170"); pg.wait_for_timeout(400)
+        b1 = pg.evaluate("Math.round(document.querySelector('#tAbar').getBoundingClientRect().bottom)")
+        print('mid-scroll bar bottom', b0, b1); assert abs(b0 - b1) < 3
+        if os.environ.get('RESIZE'):
+            for w, h in [(1100, 700), (716, 860), (900, 640)]:
+                pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(500)
+                pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTop += 120"); pg.wait_for_timeout(400)
+                q = pg.evaluate("() => { const b = document.querySelector('#tAbar').getBoundingClientRect(), f = document.getElementById('nFeed'), fr = f.getBoundingClientRect(), d = f.querySelector(':scope > .post:not(.clone) .day').getBoundingClientRect(), p = d.top - f.querySelector(':scope > .post:not(.clone)').getBoundingClientRect().top; return [Math.round(b.left), Math.round(d.right + 14), Math.round(b.bottom), Math.round(fr.top + p + d.height)]; }")
+                print('resize', w, h, q); pg.screenshot(path=str(OUT / ('rs_%d.png' % w)))
+                assert abs(q[0] - q[1]) < 3 and abs(q[2] - q[3]) < 3
     elif MODE == 'loop':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); pg.wait_for_timeout(500)

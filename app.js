@@ -408,7 +408,9 @@ function placeBars() {
       const r0 = ((cur && cur.querySelector('.day')) || f).getBoundingClientRect();
       /* sekme geçişinde kutu kayarken (animasyon) ölçülse bile son yerini hesapla: kaymayı çıkar */
       let tx = 0, ty = 0; try { const tr = getComputedStyle(f).transform; if (tr && tr !== 'none') { const m = new DOMMatrixReadOnly(tr); tx = m.m41; ty = m.m42; } } catch (e) {}
-      const r = { right: r0.right - tx, bottom: r0.bottom - ty, top: r0.top - ty, left: r0.left - tx };
+      /* kaydırma sırasında oynamasın: kartın, kendi gönderisinin üstüne göre yerini kutunun üstüne ekle (kaydırma miktarından bağımsız) */
+      const pr = cur ? cur.getBoundingClientRect() : fr, off = r0.bottom - pr.top;
+      const r = { right: r0.right - tx, bottom: fr.top - ty + off, top: fr.top - ty + (r0.top - pr.top), left: r0.left - tx };
       y = Math.round(innerHeight - Math.min(Math.max(r.bottom, fr.top + 260), fr.bottom)) + (innerWidth >= 700 && r.right + 66 <= innerWidth ? 0 : 12);
       y = Math.min(Math.max(20, y), innerHeight - 260);
       if (innerWidth >= 700 && r.right + 66 <= innerWidth) x = Math.round(r.right + 14);
