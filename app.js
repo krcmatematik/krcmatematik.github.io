@@ -727,13 +727,17 @@ function pageView(p) {
 /* bütün sekmelerde kutu aynı yükseklikte başlasın: her sayfanın başlık alanı farklı olduğu için en uzun başlığa göre üstten boşluk verilir */
 function alignCards() {
   if ($('appV').hidden) return;
-  const cur = page, tops = {};
+  /* ölçerken açık sekme hiç gizlenmez (gizlenip açılınca geçiş animasyonu baştan başlıyor, kutu "kıvırıyordu");
+     diğer sekmeler aynı anda, ekrana çizilmeden açılıp kendi üstlerine göre ölçülür */
+  const cur = page, tops = {}, cls = ['reels', 'lib', 'payp', 'homep'], ac = cls.filter(c => $('appV').classList.contains(c));
   Object.keys(PAGES).forEach(k => {
     if (k === 'pay' && selfStu()) return;
-    pageView(k); const sec = $(PAGES[k][0]); sec.style.paddingTop = '0px';
-    const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top + scrollY;
+    const sec = $(PAGES[k][0]); sec.hidden = false; sec.style.paddingTop = '0px';
+    $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep' }[k]);
+    const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top - sec.getBoundingClientRect().top;
   });
-  pageView(cur);
+  $('appV').classList.remove(...cls); ac.forEach(c => $('appV').classList.add(c));
+  Object.entries(PAGES).forEach(([k, [id]]) => { if (k !== cur) $(id).hidden = true; });
   const vals = Object.values(tops); if (!vals.length) return;
   const common = Math.max(...vals);
   Object.keys(tops).forEach(k => { $(PAGES[k][0]).style.paddingTop = Math.round(common - tops[k]) + 'px'; });
@@ -741,12 +745,14 @@ function alignCards() {
 addEventListener('resize', () => { clearTimeout(alignCards.t); alignCards.t = setTimeout(() => { alignCards(); placeBars(); }, 120); });
 function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
-  { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) { const sec = $(PAGES[p][0]); const fwd = (b - a + ks.length) % ks.length <= ks.length / 2; sec.classList.remove('pgInR', 'pgInL'); void sec.offsetWidth; sec.classList.add(fwd ? 'pgInR' : 'pgInL'); clearTimeout(sec._pgT); sec._pgT = setTimeout(() => sec.classList.remove('pgInR', 'pgInL'), 450); } }
+  let slide = 0; { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) slide = (b - a + ks.length) % ks.length <= ks.length / 2 ? 48 : -48; }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
   pageView(p); alignCards(); placeBars();
+  /* yandan kayarak gelme: bölüm göründükten sonra başlatılır, ilk karede de kaymış yerden başlar (kıvırtma yok) */
+  if (slide && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sec = $(PAGES[p][0]); sec.querySelectorAll(':scope :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars)').forEach(el => { if (!el.offsetParent || !el.animate) return; (el._pgA || { cancel() {} }).cancel(); el._pgA = el.animate([{ transform: 'translateX(' + slide + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); el._pgA.finished.then(placeBars, () => {}); }); }
   /* üst boşluk (hizalama) değişince kutu yüksekliğini de yeniden hesapla: ana sayfa dahil */
   feedSize(PFEED[p]); requestAnimationFrame(() => feedSize(PFEED[p]));
   document.body.classList.add('appOn'); scrollTo(0, 0);

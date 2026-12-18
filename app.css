@@ -519,11 +519,6 @@ body.appOn #appV{padding-bottom:0}
 }
 
 /* sekme geçişi: yeni sayfa kayarak gelir */
-.pgInR :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars){animation:pgInR .3s cubic-bezier(.2,.8,.2,1)}
-.pgInL :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars){animation:pgInL .3s cubic-bezier(.2,.8,.2,1)}
-@keyframes pgInR{from{transform:translateX(48px)}to{transform:none}}
-@keyframes pgInL{from{transform:translateX(-48px)}to{transform:none}}
-@media (prefers-reduced-motion:reduce){.pgInR,.pgInL,.pgInR *,.pgInL *{animation:none!important}}
 /* Programım: yapılan dersin yeşil çerçevesi kaldırıldı (✓ düğmesi yeşil kalır) */
 .slot.done{box-shadow:none}
 /* alt profil satırı her sekmede aynı boyda (kutular eşit boyda kalsın) */

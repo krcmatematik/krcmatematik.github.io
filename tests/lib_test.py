@@ -139,6 +139,21 @@ with sync_playwright() as p:
             pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
             mn = pg.evaluate("Math.min(...window.__op)"); print('blink', pn, 'min opacity', mn); res.append(mn)
         assert all(m > 0.99 for m in res)
+    elif MODE == 'wiggle':
+        out = []
+        for a, b in [('home', 'prog'), ('prog', 'notes'), ('notes', 'pay'), ('pay', 'home'), ('home', 'notes')]:
+            pg.click('#tabbar button[data-page="%s"]' % a); pg.wait_for_timeout(800)
+            pg.evaluate("w => window.__want = w", {'prog': 'tabProg', 'notes': 'tabNotes', 'pay': 'tabPay', 'home': 'tabHome'}[b])
+            pg.evaluate("() => { window.__xs = []; const t0 = performance.now(); const f = () => { const s = [...document.querySelectorAll('#appV > section, #appV section')].find(x => x.offsetParent && x.querySelector('.feed') && x.querySelector('.feed').offsetParent && x.id === window.__want); const d = s && s.querySelector('.post:not(.clone) .day, .post:not(.clone) > *'); window.__xs.push(d ? Math.round(d.getBoundingClientRect().left) : null); if (performance.now() - t0 < 700) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
+            pg.click('#tabbar button[data-page="%s"]' % b); pg.wait_for_timeout(800)
+            xs = [x for x in pg.evaluate('window.__xs') if x is not None]
+            fin = xs[-1]; seen = []
+            for x in xs:
+                if not seen or seen[-1] != x: seen.append(x)
+            # kıvırtma: son yerin solundan sağına (ya da tersine) birden fazla geçiş, ya da önce son yerde görünüp sonra uzaklaşma
+            dd = [seen[i] - seen[i-1] for i in range(1, len(seen))]; back = any(d > 0 for d in dd) and any(d < 0 for d in dd)
+            print('wiggle', a, '->', b, 'path', seen[:14], 'final', fin, 'BAD' if back else 'OK'); out.append(back)
+        assert not any(out)
     elif MODE == 'sweep':
         sizes = [(390, 844), (412, 915), (360, 740), (750, 1100), (800, 1280), (1100, 700), (1388, 837), (1728, 1080), (1366, 657), (1920, 960), (716, 860), (1280, 600)]
         bad = []
@@ -203,7 +218,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -470,7 +485,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
