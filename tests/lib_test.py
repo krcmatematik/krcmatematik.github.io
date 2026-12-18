@@ -132,6 +132,11 @@ with sync_playwright() as p:
             pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
             pg.evaluate("() => { window.__op = []; const t0 = performance.now(); const f = () => { const s = document.querySelector('section:not([hidden]) .feed'); const v = [...document.querySelectorAll('#appV section')].filter(x => x.offsetParent).map(x => +getComputedStyle(x).opacity); window.__op.push(Math.min(1, ...v, ...[...document.querySelectorAll('#appV section .feed')].filter(x=>x.offsetParent).map(x => +getComputedStyle(x).opacity))); if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
             pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(120); pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
+            nx = {'prog': 'notes', 'home': 'prog', 'notes': 'pay', 'pay': 'home'}[pn]
+            pg.evaluate("() => { window.__op = []; const t0 = performance.now(); const f = () => { window.__op.push(Math.min(1, ...[...document.querySelectorAll('#appV section, #appV section *')].filter(x => x.offsetParent && x.getAnimations().length).map(x => +getComputedStyle(x).opacity))); if (performance.now() - t0 < 600) requestAnimationFrame(f); }; requestAnimationFrame(f); }")
+            pg.click('#tabbar button[data-page="%s"]' % nx); pg.wait_for_timeout(700)
+            m1 = pg.evaluate("Math.min(...window.__op)"); print('blink first tap', pn, '->', nx, m1); res.append(m1)
+            pg.click('#tabbar button[data-page="%s"]' % pn); pg.wait_for_timeout(700)
             mn = pg.evaluate("Math.min(...window.__op)"); print('blink', pn, 'min opacity', mn); res.append(mn)
         assert all(m > 0.99 for m in res)
     elif MODE == 'sweep':
