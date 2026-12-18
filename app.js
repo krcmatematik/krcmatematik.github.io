@@ -981,8 +981,6 @@ const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (okThumb(n
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
 function renderNotes() {
   { const n = notes.filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.textContent = n ? n + ' dosya' : 'Henüz dosya yok'; }
-  $('nq').hidden = hide; $('noteAdd').hidden = hide;
-  if (hide) { $('notesL').innerHTML = hiddenBox(); return; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
   const list = notes.filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   libG = libFix(list, libG, !q);
@@ -1578,7 +1576,8 @@ function renderPay() {
   if (ae && ae.tagName === 'INPUT' && $('payL').contains(ae)) { payWait = true; return; }
   payWait = false;
   $('mT').textContent = monthName(mSel);
-  if (hide) { $('pStats').innerHTML = ''; $('payL').innerHTML = hiddenBox(); return; }
+  /* bilgiler gizliyken kutular kalır, içlerindeki tutar ve sayılar ••• görünür */
+  const H = '•••';
   const list = payStudents();
   /* yeniden çizince en başa dönmesin: ekranda hangi öğrenci varsa ona geri dön */
   let keepSid = null; const of = $('payFeed');
@@ -1594,18 +1593,18 @@ function renderPay() {
     const pl = pays.filter(p => p.month === mSel && p.sid === k);
     const row = (l, v, cls) => `<div class="pr${cls ? ' ' + cls : ''}"><span>${l}</span>${v}</div>`;
     const isM = !(f.per > 0) && f.monthly > 0;
-    return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${st[0]}">${esc(st[1])}</span></div>
+    return `<div class="post" data-day="${list.findIndex(x => x[0] === k)}"><section class="day ppage" data-sid="${esc(k)}" data-name="${esc(name)}"><div class="ph"><b>${esc(name)}</b><span class="chip ${hide ? 'c-none' : st[0]}">${hide ? H : esc(st[1])}</span></div>
       ${row('Ödeme şekli', `<span class="pmode" role="group" aria-label="${esc(name)} ödeme şekli"><button type="button" data-pmode="aylik" class="${pes ? '' : 'on'}">Aylık</button><button type="button" data-pmode="pesin" class="${pes ? 'on' : ''}">Peşin</button></span>`)}
-      ${row(isM ? 'Aylık ücret' : 'Ders başı ücret', isM ? `<b>${esc(money(f.monthly))}</b>` : `<label class="ped"><input class="pfee" inputmode="decimal" enterkeyhint="done" placeholder="Yazın" value="${f.per > 0 ? esc(amtStr(f.per)) : ''}" aria-label="${esc(name)} ders başı ücret"> ₺ <i aria-hidden="true">✎</i></label>`)}
-      ${row('Bu ay yapılan ders', `<label class="ped"><input class="pdone" inputmode="numeric" enterkeyhint="done" value="${done}" aria-label="${esc(name)} bu ay yapılan ders"> ders <i aria-hidden="true">✎</i></label>`)}
-      ${row(pes ? 'Bu ay tutar' : 'Bu ay borç', `<b>${esc(money(fee))}</b>`, 'big')}
-      ${row('Ödenen', `<b class="okc">${esc(money(paid))}</b>`)}
-      ${pes ? `<div class="gEmpty">Peşin ödüyor: dersi “✓ yapıldı” işaretlediğiniz anda ${f.per > 0 ? esc(money(f.per)) : 'ücreti'} ödenmiş sayılır.</div>` : `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>
-      ${pl.length ? pl.map(p => `<div class="pyl2" data-pid="${esc(p.id)}"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" class="ic" data-pedit aria-label="Ödemeyi düzelt">✎</button><button type="button" class="ic" data-pdel aria-label="Ödemeyi sil">×</button></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
-      <div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}
+      ${hide ? row(isM ? 'Aylık ücret' : 'Ders başı ücret', `<b>${H}</b>`) : row(isM ? 'Aylık ücret' : 'Ders başı ücret', isM ? `<b>${esc(money(f.monthly))}</b>` : `<label class="ped"><input class="pfee" inputmode="decimal" enterkeyhint="done" placeholder="Yazın" value="${f.per > 0 ? esc(amtStr(f.per)) : ''}" aria-label="${esc(name)} ders başı ücret"> ₺ <i aria-hidden="true">✎</i></label>`)}
+      ${hide ? row('Bu ay yapılan ders', `<b>${H}</b>`) : row('Bu ay yapılan ders', `<label class="ped"><input class="pdone" inputmode="numeric" enterkeyhint="done" value="${done}" aria-label="${esc(name)} bu ay yapılan ders"> ders <i aria-hidden="true">✎</i></label>`)}
+      ${row(pes ? 'Bu ay tutar' : 'Bu ay borç', `<b>${hide ? H : esc(money(fee))}</b>`, 'big')}
+      ${row('Ödenen', `<b class="okc">${hide ? H : esc(money(paid))}</b>`)}
+      ${pes ? `<div class="gEmpty">Peşin ödüyor: dersi “✓ yapıldı” işaretlediğiniz anda ${f.per > 0 && !hide ? esc(money(f.per)) : 'ücreti'} ödenmiş sayılır.</div>` : `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>
+      ${hide ? `<div class="gEmpty">${pl.length ? pl.length + ' ödeme · ' + H : 'Bu ay ödeme yok.'}</div>` : pl.length ? pl.map(p => `<div class="pyl2" data-pid="${esc(p.id)}"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" class="ic" data-pedit aria-label="Ödemeyi düzelt">✎</button><button type="button" class="ic" data-pdel aria-label="Ödemeyi sil">×</button></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
+      ${hide ? '' : `<div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}`}
       <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
   });
-  $('payInfo').textContent = monthName(mSel) + ' · Alınan ' + money(got) + (exp > got ? ' · Bekleyen ' + money(exp - got) : '');
+  $('payInfo').textContent = hide ? monthName(mSel) + ' · Bilgiler gizli' : monthName(mSel) + ' · Alınan ' + money(got) + (exp > got ? ' · Bekleyen ' + money(exp - got) : '');
   $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
   if (rows.length) {
