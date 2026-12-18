@@ -1772,7 +1772,7 @@ function homeDate() { const n = new Date(); return n.getDate() + ' ' + TRM[n.get
 function renderHome() {
   const box = $('homeV'); if (!box) return;
   const h = new Date().getHours(), hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-  const stu = selfStu(), who = stu ? (greet ? ' ' + greet : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
+  const stu = selfStu() || (me && me.user_metadata && me.user_metadata.kind === 'parent'), who = stu ? (greet ? ' ' + greet : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
   const ti = (new Date().getDay() + 6) % 7, [d, , list] = DAYS[ti], dt = weekDate(ti);
   const now = String(h).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
   const les = list.map(s => ({ s, v: slots[key(d, s)], m: (marks[dt + '|' + key(d, s)] || {}).status })).filter(x => x.v);
