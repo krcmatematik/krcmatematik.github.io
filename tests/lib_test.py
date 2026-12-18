@@ -126,6 +126,23 @@ with sync_playwright() as p:
                 q = pg.evaluate("() => { const b = document.querySelector('#tAbar').getBoundingClientRect(), f = document.getElementById('nFeed'), fr = f.getBoundingClientRect(), d = f.querySelector(':scope > .post:not(.clone) .day').getBoundingClientRect(), p = d.top - f.querySelector(':scope > .post:not(.clone)').getBoundingClientRect().top; return [Math.round(b.left), Math.round(d.right + 14), Math.round(b.bottom), Math.round(fr.top + p + d.height)]; }")
                 print('resize', w, h, q); pg.screenshot(path=str(OUT / ('rs_%d.png' % w)))
                 assert abs(q[0] - q[1]) < 3 and abs(q[2] - q[3]) < 3
+    elif MODE == 'sweep':
+        sizes = [(390, 844), (412, 915), (360, 740), (750, 1100), (800, 1280), (1100, 700), (1388, 837), (1728, 1080), (1366, 657), (1920, 960), (716, 860), (1280, 600)]
+        bad = []
+        for w, h in sizes:
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(450)
+            for pgname, bar, feed in [('prog', '#todayV .abar', 'tFeed'), ('notes', '#tAbar', 'nFeed')]:
+                pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(700)
+                g = "([b,f]) => { const r = document.querySelector(b).getBoundingClientRect(), fe = document.getElementById(f), fr = fe.getBoundingClientRect(), p = fe.querySelector(':scope > .post:not(.clone)'), d = p.querySelector('.day') || p; return [Math.round(r.left), Math.round(r.right), Math.round(r.top), Math.round(r.bottom), Math.round(d.getBoundingClientRect().right), innerWidth, innerHeight, Math.round(fr.bottom)]; }"
+                a = pg.evaluate(g, [bar, feed])
+                pg.evaluate("f => { const e=document.getElementById(f); e.style.scrollSnapType='none'; e.style.scrollBehavior='auto'; e.scrollTop += Math.round(e.clientHeight*0.4); }", feed); pg.wait_for_timeout(400)
+                m = pg.evaluate(g, [bar, feed])
+                pg.evaluate("f => { const e=document.getElementById(f); e.style.scrollSnapType=''; e.scrollTop -= Math.round(e.clientHeight*0.4); }", feed); pg.wait_for_timeout(300)
+                ok = abs(a[2]-m[2]) < 3 and abs(a[0]-m[0]) < 3 and a[1] <= a[5] and a[3] <= a[6] - 60 and a[2] >= 0
+                print('sweep', w, h, pgname, 'settled', a[:4], 'midscroll', m[:4], 'OK' if ok else 'BAD')
+                if not ok: bad.append((w, h, pgname)); pg.screenshot(path=str(OUT / ('sw_%d_%s.png' % (w, pgname))))
+        pg.set_viewport_size({'width': 400, 'height': 860}); pg.wait_for_timeout(400)
+        print('sweep bad', bad); assert not bad
     elif MODE == 'loop':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); pg.wait_for_timeout(500)
@@ -173,7 +190,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -440,7 +457,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
