@@ -2005,4 +2005,11 @@ function start() {
 }
 if (window.supabase) start();
 else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventListener('error', start); }
+/* ilk açılışta (önbellek yokken) yazı tipi ya da veri geç gelince yan düğmeleri yeniden yerleştir */
+(function () {
+  let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { try { alignCards(); placeBars(); } catch (e) {} }, 150); };
+  try { document.fonts.ready.then(again); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', again); } catch (e) {}
+  if ('ResizeObserver' in window) { const ro = new ResizeObserver(again); ['tFeed', 'nFeed', 'pFeed', 'hFeed', 'payFeed', 'sNFeed', 'appV'].forEach(id => { const el = $(id); if (el) ro.observe(el); }); document.querySelectorAll('.phead').forEach(el => ro.observe(el)); }
+  addEventListener('load', again);
+})();
 })();
