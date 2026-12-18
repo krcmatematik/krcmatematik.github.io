@@ -150,16 +150,20 @@ with sync_playwright() as p:
         # başka öğretmenin herkese açık dosyaları kitaplıkta görünür, düzenlenemez; kendi dosyası iki kez görünmez
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(900)
         info = pg.text_content('#nInfo'); print('pubnotes info', info)
-        has = pg.evaluate("() => !!document.querySelector('#notesL .ncard[data-pid=\"pz1\"]') || [...document.querySelectorAll('#notesL summary')].some(x => /Yazılıya/.test(x.textContent))")
-        print('pubnotes has', has); assert info.startswith('5 ') and has, info
-        # yayıncı etiketi görünür; dosyayı seçip ✎'ye basınca düzenleme açılmaz
-        pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"]'); if (c) { c.closest('details') && (c.closest('details').open = true); } }")
-        c = pg.query_selector('#notesL .ncard[data-pid="pz1"]')
-        if c: c.scroll_into_view_if_needed(); c.click(); pg.wait_for_timeout(300)
-        print('pubnotes tag', pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"] .ntag'); return c && c.textContent; }"))
-        pg.click('#tAbar [data-pa="edit"]'); pg.wait_for_timeout(400)
-        print('pubnotes edit sheet open?', pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')"), 'toast', pg.evaluate("() => (document.querySelector('.toast, #toast') || {}).textContent"))
-        assert not pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')")
+        if not os.environ.get('ANON'):
+            # e-postayla kayıtlı öğretmen: başkalarının dosyaları eklenmez
+            assert info.startswith('4 '), info; print('pubnotes e-postalı öğretmen: eklenmedi')
+        else:
+            has = pg.evaluate("() => !!document.querySelector('#notesL .ncard[data-pid=\"pz1\"]') || [...document.querySelectorAll('#notesL summary')].some(x => /Yazılıya/.test(x.textContent))")
+            print('pubnotes has', has); assert info.startswith('5 ') and has, info
+            # yayıncı etiketi görünür; dosyayı seçip ✎'ye basınca düzenleme açılmaz
+            pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"]'); if (c) { c.closest('details') && (c.closest('details').open = true); } }")
+            c = pg.query_selector('#notesL .ncard[data-pid="pz1"]')
+            if c: c.scroll_into_view_if_needed(); c.click(); pg.wait_for_timeout(300)
+            print('pubnotes tag', pg.evaluate("() => { const c = document.querySelector('#notesL .ncard[data-pid=\"pz1\"] .ntag'); return c && c.textContent; }"))
+            pg.click('#tAbar [data-pa="edit"]'); pg.wait_for_timeout(400)
+            print('pubnotes edit sheet open?', pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')"), 'toast', pg.evaluate("() => (document.querySelector('.toast, #toast') || {}).textContent"))
+            assert not pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')")
     elif MODE == 'authback':
         pg.wait_for_timeout(900)
         if pg.is_visible('#splash'): pg.click('#splash'); pg.wait_for_timeout(600)

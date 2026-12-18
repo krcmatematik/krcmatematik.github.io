@@ -1021,11 +1021,13 @@ async function renameFolder(g, t) {
 }
 const fileBtns = (n, attr, ov) => (n.file_path ? '<div class="tw">' + (okThumb(n.thumb) ? `<button type="button" class="fthumb" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç"><img src="${esc(n.thumb)}" alt="" loading="lazy"></button>` : `<button type="button" class="fthumb ph" ${attr}="${esc(n.id)}" aria-label="Dosyayı aç">${PDF_ICON}</button>`) + (ov || '') + '</div>' : '') + (n.file_path ? `<button type="button" class="fbtn" ${attr}="${esc(n.id)}">${PDF_ICON}<span>${esc(n.file_name || 'Dosya.pdf')} <small>${esc(fmtSize(n.file_size))}</small></span></button>` : '')
   + (okLink(n.link_url) ? `<a class="fbtn lnkb" href="${esc(n.link_url)}" target="_blank" rel="noopener">${LINK_ICON}<span>${esc(n.body && !n.file_path ? n.body.split('\n')[0].slice(0, 60) : 'Bağlantıyı aç')} <small>${esc(linkHost(n.link_url))}</small></span></a>` : '');
-/* başka öğretmenlerin herkese açık paylaştığı dosyalar (ör. KRC Matematik'in yazılıya hazırlık PDF'leri): kitaplıkta salt okunur görünür */
+/* başka öğretmenlerin herkese açık paylaştığı dosyalar (ör. KRC Matematik'in yazılıya hazırlık PDF'leri): misafir hesapların kitaplığında salt okunur görünür */
 let pubNotes = [];
 const libAll = () => pubNotes.length ? notes.concat(pubNotes.filter(p => !notes.some(n => n.id === p.id))) : notes;
 async function loadPubNotes() {
   if (!sb) return;
+  /* e-postayla kaydolmuş öğretmenler kendi dosyalarını paylaşır: onların kitaplığına başkalarının dosyaları eklenmez (misafirler, öğrenciler ve veliler görür) */
+  if (!isAnon()) { if (pubNotes.length) { pubNotes = []; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} } return; }
   let r; try { r = await sb.rpc('public_library'); } catch (e) { return; }
   if (r.error || !Array.isArray(r.data)) return;
   const mine = new Set(notes.map(n => n.id));
