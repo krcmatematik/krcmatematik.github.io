@@ -421,7 +421,9 @@ function placeBars() {
   const sec = PAGES[page] && $(PAGES[page][0]), h1 = sec && sec.querySelector('.phead h1');
   if (innerWidth >= 700 && h1 && h1.offsetParent && !$('appV').hidden) {
     const hr = h1.getBoundingClientRect(), fe = $(PFEED[page]), fr = fe && fe.offsetParent ? fe.getBoundingClientRect() : sec.getBoundingClientRect();
-    let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; } else x = fr.right - 46;
+    /* ⋯ her sekmede aynı dikey hizada: yan düğmelerin sütunu (kutunun 14px sağı, 48px genişlik); yer yoksa kutunun sağ köşesi */
+    let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; }
+    else { const card = sec.querySelector('.post:not(.clone)>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr; x = cr.right + 66 <= innerWidth ? cr.right + 14 + 24 - 23 : fr.right - 46; }
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }

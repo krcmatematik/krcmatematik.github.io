@@ -562,3 +562,13 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 .addc{background:transparent;border:2px solid var(--or);box-shadow:none}
 .addc::before,.addc::after{background:var(--or);width:15px;height:2.5px}
 .addc:hover{box-shadow:none;background:rgba(242,122,26,.08)}
+/* yoğun turuncu yerine alttaki sekme düğmeleri gibi saydam görünüm: açık zemin + turuncu yazı */
+.btn:not(.sec):not(.red),.btn.prow.pact,.lpage .yazadd,.toast button{background:rgba(242,122,26,.12);color:var(--orD);box-shadow:none}
+.btn:not(.sec):not(.red):active{background:rgba(242,122,26,.22)}
+.tag{background:rgba(242,122,26,.14);color:var(--orD)}
+.ghost[aria-pressed=true],.ghost.hot{background:rgba(242,122,26,.14);border-color:transparent;color:var(--orD)}
+.story.cur i{background:rgba(242,122,26,.14);color:var(--orD)}
+.gchips button[aria-pressed=true]{background:rgba(242,122,26,.14);color:var(--orD)}
+.pyl2 .ic.ok{background:rgba(242,122,26,.14);color:var(--orD)}
+.pmode button.on{background:var(--card);color:var(--orD);box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.pic::after{background:var(--card);color:var(--orD);box-shadow:0 0 0 2px var(--or)}
