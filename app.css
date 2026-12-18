@@ -558,3 +558,7 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 .addc::before,.addc::after{content:"";position:absolute;left:50%;top:50%;width:16px;height:3px;border-radius:2px;background:#fff;transform:translate(-50%,-50%)}
 .addc::after{transform:translate(-50%,-50%) rotate(90deg)}
 .addc:hover{box-shadow:0 6px 16px rgba(242,122,26,.45)}.addc:active{transform:scale(.9)}
+/* + düğmesi saydam: turuncu ince çerçeve, ortada düzgün turuncu artı */
+.addc{background:transparent;border:2px solid var(--or);box-shadow:none}
+.addc::before,.addc::after{background:var(--or);width:15px;height:2.5px}
+.addc:hover{box-shadow:none;background:rgba(242,122,26,.08)}
