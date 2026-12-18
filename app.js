@@ -423,7 +423,10 @@ function placeBars() {
     const hr = h1.getBoundingClientRect(), fe = $(PFEED[page]), fr = fe && fe.offsetParent ? fe.getBoundingClientRect() : sec.getBoundingClientRect();
     /* ⋯ her sekmede aynı dikey hizada: yan düğmelerin sütunu (kutunun 14px sağı, 48px genişlik); yer yoksa kutunun sağ köşesi */
     let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; }
-    else { const card = sec.querySelector('.post:not(.clone)>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr; x = cr.right + 66 <= innerWidth ? cr.right + 14 + 24 - 23 : fr.right - 46; }
+    else { const card = sec.querySelector('.post:not(.clone)>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr;
+      /* sekme kayarken ölçülse de son yeri: kaymayı çıkar */
+      let tx = 0; try { const tr = fe ? getComputedStyle(fe).transform : 'none'; if (tr && tr !== 'none') tx = new DOMMatrixReadOnly(tr).m41; } catch (e) {}
+      const right = cr.right - tx; x = right + 66 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }

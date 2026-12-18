@@ -79,7 +79,18 @@ with sync_playwright() as p:
     # açılış animasyonu: dokununca hemen geçilir
     if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
-    if MODE == 'homefit':
+    if MODE == 'morepos':
+        xs = []
+        for pgname in ['pay', 'pay', 'home', 'home', 'prog', 'notes']:
+            pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(60)
+            J = "(() => { const m = document.getElementById('moreB').getBoundingClientRect(); const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post:not(.clone)>.day, #nFeed .post:not(.clone)>.day, #payFeed .post:not(.clone)>.day')].find(x => x.offsetParent); const r = v.getBoundingClientRect(); const h = [...document.querySelectorAll('.phead h1')].find(x => x.offsetParent).getBoundingClientRect(); return [Math.round(m.left), Math.round(m.top), Math.round(r.top), Math.round(r.height), Math.round(h.top)].join(','); })()"
+            a = pg.evaluate(J)
+            pg.wait_for_timeout(600)
+            b = pg.evaluate(J)
+            xs.append((pgname, a, b))
+        print('more x', xs)
+        assert all(a == b for _, a, b in xs) and len(set(b for _, _, b in xs)) == 1, xs
+    elif MODE == 'homefit':
         r = pg.evaluate("(() => { const d = document.querySelector('#hFeed .post>.day').getBoundingClientRect(); const po = document.querySelector('#hFeed .poster').getBoundingClientRect(); const tb = document.getElementById('tabbar').getBoundingClientRect(); return [Math.round(d.bottom), Math.round(po.bottom), Math.round(tb.top), innerHeight]; })()")
         print('homefit card bottom, poster bottom, tabbar top, h', r)
         assert r[1] <= r[2] + 1
@@ -139,7 +150,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -405,7 +416,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
