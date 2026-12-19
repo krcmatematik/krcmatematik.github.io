@@ -1205,12 +1205,18 @@ const codeLink = c => 'https://krcmatematik.github.io/?ogretmen=' + encodeURICom
 let myCode = '';
 async function ensureCode() {
   if (!sb || !me || myCode) return;
-  const base = slug(bTxt(brand1, 'KRC') + ' ' + bTxt(brand2, 'Matematik')) || 'ogretmen';
-  for (let i = 0; i < 6 && !myCode; i++) {
-    const c = i ? base + '-' + (i + 1) : base;
+  /* marka adını değiştirmemiş öğretmen "krc-matematik" kodunu almasın: "ogretmen-xxxx" alır.
+     Adı alınmışsa önce -2…-4, sonra rastgele ek denenir (eskiden 6 deneme bitince hiç kod alınamıyor, her açılışta 6 hata veriyordu) */
+  const own = !!((brand1 && brand1.trim()) || (brand2 && brand2.trim()));
+  const base = (own && slug(bTxt(brand1, '') + ' ' + bTxt(brand2, ''))) || 'ogretmen';
+  const rnd = () => Math.random().toString(36).slice(2, 6);
+  const tries = own ? [base, base + '-2', base + '-3', base + '-4'] : [];
+  for (let i = 0; i < 5; i++) tries.push(base + '-' + rnd());
+  for (const c of tries) {
+    if (myCode) break;
     if (c.length < 3) continue;
     const r = await sb.from('programs').upsert({ user_id: me.id, invite_code: c, updated_at: new Date().toISOString() });
-    if (!r.error) myCode = c; else if (!/duplicate|unique|23505/i.test(String(r.error.message || r.error.code))) return;
+    if (!r.error) myCode = c; else if (!/duplicate|unique|23505|409/i.test(String(r.error.message || '') + ' ' + String(r.error.code || '') + ' ' + String(r.status || ''))) return;
   }
 }
 const bosLink = c => 'https://krcmatematik.github.io/?bos=' + encodeURIComponent(c);

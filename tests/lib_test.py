@@ -32,7 +32,7 @@ FAKE = """
     const b = {
       _t: table,
       select(){return b}, eq(){return b}, order(){return b}, in(){return b}, limit(){return b}, neq(){return b}, gte(){return b}, in(){return b}, is(){return b},
-      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
+      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
       single(){ return res(b._ins ? Object.assign({id:'new'+Date.now(), created_at:new Date().toISOString()}, b._ins) : null) },
       maybeSingle(){ if (table==='profiles') return res(MODE==='student' ? {role:'student'} : null); return res(null) },
       then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2'})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
@@ -351,7 +351,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -594,6 +594,12 @@ with sync_playwright() as p:
         print('pesin', pg.text_content('.post:not(.clone) .ppage .chip'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
         pg.screenshot(path=str(OUT / 'pay_pesin.png'))
         assert ('Peşin' in pg.text_content('.post:not(.clone) .ppage .chip') or 'Ders yok' in pg.text_content('.post:not(.clone) .ppage .chip')) and pg.locator('.post:not(.clone) .ppage >> nth=0 >> .addp').count() == 0
+    elif MODE == 'invcode':
+        # marka adı girilmemiş yeni öğretmen: "krc-matematik" kodları alınmış olsa da bir kod alabilmeli
+        pg.wait_for_timeout(1500)
+        pg.evaluate("() => document.getElementById('icB').click()"); pg.wait_for_timeout(1200)
+        l = pg.text_content('#icL'); t = pg.evaluate('window.__codeTries || 0'); print('invcode', l, 'krc denemesi', t)
+        assert '?bos=ogretmen-' in l and t == 0, l
     elif MODE == 'paypesin':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
@@ -659,7 +665,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
