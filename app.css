@@ -603,4 +603,10 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 .sr-mug{fill:var(--card);stroke:var(--orD);stroke-width:2.5}.sr-handle{fill:none;stroke:var(--orD);stroke-width:2.5}
 .sr-steam{fill:none;stroke:var(--soft);stroke-width:2;stroke-linecap:round;animation:srS 3s ease-in-out infinite}@keyframes srS{0%,100%{opacity:.2}50%{opacity:.65}}
 @media (prefers-reduced-motion:reduce){.sr-z,.sr-steam,.sr-feet{animation:none}}
-.sunRest.photo img{width:100%;height:auto;display:block;border-radius:16px;aspect-ratio:16/9;object-fit:cover}
+.sunRest+.rest{display:none}.sunRest .lnk{font-size:13px;margin-top:2px}
+/* resim kutuya sığsın: kart boyuna göre küçülür, yazı hep görünür */
+.day:has(.sunRest.photo){display:flex;flex-direction:column}
+.sunRest.photo{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;margin-bottom:0}
+.sunRest.photo img{flex:0 1 auto;min-height:70px;height:auto;width:100%;aspect-ratio:16/9;object-fit:contain;display:block;border-radius:16px}
+.sunRest.photo figcaption{flex:none}
+@media (max-height:520px) and (orientation:landscape){.sunRest figcaption span{display:none}.sunRest.photo img{min-height:40px}.sunRest figcaption b{font-size:14px}.sunRest{padding-top:4px}}
