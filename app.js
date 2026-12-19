@@ -283,6 +283,29 @@ addEventListener('online', () => { netState(); flushQ().then(() => { if (me || u
 netState();
 
 /* ---------- render ---------- */
+/* boş pazar: kanepede uyuklayan matematikçi (özgün çizim) */
+/* Ali hocanın hesabında kendi karakteriyle (pazar.webp), diğer hesaplarda çizimle */
+const OWNER_ID = 'c1a87efe-072a-45b0-b15c-2feb9743ba22';
+const sundayRest = () => me && me.id === OWNER_ID
+  ? `<figure class="sunRest photo" aria-label="Pazar günü dinlenme"><img src="pazar.webp" width="960" height="540" alt="Kanepede uyuyan Ali hoca, karnında kedi" loading="lazy" decoding="async"><figcaption><b>Bugün Ali hocayı kimse aramasın.</b><span>Pazar: dinlenme denklemi çözülüyor 😴</span></figcaption></figure>`
+  : SUNDAY_REST;
+const SUNDAY_REST = `<figure class="sunRest" aria-label="Pazar günü dinlenme"><svg viewBox="0 0 320 190" role="img" aria-hidden="true">
+  <ellipse cx="160" cy="178" rx="138" ry="7" class="sr-sh"/>
+  <rect x="34" y="62" width="252" height="58" rx="22" class="sr-back"/>
+  <rect x="30" y="108" width="260" height="46" rx="16" class="sr-sofa"/>
+  <rect x="14" y="84" width="40" height="78" rx="18" class="sr-arm"/><rect x="266" y="84" width="40" height="78" rx="18" class="sr-arm"/>
+  <rect x="30" y="158" width="10" height="16" rx="3" class="sr-leg"/><rect x="280" y="158" width="10" height="16" rx="3" class="sr-leg"/>
+  <g transform="rotate(-8 80 96)"><rect x="40" y="86" width="84" height="24" rx="5" class="sr-book"/><rect x="40" y="105" width="84" height="5" class="sr-pages"/><text x="82" y="101" class="sr-bookt">MATEMATİK</text></g>
+  <path d="M112 102 C150 82 220 84 262 96 L264 126 C210 118 150 120 112 128 Z" class="sr-blanket"/>
+  <path d="M132 100 l10 22 M162 92 l10 26 M192 90 l10 28 M222 92 l10 28 M248 95 l8 26" class="sr-stripe"/>
+  <g class="sr-feet"><rect x="256" y="90" width="22" height="13" rx="6" class="sr-sock"/><rect x="258" y="105" width="22" height="13" rx="6" class="sr-sock"/><text x="267" y="100.5" class="sr-pi">π</text><text x="269" y="115.5" class="sr-pi">π</text></g>
+  <circle cx="98" cy="84" r="23" class="sr-face"/>
+  <path d="M84 70 q14 -18 30 -4" class="sr-hair"/>
+  <path d="M86 84 q5 4 10 0 M102 84 q5 4 10 0" class="sr-eye"/><path d="M93 95 q5 3 10 0" class="sr-eye"/>
+  <circle cx="84" cy="91" r="3.5" class="sr-blush"/><circle cx="113" cy="91" r="3.5" class="sr-blush"/>
+  <g class="sr-z"><text x="124" y="56">z</text><text x="140" y="40">z</text><text x="158" y="22">Z</text></g>
+  <g class="sr-cup"><rect x="292" y="152" width="20" height="20" rx="5" class="sr-mug"/><path d="M312 157 q7 4 0 10" class="sr-handle"/><path class="sr-steam" d="M297 146 q-4 -6 0 -12 q4 -6 0 -12 M306 146 q-4 -6 0 -12 q4 -6 0 -12"/></g
+></svg><figcaption><b>Bugün x'i kimse aramasın.</b><span>Pazar: dinlenme denklemi çözülüyor 😴</span></figcaption></figure>`;
 function render() {
   { const t = (new Date().getDay() + 6) % 7, p = ALL[t][0] + '-'; document.body.classList.toggle('noToday', !Object.keys(slots).some(k => k.startsWith(p))); }
   const q = hide ? '' : $('q').value.trim().toLocaleLowerCase('tr');
@@ -321,7 +344,7 @@ function render() {
   $('todayV').innerHTML = !any
     ? `<div class="rest empty"><h2>Programınız henüz boş</h2><p>Önce ders verdiğiniz günleri ve saatleri ekleyin, sonra her saate öğrencinizi yazın.</p><button type="button" class="btn" data-hours>Ders saatlerini ekle</button></div>`
     : feedHtml(DAYS.map((x, i) => i), i => DAYS[i][1], i => DAYS[i][2].length,
-        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div><div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>${poster(DAYS[i][1])}`), 'tFeed') + abar;
+        i => (DAYS[i][2].length ? card(i, true) : `<section class="day${i === today ? ' today' : ''}"><div class="dh"><h2>${DAYS[i][1]}${i === today ? '<span class="tag">Bugün</span>' : ''}</h2><small>ders yok</small></div>${DAYS[i][0] === 'paz' ? sundayRest() : ''}<div class="rest">Bu gün ders yok. <button type="button" class="lnk" data-hours>Saat ekle</button></div></section>${poster(DAYS[i][1])}`), 'tFeed') + abar;
   feedInit('tFeed');
   $('sum').innerHTML = `<b class="bh">Bu hafta </b><span>${full}</span> / ${total} saat dolu`;
   $('meter').style.width = (total ? full / total * 100 : 0) + '%';
