@@ -230,7 +230,7 @@ async function loadAll(quiet) {
       sb.from('students').select('sid,name,date,topic,hw,hw_done'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson,pay_mode'),
-      sb.from('payments').select('id,sid,name,amount,month,paid_on,note').order('paid_on', { ascending: false }),
+      sb.from('payments').select('id,sid,name,amount,month,paid_on,note,lessons,upto,owed,created_at').order('paid_on', { ascending: false }),
       sb.from('lesson_marks').select('d,k,sid,name,status').gte('d', ymd(since)),
       sb.from('lesson_adjust').select('sid,month,extra')
     ]);
@@ -248,7 +248,7 @@ async function loadAll(quiet) {
     if (!fe.error) { const f = {}; (fe.data || []).forEach(r => f[r.sid] = { name: r.name, monthly: Number(r.monthly) || 0, per: Number(r.per_lesson) || 0, pesin: r.pay_mode === 'pesin' }); fees = f; }
     if (mk && !mk.error) { const m = {}; (mk.data || []).forEach(r => m[r.d + '|' + r.k] = { sid: r.sid, name: r.name, status: r.status }); marks = m; }
     if (aj && !aj.error) { const a = {}; (aj.data || []).forEach(r => { if (r.extra) a[r.sid + '|' + r.month] = r.extra; }); adj = a; }
-    if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0 }));
+    if (!py.error) pays = (py.data || []).map(r => ({ ...r, amount: Number(r.amount) || 0, owed: r.owed == null ? null : Number(r.owed) }));
     const noHours = !p.data || p.data.hours == null;
     setHours(noHours ? STD_HOURS : p.data.hours);
     if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
@@ -1627,6 +1627,37 @@ function payStudents() {
   return [...m.entries()].sort((a, b) => a[1].localeCompare(b[1], 'tr'));
 }
 const paidOf = k => pays.filter(p => p.month === mSel && p.sid === k).reduce((a, p) => a + p.amount, 0);
+/* ---- ödeme dönemi: "Ödeme al" denince ders sayacı sıfırlanır; sayaç son ödemeden sonra yapılan dersleri sayar ---- */
+const hm = d => String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+const nowStamp = () => { const d = new Date(); return ymd(d) + ' ' + hm(d); };
+const markStamp = key => key.slice(0, 10) + ' ' + (key.split('-').pop() || '0000');
+const payCut = p => p.upto || (p.created_at ? (d => ymd(d) + ' ' + hm(d))(new Date(p.created_at)) : (p.paid_on || '0000-00-00') + ' 2359');
+const paysOf = k => pays.filter(p => p.sid === k).sort((a, b) => payCut(b).localeCompare(payCut(a)));
+const legacyAdj = k => Object.entries(adj).filter(([x]) => x.startsWith(k + '|') && /^\d{4}-\d{2}$/.test(x.slice(k.length + 1))).reduce((a, [, v]) => a + v, 0);
+/* ders başı ücretle aylık ödeyenler dönemle hesaplanır; peşin ödeyenler ve sabit aylık ücretliler eskisi gibi ay ay */
+const isPeriod = k => { const f = fees[k] || {}; return !(f.pesin && f.per > 0) && !(!(f.per > 0) && f.monthly > 0); };
+function periodOf(k) {
+  const last = paysOf(k)[0] || null, cut = last ? payCut(last) : '';
+  const stamps = Object.entries(marks).filter(([key, m]) => m.sid === k && m.status === 'done' && markStamp(key) > cut).map(([key]) => markStamp(key)).sort();
+  const dates = stamps.map(x => x.slice(0, 10));
+  const pk = k + '|p:' + (last ? last.id : '0');
+  const extra = (adj[pk] || 0) + (last ? 0 : legacyAdj(k));
+  const count = Math.max(0, dates.length + extra), per = (fees[k] || {}).per || 0;
+  const carry = last && last.owed != null ? Math.round((last.owed - last.amount) * 100) / 100 : 0;
+  return { last, stamps, dates, marksN: dates.length, legacy: last ? 0 : legacyAdj(k), pk, count, carry, debt: Math.round((carry + count * per) * 100) / 100 };
+}
+/* bu ay alınan ve bekleyen toplamlar (Ödemeler ve Ana Sayfa aynı hesabı kullanır) */
+function payTotals() {
+  let got = 0, wait = 0;
+  payStudents().forEach(([k]) => {
+    const f = fees[k] || {}, pes = !!f.pesin && f.per > 0;
+    if (pes) { got += f.per * doneOf(k); return; }
+    const pd = paidOf(k); got += pd;
+    if (isPeriod(k)) wait += Math.max(0, periodOf(k).debt);
+    else wait += Math.max(0, (f.monthly || 0) - pd);
+  });
+  return { got, wait };
+}
 let payWait = false;
 function renderPay() {
   const ae = document.activeElement;
@@ -1641,6 +1672,7 @@ function renderPay() {
   if (of && of.children.length && of.clientHeight) { const i = Math.round(of.scrollTop / of.clientHeight); const c = of.children[Math.min(i, of.children.length - 1)]; const sec = c && c.querySelector('.ppage'); keepSid = sec ? sec.dataset.sid : null; }
   let exp = 0, got = 0, paidN = 0, feeN = 0, doneAll = 0;
   const rows = list.map(([k, name]) => {
+    if (isPeriod(k)) { doneAll += doneOf(k); return periodCard(k, name, list.findIndex(x => x[0] === k), H); }
     const f = fees[k] || {}, done = doneOf(k), canc = monthMarks(k, 'cancel'), pes = !!f.pesin && f.per > 0;
     const fee = f.per > 0 ? f.per * done : (f.monthly || 0);
     const paid = pes ? fee : paidOf(k);
@@ -1661,14 +1693,34 @@ function renderPay() {
       ${hide ? '' : `<div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}`}
       <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
   });
-  $('payInfo').textContent = hide ? monthName(mSel) + ' · Bilgiler gizli' : monthName(mSel) + ' · Alınan ' + money(got) + (exp > got ? ' · Bekleyen ' + money(exp - got) : '');
-  $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Beklenen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
+  { const T = payTotals(); got = T.got; exp = T.wait; }
+  $('payInfo').textContent = hide ? monthName(mSel) + ' · Bilgiler gizli' : monthName(mSel) + ' · Alınan ' + money(got) + (exp > 0 ? ' · Bekleyen ' + money(exp) : '');
+  $('pStats').innerHTML = `<div><small>Bu ay alınan</small><b>${esc(money(got))}</b></div><div><small>Bekleyen</small><b>${esc(money(exp))}</b></div><div><small>Yapılan ders</small><b>${doneAll}</b></div>`;
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
   if (rows.length) {
     const f = $('payFeed');
     const go = () => { const sec = keepSid && [...f.querySelectorAll('.post:not(.clone) .ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
     go(); feedInit('payFeed'); go(); requestAnimationFrame(go);
   }
+}
+/* ders başı ücretle aylık ödeyen öğrencinin kartı: son ödemeden beri yapılan dersler, borç, son ödemeler */
+function periodCard(k, name, idx, H) {
+  const f = fees[k] || {}, P = periodOf(k), per = f.per || 0;
+  const row = (l, v, cls) => `<div class="pr${cls ? ' ' + cls : ''}"><span>${l}</span>${v}</div>`;
+  const st = P.debt < 0 ? ['c-ok', 'Fazla ödeme ' + money(-P.debt)] : P.debt > 0 ? (P.count === 0 ? ['c-part', 'Kalan ' + money(P.debt)] : ['c-no', 'Ödenmedi']) : per > 0 ? (P.last ? ['c-ok', 'Ödendi'] : ['c-none', 'Ders yok']) : ['c-none', 'Ücret girilmedi'];
+  const since = P.last ? 'Son ödemeden beri ders' : 'Yapılan ders';
+  const pl = paysOf(k).slice(0, 3);
+  const line = p => `<div class="pyl2" data-pid="${esc(p.id)}"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? '<br><small>' + esc(p.note) + '</small>' : ''}</span><button type="button" class="ic" data-pedit aria-label="Ödemeyi düzelt">✎</button><button type="button" class="ic" data-pdel aria-label="Ödemeyi sil">×</button></div>`;
+  return `<div class="post" data-day="${idx}"><section class="day ppage" data-sid="${esc(k)}" data-name="${esc(name)}" data-period="1"><div class="ph"><b>${esc(name)}</b><span class="chip ${hide ? 'c-none' : st[0]}">${hide ? H : esc(st[1])}</span></div>
+    ${row('Ödeme şekli', `<span class="pmode" role="group" aria-label="${esc(name)} ödeme şekli"><button type="button" data-pmode="aylik" class="on">Aylık</button><button type="button" data-pmode="pesin">Peşin</button></span>`)}
+    ${hide ? row('Ders başı ücret', `<b>${H}</b>`) : row('Ders başı ücret', `<label class="ped"><input class="pfee" inputmode="decimal" enterkeyhint="done" placeholder="Yazın" value="${per > 0 ? esc(amtStr(per)) : ''}" aria-label="${esc(name)} ders başı ücret"> ₺ <i aria-hidden="true">✎</i></label>`)}
+    ${hide ? row(since, `<b>${H}</b>`) : row(since, `<label class="ped"><input class="pdone" inputmode="numeric" enterkeyhint="done" value="${P.count}" aria-label="${esc(name)} ${since}"> ders <i aria-hidden="true">✎</i></label>`)}
+    ${P.carry ? row(P.carry > 0 ? 'Önceki ödemeden kalan' : 'Önceki fazla ödeme', `<b>${hide ? H : esc(money(Math.abs(P.carry)))}</b>`) : ''}
+    ${row('Borç', `<b>${hide ? H : esc(money(Math.max(0, P.debt)))}</b>`, 'big')}
+    <div class="sep">Son ödemeler</div>
+    ${hide ? `<div class="gEmpty">${pl.length ? pl.length + ' ödeme · ' + H : 'Henüz ödeme yok.'}</div>` : pl.length ? pl.map(line).join('') : '<div class="gEmpty">Henüz ödeme yok.</div>'}
+    ${hide ? '' : `<div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${P.debt > 0 ? esc(amtStr(P.debt)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}
+    <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
 }
 $('mPrev').onclick = () => { mSel = shiftMonth(mSel, -1); renderPay(); };
 $('mNext').onclick = () => { mSel = shiftMonth(mSel, 1); renderPay(); };
@@ -1693,6 +1745,15 @@ async function saveDone(inp) {
   const v = inp.value.trim(), n = Number(v);
   if (!/^\d{1,3}$/.test(v)) { E.textContent = 'Ders sayısını rakamla yazın (örn. 4).'; return; }
   E.textContent = '';
+  if (sec.dataset.period) {
+    const P = periodOf(k), key = P.pk, old = adj[key] || 0, extra = n - P.marksN - P.legacy;
+    if (extra === old) return;
+    if (Math.abs(extra) > 500) { E.textContent = 'Ders sayısı çok büyük.'; return; }
+    const r = await dbOp({ t: 'lesson_adjust', a: 'upsert', row: { user_id: me.id, sid: k, month: key.slice(k.length + 1), extra, updated_at: new Date().toISOString() }, key });
+    if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
+    if (extra) adj[key] = extra; else delete adj[key];
+    saveCache(); toast('Ders sayısı kaydedildi'); setTimeout(renderPay, 0); return;
+  }
   const key = k + '|' + mSel, old = adj[key] || 0, extra = n - monthMarks(k, 'done');
   if (extra === old) return;
   if (Math.abs(extra) > 500) { E.textContent = 'Ders sayısı çok büyük.'; return; }
@@ -1737,13 +1798,19 @@ $('payL').addEventListener('click', async e => {
     const amt = parseAmt(sec.querySelector('.pamt').value);
     if (amt === null || Number.isNaN(amt) || amt <= 0) { E.textContent = 'Alınan tutarı rakamla yazın (örn. 1500).'; return; }
     const btn = e.target.closest('[data-padd]'); btn.disabled = true;
-    const row = { id: uuid(), sid: k, name, amount: amt, month: mSel, paid_on: ymd(new Date()), note: '' };
+    let row = { id: uuid(), sid: k, name, amount: amt, month: mSel, paid_on: ymd(new Date()), note: '' };
+    if (sec.dataset.period) {
+      /* ödeme alınınca ders sayacı sıfırlanır; ödemeye hangi derslerin (tarihleriyle) karşılığı olduğu not edilir */
+      const P = periodOf(k), d = P.dates, rng = d.length ? ' (' + fmtD(d[0]) + (d[d.length - 1] !== d[0] ? ' – ' + fmtD(d[d.length - 1]) : '') + ')' : '';
+      const note = P.count ? P.count + ' ders' + rng : (P.carry > 0 ? 'Önceki kalan' : '');
+      row = Object.assign(row, { month: ym(new Date()), note, lessons: P.count, upto: [nowStamp(), ...P.stamps].sort().pop(), owed: P.debt, created_at: new Date().toISOString() });
+    }
     const r = await dbOp({ t: 'payments', a: 'insert', row: { user_id: me.id, ...row }, key: row.id });
     btn.disabled = false;
     if (r.error) { E.textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
     pays = [row, ...pays]; document.activeElement && document.activeElement.blur && document.activeElement.blur(); renderPay(); saveCache();
     try { navigator.vibrate && navigator.vibrate(15); } catch (x) {}
-    toast('✓ ' + name + ' · ' + money(amt) + ' ödeme alındı');
+    toast('✓ ' + name + ' · ' + money(amt) + ' ödeme alındı' + (sec.dataset.period ? ' · ders sayacı sıfırlandı' : ''));
     return;
   }
   if (p && e.target.closest('[data-pdel]')) { delPay(p); return; }
@@ -1847,8 +1914,7 @@ function renderHome() {
   html += `</button>`;
   if (!stu) {
     const m0 = mSel; mSel = ym(new Date());
-    let got = 0, exp = 0;
-    payStudents().forEach(([k]) => { const f = fees[k] || {}, dn = doneOf(k), fee = f.per > 0 ? f.per * dn : (f.monthly || 0), pd = f.pesin && f.per > 0 ? fee : paidOf(k); got += pd; exp += Math.max(0, fee - pd); });
+    const { got, wait: exp } = payTotals();
     mSel = m0;
     html += `<button type="button" class="hCard" data-go="pay"><span class="hH">💳 Bu ay <span>Ödemelere git ›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`;
   }
