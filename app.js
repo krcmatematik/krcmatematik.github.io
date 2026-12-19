@@ -1356,7 +1356,7 @@ const tokUrl = a => location.origin + location.pathname + '?o=' + a.join(',');
 function setManifest() {
   const toks = tokenMode ? readTokens() : [], el = $('mfst'); if (!el) return;
   if (!toks.length) { el.href = 'manifest.webmanifest'; return; }
-  const m = { name: 'Ders Programım', short_name: 'Ders Programım', start_url: tokUrl(toks), scope: location.origin + location.pathname, display: 'standalone', background_color: '#FFF7EC', theme_color: '#F27A1A',
+  const m = { name: 'Ders Programım', short_name: 'Ders Programım', start_url: tokUrl(toks), scope: location.origin + location.pathname, display: 'standalone', background_color: '#FFF7EC', theme_color: '#E3913B',
     icons: [{ src: location.origin + location.pathname + 'icon-192.png', sizes: '192x192', type: 'image/png' }, { src: location.origin + location.pathname + 'icon-512.png', sizes: '512x512', type: 'image/png' }] };
   el.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(m));
 }
