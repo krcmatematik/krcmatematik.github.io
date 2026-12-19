@@ -610,3 +610,24 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 .sunRest.photo img{flex:0 1 auto;min-height:70px;height:auto;width:100%;aspect-ratio:16/9;object-fit:contain;display:block;border-radius:16px}
 .sunRest.photo figcaption{flex:none}
 @media (max-height:520px) and (orientation:landscape){.sunRest figcaption span{display:none}.sunRest.photo img{min-height:40px}.sunRest figcaption b{font-size:14px}.sunRest{padding-top:4px}}
+/* parıltılı (mesh gradient) arka plan: açıkta krem üstüne hardal + bal + adaçayı, koyuda siyah üstüne hardal + petrol mavisi */
+body{background:
+  radial-gradient(62vmax 52vmax at 45% 16%, rgba(227,145,59,.40), transparent 62%),
+  radial-gradient(58vmax 48vmax at 66% 84%, rgba(96,160,148,.34), transparent 64%),
+  radial-gradient(42vmax 36vmax at 8% 60%, rgba(240,180,100,.30), transparent 70%),
+  #FFF6EA;background-attachment:fixed}
+@media (prefers-color-scheme:dark){
+  body{background:
+    radial-gradient(62vmax 52vmax at 48% 20%, rgba(227,145,59,.36), transparent 62%),
+    radial-gradient(58vmax 48vmax at 62% 80%, rgba(30,112,130,.44), transparent 64%),
+    radial-gradient(42vmax 36vmax at 12% 60%, rgba(150,85,25,.20), transparent 70%),
+    #0A0806;background-attachment:fixed}
+}
+/* cam görünüm (az buzlu): kartlar, alt menü, yan düğmeler ve arama yarı saydam + bulanık; arkadaki parıltı içinden görünür */
+:root{--glass:rgba(255,255,255,.38);--glassB:rgba(255,255,255,.80);--glassSh:0 10px 34px rgba(150,90,30,.12)}
+@media (prefers-color-scheme:dark){:root{--glass:rgba(34,27,20,.36);--glassB:rgba(255,255,255,.10);--glassSh:0 10px 34px rgba(0,0,0,.40)}}
+.day,#hFeed .hpage,.tabbar,.abar button,.search,#moreB,.hmore,.pstats div,.blank,.skel{background:var(--glass);-webkit-backdrop-filter:blur(9px) saturate(150%);backdrop-filter:blur(9px) saturate(150%)}
+.day,#hFeed .hpage{border:1.5px solid var(--glassB);box-shadow:var(--glassSh)}.day.today{border-color:var(--or)}
+.abar button,.search,#moreB,.hmore{border-color:var(--glassB)}.pstats div{box-shadow:none;border:1px solid var(--glassB)}
+.tabbar{border-top-color:var(--glassB)}
+@media (hover:none),(max-width:1100px){.tabbar{box-shadow:var(--glassSh)}}
