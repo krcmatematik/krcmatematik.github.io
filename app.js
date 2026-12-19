@@ -1688,7 +1688,7 @@ function renderPay() {
       ${hide ? row('Bu ay yapılan ders', `<b>${H}</b>`) : row('Bu ay yapılan ders', `<label class="ped"><input class="pdone" inputmode="numeric" enterkeyhint="done" value="${done}" aria-label="${esc(name)} bu ay yapılan ders"> ders <i aria-hidden="true">✎</i></label>`)}
       ${row(pes ? 'Bu ay tutar' : 'Bu ay borç', `<b>${hide ? H : esc(money(fee))}</b>`, 'big')}
       ${row('Ödenen', `<b class="okc">${hide ? H : esc(money(paid))}</b>`)}
-      ${pes ? `<div class="gEmpty">Peşin ödüyor: dersi “✓ yapıldı” işaretlediğiniz anda ${f.per > 0 && !hide ? esc(money(f.per)) : 'ücreti'} ödenmiş sayılır.</div>` : `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>
+      ${pes ? pesinList(k, f.per, H) : `<div class="sep">${esc(monthName(mSel))} ödemeleri</div>
       ${hide ? `<div class="gEmpty">${pl.length ? pl.length + ' ödeme · ' + H : 'Bu ay ödeme yok.'}</div>` : pl.length ? pl.map(p => `<div class="pyl2" data-pid="${esc(p.id)}"><span><b>${esc(money(p.amount))}</b> · ${esc(fmtD(p.paid_on))}${p.note ? ' · ' + esc(p.note) : ''}</span><button type="button" class="ic" data-pedit aria-label="Ödemeyi düzelt">✎</button><button type="button" class="ic" data-pdel aria-label="Ödemeyi sil">×</button></div>`).join('') : '<div class="gEmpty">Bu ay ödeme yok.</div>'}
       ${hide ? '' : `<div class="addp"><input class="pamt" inputmode="decimal" enterkeyhint="done" placeholder="Tutar" value="${fee > paid ? esc(amtStr(fee - paid)) : ''}" aria-label="${esc(name)} alınan tutar"><span>₺</span><button type="button" class="btn" data-padd>+ Ödeme al</button></div>`}`}
       <div class="err pErr" role="alert"></div></section>${poster(name, 'Ödemeler')}</div>`;
@@ -1702,6 +1702,18 @@ function renderPay() {
     const go = () => { const sec = keepSid && [...f.querySelectorAll('.post:not(.clone) .ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
     go(); feedInit('payFeed'); go(); requestAnimationFrame(go);
   }
+}
+/* peşin öğrenci: ✓ işaretlenen her ders o anda ödenmiş sayılır; alttaki listede her ödeme tarihiyle görünür */
+function pesinList(k, per, H) {
+  const ks = Object.entries(marks).filter(([key, m]) => key.startsWith(mSel) && m.sid === k && m.status === 'done').map(([key]) => key).sort().reverse();
+  const ex = adj[k + '|' + mSel] || 0;
+  const hhmm = key => { const t = key.split('-').pop() || ''; return t.length === 4 ? t.slice(0, 2) + ':' + t.slice(2) : ''; };
+  let h = `<div class="sep">${esc(monthName(mSel))} ödemeleri <small>(otomatik)</small></div>`;
+  if (hide) return h + `<div class="gEmpty">${ks.length + ex > 0 ? (ks.length + ex) + ' ödeme · ' + H : 'Bu ay ödeme yok.'}</div>`;
+  h += ks.map(key => `<div class="pyl2 auto"><span><b>${esc(money(per))}</b> · ${esc(fmtD(key.slice(0, 10)))}${hhmm(key) ? ' · ' + hhmm(key) + ' dersi' : ''}</span></div>`).join('');
+  if (ex) h += `<div class="pyl2 auto"><span>${ex > 0 ? '<b>' + esc(money(per * ex)) + '</b> · ' + ex + ' ders elle eklendi' : Math.abs(ex) + ' ders elle düşüldü (−' + esc(money(per * Math.abs(ex))) + ')'}</span></div>`;
+  if (!ks.length && !ex) h += `<div class="gEmpty">Peşin ödüyor: dersi “✓ yapıldı” işaretlediğiniz anda ${per > 0 ? esc(money(per)) : 'ücreti'} ödenmiş sayılır.</div>`;
+  return h;
 }
 /* ders başı ücretle aylık ödeyen öğrencinin kartı: son ödemeden beri yapılan dersler, borç, son ödemeler */
 function periodCard(k, name, idx, H) {

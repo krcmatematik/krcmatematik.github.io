@@ -351,7 +351,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -592,6 +592,21 @@ with sync_playwright() as p:
         print('pesin', pg.text_content('.post:not(.clone) .ppage .chip'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
         pg.screenshot(path=str(OUT / 'pay_pesin.png'))
         assert ('Peşin' in pg.text_content('.post:not(.clone) .ppage .chip') or 'Ders yok' in pg.text_content('.post:not(.clone) .ppage .chip')) and pg.locator('.post:not(.clone) .ppage >> nth=0 >> .addp').count() == 0
+    elif MODE == 'paypesin':
+        # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
+        nm = pg.evaluate("() => { const sl = [...document.querySelectorAll('#tFeed > .post:not(.clone) .slot.f')].find(x => x.getBoundingClientRect().height && x.getBoundingClientRect().top >= 0 && x.querySelector('.mb.ok') && x.querySelector('.nm')); window.__sl = sl; return sl.querySelector('.nm').textContent.trim(); }")
+        pg.evaluate("() => window.__sl.querySelector('.mb.ok').click()"); pg.wait_for_timeout(500)
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(600)
+        sel = pg.evaluate("n => { const s = [...document.querySelectorAll('#payFeed > .post:not(.clone) .ppage')].find(x => x.dataset.name === n); return s ? s.closest('.post').dataset.day : null; }", nm)
+        print('payreset öğrenci', nm, sel)
+        card = '#payFeed > .post:not(.clone)[data-day="%s"] .ppage' % sel
+        pg.evaluate("c => { const e = document.querySelector(c).closest('.post'); const f = document.getElementById('payFeed'); f.style.scrollBehavior = 'auto'; f.scrollTop = e.offsetTop - f.offsetTop; }", card); pg.wait_for_timeout(400)
+        pg.fill(card + ' .pfee', '500'); pg.keyboard.press('Enter'); pg.wait_for_timeout(500)
+        pg.click(card + ' [data-pmode="pesin"]'); pg.wait_for_timeout(600)
+        txt = pg.text_content(card); print('paypesin', ' '.join(txt.split())[:260])
+        pg.screenshot(path=str(OUT / 'paypesin.png'))
+        assert 'otomatik' in txt and '₺500 · 18 Ara' in txt and 'dersi' in txt and pg.locator(card + ' [data-padd]').count() == 0
     elif MODE == 'payreset':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
@@ -642,7 +657,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
