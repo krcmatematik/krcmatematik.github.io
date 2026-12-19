@@ -580,11 +580,13 @@ with sync_playwright() as p:
         # ödeme alınınca ders sayacı sıfırlanır, ödemeye ders notu yazılır, eksik ödeme sonraki döneme kalan olarak geçer
         rs = (pg.input_value('.post:not(.clone) .ppage .pdone'), pg.text_content('.post:not(.clone) .ppage .pr.big'), pg.text_content('.post:not(.clone) .ppage'))
         print('reset', rs[0], rs[1], 'kalan' in rs[2].lower())
-        assert rs[0] == '0' and '900' in rs[1] and '4 ders' in pg.text_content('.post:not(.clone) .ppage .pyl2') and 'Önceki ödemeden kalan' in rs[2]
+        # 4 ders × 600 = 2.400; 1.500 ödendi → 3 ders ödendi sayılmaz: 1.500/600 → kalan 900 = 1 ders + 300 ₺
+        assert rs[0] == '1' and '900' in rs[1] and '3 ders' in pg.text_content('.post:not(.clone) .ppage .pyl2') and '(' not in pg.text_content('.post:not(.clone) .ppage .pyl2') and 'Önceki ödemeden kalan' in rs[2]
         pg.click('.post:not(.clone) .ppage [data-pedit]'); pg.wait_for_timeout(200); pg.fill('.post:not(.clone) .ppage .peamt', '1200'); pg.click('.post:not(.clone) .ppage [data-psave]'); pg.wait_for_timeout(400)
         print('edited', pg.text_content('.post:not(.clone) .ppage .pyl2'))
         pg.screenshot(path=str(OUT / 'pay.png'))
-        assert '1.200' in pg.text_content('.post:not(.clone) .ppage .pyl2')
+        print('edited sayaç', pg.input_value('.post:not(.clone) .ppage .pdone'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
+        assert '1.200' in pg.text_content('.post:not(.clone) .ppage .pyl2') and '2 ders' in pg.text_content('.post:not(.clone) .ppage .pyl2') and pg.input_value('.post:not(.clone) .ppage .pdone') == '2' and '1.200' in pg.text_content('.post:not(.clone) .ppage .pr.big')
         pg.click('.post:not(.clone) .ppage [data-pdel]'); pg.wait_for_timeout(400)
         print('after del', pg.locator('.post:not(.clone) .ppage .pyl2').count(), pg.input_value('.post:not(.clone) .ppage .pdone'))
         assert pg.locator('.post:not(.clone) .ppage .pyl2').count() == 0 and pg.input_value('.post:not(.clone) .ppage .pdone') == '4'
@@ -622,7 +624,7 @@ with sync_playwright() as p:
         pg.fill(card + ' .pamt', b0.split('₺')[-1].replace('.', '')); pg.click(card + ' [data-padd]'); pg.wait_for_timeout(500)
         c1 = pg.input_value(card + ' .pdone'); note = pg.text_content(card + ' .pyl2'); b1 = pg.text_content(card + ' .pr.big'); t = pg.text_content('#toastT')
         print('payreset önce', c0, b0, '| sonra', c1, b1, '| not', note, '| toast', t)
-        assert c1 == '0' and '₺0' in b1 and '18 Ara' in note and 'ders' in note and 'sıfırlandı' in t, (c0, c1, note)
+        assert c1 == '0' and '₺0' in b1 and '1 ders' in note and '(' not in note and 'sıfırlandı' in t, (c0, c1, note)
         pg.fill(card + ' .pdone', '2'); pg.keyboard.press('Enter'); pg.wait_for_timeout(600)
         c2 = pg.input_value(card + ' .pdone'); b2 = pg.text_content(card + ' .pr.big'); e2 = pg.text_content(card + ' .pErr')
         print('payreset elle 2 ders', c2, b2, repr(e2))
