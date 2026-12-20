@@ -564,7 +564,7 @@ with sync_playwright() as p:
     elif MODE == 'start':
         pg.screenshot(path=str(OUT / 'start0.png'))
         pg.click('#aStart'); pg.wait_for_timeout(200); pg.screenshot(path=str(OUT / 'start1.png'))
-        assert pg.is_visible('#aPick [data-kind="parent"]')
+        assert not pg.query_selector('#aPick [data-kind="parent"]') and 'Veli' in pg.text_content('#aPick [data-kind="student"]')
         pg.click('#aPick [data-kind="student"]'); pg.wait_for_timeout(300)
         print('anon opts', pg.evaluate('JSON.stringify(window.__anon)')[:80])
         assert 'student' in pg.evaluate('JSON.stringify(window.__anon)')
