@@ -789,7 +789,7 @@ $('pF').addEventListener('submit', async e => {
 });
 
 /* ---------- pages ---------- */
-const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], kos: ['tabKos', 'Koş'], pay: ['tabPay', 'Ödemeler'] };
+const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], kos: ['tabKos', 'Koş'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
 /* sayfa görünümünü (gizle/göster ve sınıflar) ayarlar; ölçüm için de kullanılır */
 const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', kos: 'kFeed', pay: 'payFeed' };
 function pageView(p) {

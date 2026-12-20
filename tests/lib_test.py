@@ -80,6 +80,7 @@ with sync_playwright() as p:
     pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
     pg.route('http://local.test/*.png', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/*.webp', lambda r: r.fulfill(status=200, body=b''))
+    pg.route('http://local.test/*.mp3', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/manifest.webmanifest', lambda r: r.fulfill(status=200, body='{}'))
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/')

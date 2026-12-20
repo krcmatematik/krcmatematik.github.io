@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=170">
+<link rel="stylesheet" href="app.css?v=171">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -47,7 +47,10 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     var c = document.createElement('i'); c.textContent = txt[i] === ' ' ? '\u00a0' : txt[i];
     c.style.animationDelay = t.toFixed(2) + 's'; B.appendChild(c); t += 0.24;
   }
-  var bye = function () { if (S.classList.contains('out')) return; S.classList.add('out'); setTimeout(function () { S.remove(); }, 450); };
+  B.classList.add('chalk');
+  /* giriş sesi: vuruş → KRC hışt → her harfte tebeşir sesi (tarayıcı izin verirse çalar) */
+  var snd = null; try { snd = new Audio('giris.mp3'); snd.volume = 0.9; var pr = snd.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  var bye = function () { if (S.classList.contains('out')) return; S.classList.add('out'); if (snd) { var v = snd; var f = setInterval(function () { v.volume = Math.max(0, v.volume - 0.15); if (!v.volume) { v.pause(); clearInterval(f); } }, 40); } setTimeout(function () { S.remove(); }, 450); };
   S.addEventListener('click', bye); /* dokununca hemen geçilsin */
   setTimeout(bye, 6600);
 })();
@@ -158,8 +161,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 <nav class="tabbar" id="tabbar" hidden aria-label="Sayfalar">
   <button type="button" data-page="home"><svg viewBox="0 0 24 24"><path d="M3 11 12 3l9 8"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>Ana Sayfa</button>
   <button type="button" data-page="prog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Programım</button>
-  <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Kitaplık</button>
   <button type="button" data-page="kos" id="kosTab"><svg viewBox="0 0 24 24"><circle cx="14.5" cy="4.5" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-3.5 4 1.5 2.5 3H19M11 15l-2-6"/></svg><span class="kosL">Koş</span></button>
+  <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Kitaplık</button>
   <button type="button" data-page="pay" id="payTab"><svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="13" rx="3"/><path d="M2 10h20M6 15h4"/></svg>Ödemeler</button>
 </nav>
 <main class="wrap" id="stuV" hidden>
@@ -349,8 +352,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=170"></script>
-<script defer src="math.js?v=170"></script>
+<script defer src="app.js?v=171"></script>
+<script defer src="math.js?v=171"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

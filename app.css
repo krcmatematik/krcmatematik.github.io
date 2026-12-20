@@ -425,6 +425,10 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .spT b.swoosh{display:inline-block;opacity:0;animation:spSwoosh .5s cubic-bezier(.15,.9,.3,1.15) both}
 @keyframes spSwoosh{0%{opacity:0;transform:translateX(-160px) skewX(-25deg);filter:blur(6px)}60%{opacity:1;transform:translateX(10px) skewX(8deg);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
 #splash.out .spRing{transform:scale(1.15);transition:transform .45s}
+/* Matematik: kara tahtaya tebeşirle yazılıyor gibi soldan sağa açılır */
+.spT .chalk{color:light-dark(#3a332c,#F4F1EA);text-shadow:0 0 1px currentColor,1px 0 0 light-dark(rgba(58,51,44,.25),rgba(244,241,234,.35)),-1px 1px 0 light-dark(rgba(58,51,44,.15),rgba(244,241,234,.2));font-style:italic;letter-spacing:1px}
+.spT .chalk i{animation-name:spChalk;animation-duration:.24s;animation-timing-function:linear}
+@keyframes spChalk{0%{opacity:1;clip-path:inset(-20% 100% -20% 0)}100%{opacity:1;clip-path:inset(-20% -10% -20% 0)}}
 @media (prefers-reduced-motion:reduce){.spRing,.spRing::before,.spLg,.spT i,.spT b.swoosh,.spBar i{animation:none;opacity:1}.spBar i{width:100%}}
 /* ana sayfa */
 #tabHome{max-width:560px;margin:0 auto;padding-bottom:90px}
