@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
+<script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
 <script id="sbjs" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
 <script>
 window.__errs=[];
@@ -22,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=166">
+<link rel="stylesheet" href="app.css?v=167">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -53,6 +54,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </script>
 <section class="lock" id="authV">
   <div class="sheet">
+    <button type="button" class="thT thRound thCorner" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button>
     <div class="logo" role="img" aria-label="KRC Matematik"></div>
     <h3>Ders Programım</h3>
     <div id="authTop">
@@ -175,12 +177,12 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <div id="sFiles" class="nlist"></div>
     <div class="abar" id="sAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
-  <div class="note"><span id="sWho"></span><span class="acts2"><button class="ghost" id="sOut">Çıkış yap</button></span></div>
+  <div class="note"><span id="sWho"></span><span class="acts2"><button type="button" class="thT ghost" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span> <span class="thL">Gece modu</span></button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
 </main>
 <main class="wrap" id="pubV" hidden>
   <div class="msg" id="pMsg" hidden></div>
   <section>
-    <div class="lhead"><span class="pav" role="img" aria-label="KRC Matematik"></span><h1>Kitaplık</h1><input class="search" id="pq" type="search" placeholder="Ara" aria-label="Kitaplıkta ara" autocomplete="off"><button type="button" class="ghost" id="pubBack">Giriş yap</button></div>
+    <div class="lhead"><span class="pav" role="img" aria-label="KRC Matematik"></span><h1>Kitaplık</h1><input class="search" id="pq" type="search" placeholder="Ara" aria-label="Kitaplıkta ara" autocomplete="off"><button type="button" class="thT thRound" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button><button type="button" class="ghost" id="pubBack">Giriş yap</button></div>
     <div id="pubL" class="nlist"></div>
     <div class="abar" id="pAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
@@ -203,6 +205,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
       <button class="ghost" id="bakB">💾 Verilerimi indir (yedek)</button>
       <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
       <button class="ghost" id="fsB" hidden>Tam ekran</button>
+      <button type="button" class="thT ghost" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span> <span class="thL">Gece modu</span></button>
       <button class="ghost" id="hideB" aria-pressed="false"><span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span></button>
       <button class="ghost hot" id="icB">Boş saatlerimi gönder</button><button class="ghost" id="notifB">Sabah bildirimi</button><button class="ghost" data-hours>Ders saatlerini düzenle</button><button class="ghost" id="outB">Çıkış yap</button>
       <button type="button" class="ghost" id="menuX" style="text-align:center">Kapat</button>
@@ -343,7 +346,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=166"></script>
+<script defer src="app.js?v=167"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

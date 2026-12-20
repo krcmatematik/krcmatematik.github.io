@@ -351,7 +351,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -600,6 +600,19 @@ with sync_playwright() as p:
         pg.evaluate("() => document.getElementById('icB').click()"); pg.wait_for_timeout(1200)
         l = pg.text_content('#icL'); t = pg.evaluate('window.__codeTries || 0'); print('invcode', l, 'krc denemesi', t)
         assert '?bos=ogretmen-' in l and t == 0, l
+    elif MODE == 'theme':
+        # gece/gündüz düğmesi: tema değişir, saklanır, yenileyince kalır; veli hesabında Ödemeler yok
+        bg = lambda: pg.evaluate("() => [document.documentElement.dataset.theme || 'auto', getComputedStyle(document.body).backgroundColor, document.querySelector('.thT .thL') && document.querySelector('.thT .thL').textContent]")
+        a = bg(); pg.evaluate("() => document.querySelector('#menuScrim .thT').click()"); pg.wait_for_timeout(300); b = bg()
+        pg.reload(); pg.wait_for_timeout(1500); c = bg()
+        pg.evaluate("() => document.querySelector('#menuScrim .thT').click()"); pg.wait_for_timeout(300); d = bg()
+        print('theme', a, b, c, d)
+        exp1 = 'dark' if os.environ.get('CS') != 'dark' else 'light'
+        assert b[0] == exp1 and c[0] == exp1 and b[1] != a[1] and d[0] != exp1 and b[2] != a[2]
+    elif MODE == 'parentpay':
+        pg.wait_for_timeout(800)
+        hid = pg.evaluate("() => [document.getElementById('payTab').hidden, document.getElementById('tabbar').classList.contains('two'), !!document.querySelector('#hFeed [data-go=pay]')]")
+        print('parentpay', hid); assert hid == [True, True, False]
     elif MODE == 'paypesin':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
@@ -665,7 +678,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)

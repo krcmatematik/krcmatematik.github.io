@@ -191,8 +191,27 @@ $('recBox').addEventListener('submit', async e => {
   finally { $('rBtn').disabled = false; }
 });
 const isAnon = () => !!(me && me.is_anonymous);
+/* gece/gündüz modu: sistem ayarına uyar; düğmeyle seçilirse o seçim saklanır */
+const THEMEK = 'krcTheme';
+const sysDark = () => { try { return matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } };
+const curDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : sysDark(); };
+function thLabels() {
+  const d = curDark(), lbl = d ? 'Gündüz modu' : 'Gece modu';
+  document.querySelectorAll('.thT').forEach(b => { b.setAttribute('aria-label', lbl); b.title = lbl; const i = b.querySelector('.thI'); if (i) i.textContent = d ? '☀️' : '🌙'; const l = b.querySelector('.thL'); if (l) l.textContent = lbl; });
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0A0806' : '#E3913B';
+}
+function applyTheme(t) {
+  const h = document.documentElement;
+  if (t === 'light' || t === 'dark') { h.dataset.theme = t; h.style.colorScheme = t; } else { delete h.dataset.theme; h.style.colorScheme = ''; }
+  thLabels();
+}
+document.addEventListener('click', e => { const b = e.target.closest('.thT'); if (!b) return; const t = curDark() ? 'light' : 'dark'; try { localStorage.setItem(THEMEK, t); } catch (x) {} applyTheme(t); });
+try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', thLabels); } catch (e) {}
+try { applyTheme(localStorage.getItem(THEMEK)); } catch (e) { thLabels(); }
 const selfStu = () => !!(me && me.user_metadata && me.user_metadata.kind === 'student');
-function anonUI() { $('anonBar').hidden = !isAnon(); $('payTab').hidden = selfStu(); $('tabbar').classList.toggle('two', selfStu()); if (selfStu() && page === 'pay') showPage('prog'); }
+/* öğrenci ve veli hesaplarında Ödemeler sekmesi yok */
+const noPay = () => selfStu() || !!(me && me.user_metadata && me.user_metadata.kind === 'parent');
+function anonUI() { $('anonBar').hidden = !isAnon(); $('payTab').hidden = noPay(); $('tabbar').classList.toggle('two', noPay()); if (noPay() && page === 'pay') showPage('prog'); }
 $('anonBar').onclick = () => { $('anErr').textContent = ''; $('anOk').hidden = true; $('anBtn').hidden = false; $('anNo').textContent = 'Vazgeç'; $('anonSh').hidden = false; setTimeout(() => { try { $('anE').focus(); } catch (e) {} }, 50); };
 $('anNo').onclick = () => { $('anonSh').hidden = true; };
 $('anonSh').onclick = e => { if (e.target === $('anonSh')) $('anonSh').hidden = true; };
@@ -535,7 +554,7 @@ $('todayV').addEventListener('click', e => {
     const dir = dx < 0 ? 1 : -1;
     if (uiMode === 'teacher' && !$('appV').hidden) {
       /* döngü: son sekmeden sonra ilk sekmeye, ilkten önce sonuncuya */
-      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !selfStu()), n = (ks.indexOf(page) + dir + ks.length) % ks.length;
+      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !noPay()), n = (ks.indexOf(page) + dir + ks.length) % ks.length;
       showPage(ks[n]);
     } else if (uiMode === 'student' && !$('stuV').hidden) {
       const ks = Object.keys(SPAGES), n = (ks.indexOf(spage) + dir + ks.length) % ks.length;
@@ -788,7 +807,7 @@ function alignCards() {
      diğer sekmeler aynı anda, ekrana çizilmeden açılıp kendi üstlerine göre ölçülür */
   const cur = page, tops = {}, cls = ['reels', 'lib', 'payp', 'homep'], ac = cls.filter(c => $('appV').classList.contains(c));
   Object.keys(PAGES).forEach(k => {
-    if (k === 'pay' && selfStu()) return;
+    if (k === 'pay' && noPay()) return;
     const sec = $(PAGES[k][0]); sec.hidden = false; sec.style.paddingTop = '0px';
     $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep' }[k]);
     const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top - sec.getBoundingClientRect().top;
@@ -801,7 +820,7 @@ function alignCards() {
 }
 addEventListener('resize', () => { clearTimeout(alignCards.t); alignCards.t = setTimeout(() => { alignCards(); placeBars(); }, 120); });
 function showPage(p) {
-  if (!PAGES[p] || (p === 'pay' && selfStu())) p = 'prog';
+  if (!PAGES[p] || (p === 'pay' && noPay())) p = 'prog';
   let slide = 0; { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) slide = (b - a + ks.length) % ks.length <= ks.length / 2 ? 48 : -48; }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
