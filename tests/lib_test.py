@@ -4,7 +4,7 @@ _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True);
 
 def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
-    for name, ct in (('app.js', 'application/javascript'), ('app.css', 'text/css')):
+    for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
 
 import os

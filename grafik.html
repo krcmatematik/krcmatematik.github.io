@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KRC Grafik Çizici</title>
+<meta name="theme-color" content="#E3913B">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.4/distrib/jsxgraph.css">
+<style>
+:root{--bg:#FFF7EC;--card:#FFFFFF;--ink:#1B1F2A;--soft:#6B6359;--or:#E3913B;--orD:#9A5A1C;--line:#EADFD1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Poppins,system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:820px;margin:0 auto;padding:14px max(4vw,14px) 28px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+header img{width:44px;height:44px;border-radius:10px;object-fit:contain;background:#fff}
+h1{font-size:20px;margin:0}
+header a{margin-left:auto;color:var(--orD);font-size:14px;text-decoration:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.row b{width:42px;font-size:15px}
+.row input[type=text]{flex:1;min-width:0;font-size:16px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+.row .dot{width:14px;height:14px;border-radius:50%;flex:none}
+.sl{display:grid;grid-template-columns:28px 1fr 52px;gap:8px;align-items:center;margin:6px 0}
+.sl input{width:100%;accent-color:var(--or)}
+.sl span{text-align:right;font-variant-numeric:tabular-nums}
+#box{width:100%;aspect-ratio:1/1;max-height:70vh;border-radius:16px;border:1px solid var(--line);background:#fff;overflow:hidden}
+.err{color:#B3261E;font-size:13px;min-height:18px}
+.ipucu{color:var(--soft);font-size:13px;line-height:1.5}
+button{font:inherit;font-size:14px;border:0;border-radius:10px;padding:8px 12px;background:var(--or);color:#fff;cursor:pointer}
+button.sec{background:var(--line);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="krc-logo.webp" alt="KRC Matematik">
+    <h1>Grafik Çizici</h1>
+    <a href="./">← Ders Programı</a>
+  </header>
+
+  <div class="card">
+    <div class="row"><span class="dot" style="background:#E3913B"></span><b>f(x)=</b><input type="text" id="f1" value="a*x^2 + b*x + c" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><span class="dot" style="background:#2F6FD6"></span><b>g(x)=</b><input type="text" id="f2" value="" placeholder="isteğe bağlı, ör. 2*x - 1" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><span class="dot" style="background:#1E9E5A"></span><b>h(x)=</b><input type="text" id="f3" value="" placeholder="isteğe bağlı, ör. sin(x)" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="err" id="err"></div>
+    <div class="sl"><b>a</b><input type="range" id="a" min="-5" max="5" step="0.1" value="1"><span id="av">1</span></div>
+    <div class="sl"><b>b</b><input type="range" id="b" min="-10" max="10" step="0.1" value="0"><span id="bv">0</span></div>
+    <div class="sl"><b>c</b><input type="range" id="c" min="-10" max="10" step="0.1" value="0"><span id="cv">0</span></div>
+  </div>
+
+  <div id="box" class="jxgbox"></div>
+
+  <div class="row" style="margin-top:10px"><button type="button" class="sec" id="sifirla">Görünümü sıfırla</button></div>
+  <p class="ipucu">Yazım: üs için <b>^</b> (x^2), çarpma için <b>*</b> (3*x), kök için <b>sqrt(x)</b>, mutlak değer için <b>abs(x)</b>, ayrıca sin(x), cos(x), log(x), PI. a, b, c kaydırıcılarını formülde kullanabilirsiniz. Grafiği parmakla kaydırabilir, iki parmakla yakınlaştırabilirsiniz.</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jsxgraph@1.14.4/distrib/jsxgraphcore.js"></script>
+<script>
+(function () {
+  var err = document.getElementById('err');
+  if (!window.JXG) { err.textContent = 'Grafik kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.'; return; }
+  var BB = [-10, 10, 10, -10];
+  var board = JXG.JSXGraph.initBoard('box', { boundingbox: BB, axis: true, grid: true, showCopyright: false, showNavigation: false, pan: { enabled: true, needTwoFingers: false }, zoom: { wheel: true, pinch: true } });
+  var P = {};
+  ['a', 'b', 'c'].forEach(function (k) {
+    var el = document.getElementById(k), out = document.getElementById(k + 'v');
+    P[k] = function () { return parseFloat(el.value); };
+    el.addEventListener('input', function () { out.textContent = el.value; });
+  });
+  var colors = ['#E3913B', '#2F6FD6', '#1E9E5A'], curves = [null, null, null];
+
+  function clean(t) {
+    return t.replace(/,/g, '.').replace(/(\d)\s*([a-zA-Z(])/g, '$1*$2').replace(/\)\s*\(/g, ')*(');
+  }
+  function make(term) {
+    var src = clean(term).replace(/\bpi\b/gi, 'PI');
+    var fn = board.jc.snippet(src, true, 'x', true);
+    fn(1); // hatalı formül burada yakalanır
+    return function (x) { return fn(x); };
+  }
+  // a, b, c kaydırıcılarını JessieCode'a tanıt
+  board.jc.use(board);
+  ['a', 'b', 'c'].forEach(function (k) { board.jc.letvar(k, P[k]()); });
+
+  function draw() {
+    var msgs = [];
+    ['a', 'b', 'c'].forEach(function (k) { board.jc.letvar(k, P[k]()); });
+    for (var i = 0; i < 3; i++) {
+      var t = document.getElementById('f' + (i + 1)).value.trim();
+      if (curves[i]) { board.removeObject(curves[i]); curves[i] = null; }
+      if (!t) continue;
+      try {
+        var f = make(t);
+        curves[i] = board.create('functiongraph', [f], { strokeColor: colors[i], strokeWidth: 3, highlight: false });
+      } catch (e) { msgs.push(['f', 'g', 'h'][i] + '(x) anlaşılamadı'); }
+    }
+    err.textContent = msgs.join(' · ');
+  }
+  ['a', 'b', 'c'].forEach(function (k) {
+    document.getElementById(k).addEventListener('input', function () { board.jc.letvar(k, P[k]()); board.update(); });
+  });
+  var tmr = null;
+  ['f1', 'f2', 'f3'].forEach(function (id) {
+    document.getElementById(id).addEventListener('input', function () { clearTimeout(tmr); tmr = setTimeout(draw, 300); });
+  });
+  document.getElementById('sifirla').addEventListener('click', function () { board.setBoundingBox(BB, false); });
+  draw();
+})();
+</script>
+</body>
+</html>
