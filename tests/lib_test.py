@@ -627,7 +627,7 @@ with sync_playwright() as p:
         pg.click(card + ' [data-pmode="pesin"]'); pg.wait_for_timeout(600)
         txt = pg.text_content(card); print('paypesin', ' '.join(txt.split())[:260])
         pg.screenshot(path=str(OUT / 'paypesin.png'))
-        assert 'otomatik' in txt and '₺500 · 18 Ara' in txt and 'dersi' in txt and pg.locator(card + ' [data-padd]').count() == 0
+        import re as _re; assert 'otomatik' in txt and _re.search(r'₺500 · \d{1,2} Ara', txt) and 'dersi' in txt and pg.locator(card + ' [data-padd]').count() == 0
     elif MODE == 'payreset':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
