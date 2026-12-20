@@ -508,7 +508,7 @@ function placeBars() {
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
-addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed'].forEach(feedSize));
+addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed', 'kFeed'].forEach(feedSize));
 try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
@@ -789,16 +789,16 @@ $('pF').addEventListener('submit', async e => {
 });
 
 /* ---------- pages ---------- */
-const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
+const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], notes: ['tabNotes', 'Kitaplık'], kos: ['tabKos', 'Koş'], pay: ['tabPay', 'Ödemeler'] };
 /* sayfa görünümünü (gizle/göster ve sınıflar) ayarlar; ölçüm için de kullanılır */
-const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', pay: 'payFeed' };
+const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', kos: 'kFeed', pay: 'payFeed' };
 function pageView(p) {
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
   $('appV').classList.toggle('reels', p === 'prog');
   $('appV').classList.toggle('lib', p === 'notes');
   $('appV').classList.toggle('payp', p === 'pay');
-  $('appV').classList.toggle('homep', p === 'home');
+  $('appV').classList.toggle('homep', p === 'home' || p === 'kos');
 }
 /* bütün sekmelerde kutu aynı yükseklikte başlasın: her sayfanın başlık alanı farklı olduğu için en uzun başlığa göre üstten boşluk verilir */
 function alignCards() {
@@ -809,7 +809,7 @@ function alignCards() {
   Object.keys(PAGES).forEach(k => {
     if (k === 'pay' && noPay()) return;
     const sec = $(PAGES[k][0]); sec.hidden = false; sec.style.paddingTop = '0px';
-    $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep' }[k]);
+    $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep', kos: 'homep' }[k]);
     const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top - sec.getBoundingClientRect().top;
   });
   $('appV').classList.remove(...cls); ac.forEach(c => $('appV').classList.add(c));
@@ -826,6 +826,7 @@ function showPage(p) {
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
+  if (p === 'kos') renderKos();
   pageView(p); alignCards(); placeBars();
   /* yandan kayarak gelme: bölüm göründükten sonra başlatılır, ilk karede de kaymış yerden başlar (kıvırtma yok) */
   if (slide && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sec = $(PAGES[p][0]); sec.querySelectorAll(':scope :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars)').forEach(el => { if (!el.offsetParent || !el.animate) return; (el._pgA || { cancel() {} }).cancel(); el._pgA = el.animate([{ transform: 'translateX(' + slide + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); el._pgA.finished.then(placeBars, () => {}); }); }
@@ -1512,13 +1513,14 @@ $('rS').onclick = () => setRoleChoice(true);
 
 
 /* student screens */
-const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Kitaplık'] };
+const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Kitaplık'], kos: ['sKos', 'Koş'] };
 function showSPage(p) {
   if (!SPAGES[p]) p = 'prog';
   spage = p;
   Object.entries(SPAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('sT').textContent = SPAGES[p][1];
   $('stuV').classList.toggle('reels', p === 'prog');
+  if (p === 'kos') renderKos();
   requestAnimationFrame(() => feedSize(p === 'prog' ? 'sFeed' : 'sNFeed'));
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
@@ -1997,6 +1999,94 @@ function renderHome() {
   const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
   feedSize('hFeed');
 }
+
+/* ---------- Koş: sınav sayaçları + Pomodoro / süre / kronometre ---------- */
+/* resmî tarihler: LGS — MEB 2027 Sınav Uygulama Takvimi; YKS — ÖSYM 2027 Sınav Takvimi */
+const EXAMS = [
+  { k: 'LGS', d: '2027-06-13', who: '8. sınıf', line: '13 Haziran 2027 Pazar', src: 'MEB' },
+  { k: 'YKS', d: '2027-06-19', who: 'TYT · AYT · YDT', line: 'TYT 19 Haziran · AYT–YDT 20 Haziran 2027', src: 'ÖSYM' }
+];
+const daysTo = d => { const [y, m, dd] = d.split('-').map(Number), a = new Date(); a.setHours(0, 0, 0, 0); return Math.round((new Date(y, m - 1, dd) - a) / 864e5); };
+const TMK = 'krcTimer';
+const tmDef = () => ({ mode: 'pomo', run: false, end: 0, left: 25 * 60e3, start: 0, acc: 0, phase: 'work', work: 25, brk: 5, sure: 30, rounds: 0, day: ymd(new Date()) });
+let KT = (() => { try { return Object.assign(tmDef(), JSON.parse(localStorage.getItem(TMK) || '{}')); } catch (e) { return tmDef(); } })();
+if (KT.day !== ymd(new Date())) { KT.rounds = 0; KT.day = ymd(new Date()); }
+const tmSave = () => { try { localStorage.setItem(TMK, JSON.stringify(KT)); } catch (e) {} };
+const tmTotal = () => (KT.mode === 'pomo' ? (KT.phase === 'work' ? KT.work : KT.brk) : KT.sure) * 60e3;
+const tmLeft = () => KT.mode === 'kron' ? (KT.run ? Date.now() - KT.start : 0) + KT.acc : KT.run ? Math.max(0, KT.end - Date.now()) : KT.left;
+const fmtT = ms => { const t = Math.round(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : String(m).padStart(2, '0')) + ':' + String(sec).padStart(2, '0'); };
+function tmBeep(n) {
+  try { const C = window.AudioContext || window.webkitAudioContext; const a = tmBeep.a || (tmBeep.a = new C()); a.resume && a.resume();
+    for (let i = 0; i < (n || 3); i++) { const o = a.createOscillator(), g = a.createGain(), t = a.currentTime + i * 0.32; o.frequency.value = 880; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.24); o.connect(g).connect(a.destination); o.start(t); o.stop(t + 0.26); } } catch (e) {}
+  try { navigator.vibrate && navigator.vibrate([220, 120, 220, 120, 220]); } catch (e) {}
+}
+function tmNotify(msg) {
+  tmBeep(); toast('⏰ ' + msg);
+  try { if (document.hidden && window.Notification && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('KRC · Koş', { body: msg, icon: 'icon-192.png', tag: 'krc-timer' })); } catch (e) {}
+}
+function tmDone() {
+  if (KT.mode === 'pomo') {
+    if (KT.phase === 'work') { KT.rounds++; KT.phase = 'break'; tmNotify(KT.rounds + '. pomodoro bitti, ' + KT.brk + ' dakika mola!'); }
+    else { KT.phase = 'work'; tmNotify('Mola bitti, çalışmaya devam!'); }
+    KT.end = Date.now() + tmTotal(); KT.left = tmTotal(); KT.run = true;
+  } else { KT.run = false; KT.left = tmTotal(); tmNotify('Süre doldu!'); }
+  tmSave(); renderKos();
+}
+function tmTick() {
+  if (KT.run && KT.mode !== 'kron' && Date.now() >= KT.end) { tmDone(); return; }
+  const ms = tmLeft(), txt = fmtT(ms), tot = tmTotal();
+  const pct = KT.mode === 'kron' ? (ms / 1000 % 60) / 60 : tot ? 1 - ms / tot : 0;
+  document.querySelectorAll('.kTime').forEach(e => { if (e.textContent !== txt) e.textContent = txt; });
+  document.querySelectorAll('.kRing').forEach(e => e.style.setProperty('--p', Math.max(0, Math.min(1, pct)).toFixed(4)));
+  document.querySelectorAll('.kosL').forEach(e => { const t = KT.run ? txt : 'Koş'; if (e.textContent !== t) e.textContent = t; });
+}
+setInterval(tmTick, 250);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) tmTick(); });
+function kosCard() {
+  const ex = EXAMS.map(x => { const n = daysTo(x.d), past = n < 0;
+    return `<div class="kEx"><div class="kExH"><b>${x.k}</b><small>${esc(x.who)}</small></div>
+      <div class="kDays">${past ? '✓' : n === 0 ? 'Bugün!' : n}</div><div class="kDl">${past ? 'Sınav yapıldı' : n === 0 ? 'Başarılar!' : 'gün kaldı · ' + Math.floor(n / 7) + ' hafta'}</div>
+      <div class="kDate">${esc(x.line)}<br><span>Kaynak: ${x.src}</span></div></div>`; }).join('');
+  const mode = KT.mode, run = KT.run, paused = !run && (mode === 'kron' ? KT.acc > 0 : KT.left !== tmTotal());
+  const seg = [['pomo', 'Pomodoro'], ['sure', 'Süre'], ['kron', 'Kronometre']].map(([k, l]) => `<button type="button" data-km="${k}" class="${mode === k ? 'on' : ''}" aria-pressed="${mode === k}">${l}</button>`).join('');
+  const lbl = mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : mode === 'sure' ? 'Geri sayım' : 'Geçen süre';
+  const set = mode === 'pomo' ? `<div class="kSet"><label>Çalışma <input class="kIn" data-kset="work" inputmode="numeric" value="${KT.work}" ${run ? 'disabled' : ''}> dk</label><label>Mola <input class="kIn" data-kset="brk" inputmode="numeric" value="${KT.brk}" ${run ? 'disabled' : ''}> dk</label></div><div class="kRounds">Bugün ${KT.rounds} pomodoro 🍅</div>`
+    : mode === 'sure' ? `<div class="kSet"><label>Süre <input class="kIn" data-kset="sure" inputmode="numeric" value="${KT.sure}" ${run ? 'disabled' : ''}> dk</label></div><div class="kChips">${[10, 20, 30, 40, 60, 90].map(m => `<button type="button" data-kq="${m}" ${run ? 'disabled' : ''}>${m} dk</button>`).join('')}</div>` : '';
+  return `<div class="kTop">${ex}</div>
+    <div class="kTimer"><div class="kSeg" role="group" aria-label="Zamanlayıcı türü">${seg}</div>
+      <div class="kRing" role="timer" aria-live="off"><div class="kIn2"><small>${lbl}</small><b class="kTime">${fmtT(tmLeft())}</b></div></div>
+      <div class="kBtns"><button type="button" class="btn" data-ka="${run ? 'pause' : 'start'}">${run ? '⏸ Duraklat' : paused ? '▶ Devam' : '▶ Başlat'}</button><button type="button" class="btn sec" data-ka="reset">↺ Sıfırla</button>${mode === 'pomo' ? `<button type="button" class="btn sec" data-ka="skip">⏭ Geç</button>` : ''}</div>
+      ${set}</div>`;
+}
+function renderKos() {
+  const s = $('sKosV'); if (s && !$('stuV').hidden) s.innerHTML = kosCard();
+  const box = $('kosV'); if (!box) return;
+  const title = `<div class="phead"><div class="pr1"><h1>Koş</h1></div><div class="pr2"><div class="pinfo">Sınava kalan günler ve çalışma sayacı</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  const keep = $('kFeed') && $('kFeed').querySelector('.day'), st = keep ? keep.scrollTop : 0;
+  box.innerHTML = title + `<div class="feed" id="kFeed"><div class="post" data-day="0"><section class="day hpage kpage">${kosCard()}</section>${poster('Hedefe koş', 'Koş')}</div></div>`;
+  const nd = $('kFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
+  feedSize('kFeed'); tmTick();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-km],[data-ka],[data-kq]'); if (!t || !t.closest('.kTimer')) return;
+  if (t.dataset.km) { if (KT.run) { toast('Önce sayacı durdurun.'); return; } KT.mode = t.dataset.km; KT.phase = 'work'; KT.acc = 0; KT.left = tmTotal(); }
+  else if (t.dataset.kq) { KT.sure = +t.dataset.kq; KT.left = tmTotal(); }
+  else { const a = t.dataset.ka;
+    tmBeep.a || (() => { try { const C = window.AudioContext || window.webkitAudioContext; tmBeep.a = new C(); } catch (x) {} })();
+    if (a === 'start') { if (KT.mode === 'kron') KT.start = Date.now(); else { if (!KT.left || KT.left <= 0) KT.left = tmTotal(); KT.end = Date.now() + KT.left; } KT.run = true; }
+    else if (a === 'pause') { if (KT.mode === 'kron') KT.acc += Date.now() - KT.start; else KT.left = Math.max(0, KT.end - Date.now()); KT.run = false; }
+    else if (a === 'reset') { KT.run = false; KT.acc = 0; if (KT.mode === 'pomo') KT.phase = 'work'; KT.left = tmTotal(); }
+    else if (a === 'skip') { KT.end = Date.now(); KT.run = true; tmSave(); tmDone(); return; }
+  }
+  tmSave(); renderKos();
+});
+document.addEventListener('change', e => {
+  const i = e.target.closest('[data-kset]'); if (!i) return;
+  const v = Math.round(Number(String(i.value).replace(',', '.'))), k = i.dataset.kset, lim = k === 'brk' ? 60 : k === 'work' ? 120 : 600;
+  if (!(v >= 1 && v <= lim)) { toast('1 ile ' + lim + ' dakika arası yazın.'); renderKos(); return; }
+  KT[k] = v; if (!KT.run) KT.left = tmTotal(); tmSave(); renderKos();
+});
+
 $('homeV').addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (c) showPage(c.dataset.go); });
 setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);
 

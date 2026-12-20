@@ -238,7 +238,7 @@ with sync_playwright() as p:
           return P;
         }'''
         allp = {}
-        pages = ['home', 'prog', 'notes', 'pay']
+        pages = ['home', 'prog', 'notes', 'kos', 'pay']
         for w, h in sizes:
             pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(700)
             # döndürme / pencere boyutu değişince sekmeye dokunmadan da düzgün olmalı
@@ -351,7 +351,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -613,6 +613,22 @@ with sync_playwright() as p:
         pg.wait_for_timeout(800)
         hid = pg.evaluate("() => [document.getElementById('payTab').hidden, document.getElementById('tabbar').classList.contains('two'), !!document.querySelector('#hFeed [data-go=pay]')]")
         print('parentpay', hid); assert hid == [True, True, False]
+    elif MODE == 'kos':
+        # Koş: sınav sayaçları ve zamanlayıcı (başlat → sekme etiketinde süre, duraklat, sıfırla, kronometre)
+        pg.click('#tabbar button[data-page="kos"]'); pg.wait_for_timeout(800)
+        ex = pg.evaluate("() => [...document.querySelectorAll('#kFeed .kEx')].map(e => e.querySelector('b').textContent + ':' + e.querySelector('.kDays').textContent)")
+        print('kos sınavlar', ex); assert len(ex) == 2 and all(x.split(':')[1].isdigit() for x in ex)
+        pg.screenshot(path=str(OUT / ('kos_%dx%d_%s.png' % (pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))
+        pg.click('#kFeed [data-ka="start"]'); pg.wait_for_timeout(2300)
+        t1 = pg.text_content('#kFeed .kTime'); lab = pg.text_content('#kosTab .kosL'); print('kos çalışıyor', t1, lab)
+        assert t1 < '25:00' and ':' in lab
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(1200); lab2 = pg.text_content('#kosTab .kosL'); print('başka sekmede', lab2); assert ':' in lab2
+        pg.click('#tabbar button[data-page="kos"]'); pg.wait_for_timeout(700)
+        pg.click('#kFeed [data-ka="pause"]'); pg.wait_for_timeout(1200); a = pg.text_content('#kFeed .kTime'); pg.wait_for_timeout(1200); b = pg.text_content('#kFeed .kTime'); print('duraklat', a, b); assert a == b
+        pg.click('#kFeed [data-ka="reset"]'); pg.wait_for_timeout(300); assert pg.text_content('#kFeed .kTime') == '25:00' and pg.text_content('#kosTab .kosL') == 'Koş'
+        pg.click('#kFeed [data-km="sure"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-kq="10"]'); pg.wait_for_timeout(300); assert pg.text_content('#kFeed .kTime') == '10:00'
+        pg.click('#kFeed [data-km="kron"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-ka="start"]'); pg.wait_for_timeout(2200); k = pg.text_content('#kFeed .kTime'); print('kronometre', k); assert k >= '00:02'
+        pg.click('#kFeed [data-ka="pause"]')
     elif MODE == 'paypesin':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
@@ -678,7 +694,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)
