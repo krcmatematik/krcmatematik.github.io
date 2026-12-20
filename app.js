@@ -1615,7 +1615,7 @@ async function showStuCode(name, renew) {
   if (r.error || !r.data) { $('edStuP').textContent = 'Bağlantı alınamadı, internet bağlantınızı kontrol edin.'; return; }
   const url = stuUrl(r.data);
   $('edStuP').textContent = `${name} bu bağlantıya dokununca ders saatlerini ve paylaştığınız notları görür. Kayıt ya da şifre gerekmez.`;
-  $('edStuA').innerHTML = `<a class="btn" target="_blank" rel="noopener" href="${esc(waLink(name, url))}">WhatsApp ile gönder</a><button type="button" class="btn sec" data-sc="copy" data-url="${esc(url)}">Kopyala</button><button type="button" class="btn sec" data-sc="new">Yenile</button>`;
+  $('edStuA').innerHTML = `<a class="waBtn" target="_blank" rel="noopener" aria-label="WhatsApp ile gönder" title="WhatsApp ile gönder" href="${esc(waLink(name, url))}"><svg viewBox="0 0 32 32" aria-hidden="true"><path class="wa-b" d="M16 3.2C9 3.2 3.3 8.8 3.3 15.7c0 2.3.6 4.5 1.8 6.4L3.2 28.8l6.9-1.8c1.8 1 3.9 1.5 5.9 1.5 7 0 12.7-5.6 12.7-12.6S23 3.2 16 3.2z"/><path class="wa-p" d="M11.6 9.6c-.3-.6-.6-.6-.9-.6h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.4s1.5 3.9 1.7 4.2c.2.3 2.8 4.5 6.9 6.1 3.4 1.3 4.1 1.1 4.8 1 .7-.1 2.4-1 2.7-1.9.3-.9.3-1.7.2-1.9-.1-.2-.4-.3-.8-.5s-2.4-1.2-2.7-1.3c-.4-.1-.6-.2-.9.2-.3.4-1 1.3-1.3 1.5-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.2-2-1.2-1.1-2-2.4-2.2-2.8-.2-.4 0-.6.2-.8l.6-.7c.2-.2.3-.4.4-.7.1-.3.1-.5 0-.7-.1-.2-.9-2.2-1.3-3.1z"/></svg></a><button type="button" class="btn sec" data-sc="copy" data-url="${esc(url)}">Kopyala</button><button type="button" class="btn sec" data-sc="new">Yenile</button>`;
 }
 $('edStuA').addEventListener('click', async e => {
   const b = e.target.closest('button[data-sc]'); if (!b) return;
