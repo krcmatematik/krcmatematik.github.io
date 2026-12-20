@@ -636,3 +636,4 @@ body{background:
 .waBtn svg{width:30px;height:30px}.waBtn .wa-b{fill:#25D366}.waBtn .wa-p{fill:#fff}
 .waBtn:active{transform:scale(.94)}
 .acts:has(.waBtn){align-items:center}
+.hFiles i{overflow-wrap:anywhere;word-break:break-word;max-width:100%}
