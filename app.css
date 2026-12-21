@@ -422,8 +422,8 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 @keyframes spGlow{50%{transform:scale(1.04)}}
 @keyframes spLetter{0%{opacity:0;transform:translateY(26px) scale(.4) rotate(-12deg)}60%{opacity:1;transform:translateY(-6px) scale(1.15)}100%{opacity:1;transform:none}}
 @keyframes spFill{from{width:0}to{width:100%}}
-.spT b.swoosh{display:inline-block;opacity:0;animation:spSwoosh .5s cubic-bezier(.15,.9,.3,1.15) both}
-@keyframes spSwoosh{0%{opacity:0;transform:translateX(-160px) skewX(-25deg);filter:blur(6px)}60%{opacity:1;transform:translateX(10px) skewX(8deg);filter:blur(0)}100%{opacity:1;transform:none;filter:none}}
+.spT b.swoosh{display:inline-block;opacity:0;animation:spSwoosh .42s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spSwoosh{0%{opacity:1;transform:translateX(-110vw) skewX(-30deg);filter:blur(8px)}55%{opacity:1;transform:translateX(18px) skewX(12deg);filter:blur(0)}75%{transform:translateX(-5px) skewX(-3deg)}100%{opacity:1;transform:none;filter:none}}
 #splash.out .spRing{transform:scale(1.15);transition:transform .45s}
 /* Matematik: kara tahtaya tebeşirle yazılıyor gibi soldan sağa açılır */
 .spT .chalk{color:light-dark(#3a332c,#F4F1EA);text-shadow:0 0 1px currentColor,1px 0 0 light-dark(rgba(58,51,44,.25),rgba(244,241,234,.35)),-1px 1px 0 light-dark(rgba(58,51,44,.15),rgba(244,241,234,.2));font-style:italic;letter-spacing:1px}
