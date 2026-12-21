@@ -43,7 +43,7 @@ FAKE = """
     auth: {
       onAuthStateChange(cb){ window.__authcb=cb; setTimeout(()=>cb('INITIAL_SESSION',window.NOUSER?null:{user}),10); return {data:{subscription:{unsubscribe(){}}}} },
       getSession(){ return res({session:{user}}) }, signOut(){ return res(null) }, updateUser(){ return res({user}) },
-      resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }
+      resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }, refreshSession(){ return res({session:null}) }
     },
     from: q,
     rpc(name){ if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
@@ -562,6 +562,14 @@ with sync_playwright() as p:
         print('ok', pg.text_content('#anOk')[:30])
         pg.screenshot(path=str(OUT / 'anon_sheet.png'))
         assert pg.is_visible('#anonBar') and (pg.is_visible('#payTab') == (os.environ['ANON'] != 'student'))
+    elif MODE == 'guestgone':
+        # boş misafir hesabı sunucuda silindi: oturum yenilenemez → aynı türde yeni misafir sessizce açılır; e-postalı hesapta giriş ekranı
+        pg.evaluate("window.__anon=null; window.__authcb('SIGNED_OUT', null)"); pg.wait_for_timeout(1900)
+        pg.evaluate("window.__authcb('SIGNED_OUT', null)"); pg.wait_for_timeout(500)
+        an = pg.evaluate('JSON.stringify(window.__anon)'); auth = pg.is_visible('#authV')
+        print('anon', an, 'auth', auth)
+        if os.environ.get('ANON'): assert an and os.environ['ANON'] in an and not auth
+        else: assert an == 'null' and auth
     elif MODE == 'start':
         pg.screenshot(path=str(OUT / 'start0.png'))
         pg.click('#aStart'); pg.wait_for_timeout(200); pg.screenshot(path=str(OUT / 'start1.png'))

@@ -235,6 +235,7 @@ $('outB').onclick = async () => { if (isAnon() && !confirm('Henüz e-posta eklem
 /* ---------- data ---------- */
 let lastSig = '';
 let userOut = false, sessWait = false, sessGone = false;
+const GK = 'krcGuest'; /* bu cihazda son kullanılan misafir hesabının türü */
 const QK = 'krcQueue';
 let queue = (() => { try { return JSON.parse(localStorage.getItem(QK) || '[]') || []; } catch (e) { return []; } })(), flushing = false;
 async function loadAll(quiet) {
@@ -1494,6 +1495,7 @@ async function resolveRole(u) {
 }
 function openApp(user) {
   me = user; uiMode = null;
+  try { if (user.is_anonymous) localStorage.setItem(GK, (user.user_metadata && user.user_metadata.kind) || 'teacher'); else localStorage.removeItem(GK); } catch (e) {}
   const cr = cachedRole(user.id);
   if (cr === 'student') openStudent();
   else if (cr === 'teacher') openTeacher();
@@ -2282,7 +2284,11 @@ function start() {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
         if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }
       }
-      else { userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {} showAuth(); }
+      else { const wasOut = userOut; userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {}
+        /* boş misafir hesabı sunucuda silindiyse (veri girilmeden 3 gün açılmayınca) aynı türde yeni misafir hesabı sessizce açılır */
+        let k = null; try { k = wasOut ? null : localStorage.getItem(GK); if (wasOut) localStorage.removeItem(GK); } catch (e) {}
+        if (k) { sb.auth.signInAnonymously({ options: { data: { role: 'teacher', kind: k, kvkk_ok: new Date().toISOString() } } }).then(r => { if (r.error) showAuth(); }).catch(() => showAuth()); }
+        else showAuth(); }
     }, 0);
   });
 }
