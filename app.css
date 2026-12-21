@@ -710,3 +710,12 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 @media (max-width:699px){.kBtns{flex-wrap:nowrap;gap:6px}.kBtns button{padding-inline:10px;min-width:0;flex:1 1 auto}}
 @media (max-width:699px){.kBtns{display:grid!important;grid-template-columns:1.3fr 1fr 1fr;width:100%;box-sizing:border-box}.kBtns button{width:auto;font-size:14px;padding:10px 6px}}
 @media (max-width:699px){.kBtns .btn{min-width:0!important}}
+/* Ana sayfa Koş kartı: LGS · YKS · sayaç */
+.hTwo.hKos{grid-template-columns:repeat(3,minmax(0,1fr))}.hKos b{font-variant-numeric:tabular-nums;white-space:nowrap}
+/* geniş ekran: ana sayfa kartları 2 sütun (Bugün | Koş, Bu ay | Kitaplık) – hepsi kaydırmadan görünsün */
+@media (min-width:900px){
+  #hFeed .hpage{display:grid!important;grid-template-columns:1fr 1fr;column-gap:22px;align-content:stretch}
+  #hFeed .hCard{border-bottom:1px solid var(--line)!important}
+  #hFeed .hCard:nth-last-child(-n+2):nth-child(odd),#hFeed .hCard:nth-last-child(-n+2):nth-child(odd)~.hCard{border-bottom:0!important}
+  #hFeed .hCard:last-child:nth-child(odd){grid-column:1/-1}
+}

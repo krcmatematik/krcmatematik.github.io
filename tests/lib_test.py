@@ -111,6 +111,7 @@ with sync_playwright() as p:
     elif MODE == 'homefit':
         r = pg.evaluate("(() => { const d = document.querySelector('#hFeed .post>.day').getBoundingClientRect(); const po = document.querySelector('#hFeed .poster').getBoundingClientRect(); const tb = document.getElementById('tabbar').getBoundingClientRect(); return [Math.round(d.bottom), Math.round(po.bottom), Math.round(tb.top), innerHeight]; })()")
         print('homefit card bottom, poster bottom, tabbar top, h', r)
+        pg.screenshot(path=str(OUT / ('homefit_%sx%s.png' % (os.environ.get('VW','400'), os.environ.get('VH','860')))))
         assert r[1] <= r[2] + 1
     elif MODE == 'barpos':
         res = []

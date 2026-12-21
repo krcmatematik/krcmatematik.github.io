@@ -1986,6 +1986,10 @@ function renderHome() {
   if (les.length) html += `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>`;
   else html += `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`;
   html += `</button>`;
+  try { /* Koş: sınava kalan günler + sayaç (süre tmTick ile canlı güncellenir) */
+    const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
+    html += `<button type="button" class="hCard" data-go="kos"><span class="hH">🏃 Koş <span>Koş'a git ›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`;
+  } catch (e) {}
   if (!stu) {
     const m0 = mSel; mSel = ym(new Date());
     const { got, wait: exp } = payTotals();
@@ -2068,6 +2072,7 @@ function renderKos() {
   box.innerHTML = title + `<div class="feed" id="kFeed"><div class="post" data-day="0"><section class="day hpage kpage">${kosCard()}</section>${poster('Hedefe koş', 'Koş')}</div></div>`;
   const nd = $('kFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
   feedSize('kFeed'); tmTick();
+  if (!$('tabHome') || !$('tabHome').hidden) try { renderHome(); } catch (e) {}
 }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-km],[data-ka],[data-kq]'); if (!t || !t.closest('.kTimer')) return;
