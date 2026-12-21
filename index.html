@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=171">
+<link rel="stylesheet" href="app.css?v=172">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -48,8 +48,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     c.style.animationDelay = t.toFixed(2) + 's'; B.appendChild(c); t += 0.24;
   }
   B.classList.add('chalk');
-  /* giriş sesi: vuruş → KRC hışt → her harfte tebeşir sesi (tarayıcı izin verirse çalar) */
-  var snd = null; try { snd = new Audio('giris.mp3'); snd.volume = 0.9; var pr = snd.play(); if (pr && pr.catch) pr.catch(function () {}); } catch (e) {}
+  /* giriş sesi: Matematik yazılırken tebeşir sesi (tarayıcı izin verirse çalar) */
+  var snd = null; try { snd = new Audio('giris.mp3'); snd.preload = 'auto'; setTimeout(function () { if (S.classList.contains('out')) return; var pr = snd.play(); if (pr && pr.catch) pr.catch(function () {}); }, 1650); } catch (e) {}
   var bye = function () { if (S.classList.contains('out')) return; S.classList.add('out'); if (snd) { var v = snd; var f = setInterval(function () { v.volume = Math.max(0, v.volume - 0.15); if (!v.volume) { v.pause(); clearInterval(f); } }, 40); } setTimeout(function () { S.remove(); }, 450); };
   S.addEventListener('click', bye); /* dokununca hemen geçilsin */
   setTimeout(bye, 6600);
@@ -352,8 +352,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=171"></script>
-<script defer src="math.js?v=171"></script>
+<script defer src="app.js?v=172"></script>
+<script defer src="math.js?v=172"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>
