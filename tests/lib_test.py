@@ -355,7 +355,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -641,6 +641,13 @@ with sync_playwright() as p:
         pg.click('#kFeed [data-km="sure"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-kq="10"]'); pg.wait_for_timeout(300); assert pg.text_content('#kFeed .kTime') == '10:00'
         pg.click('#kFeed [data-km="kron"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-ka="start"]'); pg.wait_for_timeout(2200); k = pg.text_content('#kFeed .kTime'); print('kronometre', k); assert k >= '00:02'
         pg.click('#kFeed [data-ka="pause"]')
+    elif MODE == 'isaret':
+        # ✓ kutunun sol altında, ✕ sağ altında ve kutudan taşmıyor; renkler eski tarayıcıda da çalışsın diye light-dark() yok
+        for f in ('app.css', 'oyun/oyun.css'): assert 'light-dark(' not in (SITE.parent / f).read_text().replace('light-dark() bilmeyen', ''), f
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(900)
+        r = pg.evaluate("() => [...document.querySelectorAll('#tFeed > .post:not(.clone) .slot.hm')].map(s => { const q = s.getBoundingClientRect(), a = s.querySelector('.mb.ok').getBoundingClientRect(), b = s.querySelector('.mb.no').getBoundingClientRect(); return [a.left - q.left, q.right - b.right, q.bottom - a.bottom, q.bottom - b.bottom, b.left - a.right, s.scrollWidth - s.clientWidth].map(Math.round); })")
+        print('işaretler', r); assert r and all(2 <= x[0] <= 14 and 2 <= x[1] <= 14 and 2 <= x[2] <= 14 and x[2] == x[3] and x[4] >= 2 and x[5] <= 1 for x in r)
+        c = pg.evaluate("() => { document.documentElement.dataset.theme = 'dark'; const f = () => getComputedStyle(document.querySelector('#tFeed .pname')).color, d = f(); document.documentElement.dataset.theme = 'light'; return [d, f()]; }"); print('Matematik yazısı', c); assert c == ['rgb(246, 238, 228)', 'rgb(27, 31, 42)']
     elif MODE == 'tur':
         vw = pg.viewport_size; ek = '%dx%d_%s' % (vw['width'], vw['height'], os.environ.get('CS', 'light'))
         ic = lambda: pg.evaluate("() => { const k = document.querySelector('.turK').getBoundingClientRect(), i = document.querySelector('.turI').getBoundingClientRect(), y = document.querySelector('#tur').classList.contains('yok'); return [k.left >= 0 && k.top >= 0 && k.right <= innerWidth + 1 && k.bottom <= innerHeight + 1, y, Math.max(0, Math.min(k.bottom, i.bottom) - Math.max(k.top, i.top)) * Math.max(0, Math.min(k.right, i.right) - Math.max(k.left, i.left)) / Math.max(1, i.width * i.height)]; }")

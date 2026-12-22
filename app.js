@@ -351,7 +351,7 @@ function render() {
       if (v) n++;
       const hit = q && v && v.name.toLocaleLowerCase('tr').includes(q);
       const mkS = big && v ? (marks[weekDate(i) + '|' + k] || {}).status : '';
-      const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '');
+      const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '') + (big && v && !(hide && i !== today) ? ' hm' : '');
       const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}" title="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}">✓</span><span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}" title="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}">${selfStu() ? '↻' : '✕'}</span></span>` : '';
       const st = v && studs[sid(v.name)];
       const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) + (st.hw_done ? ' <b class="hwok">✓ yaptı</b>' : '') : '<span class="no">yok</span>'}</span></span>`
