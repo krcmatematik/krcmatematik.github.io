@@ -47,8 +47,29 @@ const kupler = (h, o) => { o = o || {}; const R = h.length, C = h[0].length, mx 
 const gorunum = { ust: h => h.map(r => r.map(x => x > 0)), on: h => { const C = h[0].length, m = range(0, C - 1).map(c => Math.max(...h.map(r => r[c]))), z = Math.max(...m); return range(0, z - 1).map(i => m.map(x => x > z - 1 - i)); }, sag: h => { const m = h.map(r => Math.max(...r)).reverse(), z = Math.max(...m); return range(0, z - 1).map(i => m.map(x => x > z - 1 - i)); } };
 const izgara = M => { const R = M.length, C = M[0].length, u = 22, n = Math.max(R, C, 3), W = n * u + 8, ox = 4 + (n - C) * u / 2, oy = 4 + (n - R) * u / 2; let g = ''; M.forEach((r, i) => r.forEach((x, j) => { if (x) g += `<rect x="${ox + j * u}" y="${oy + i * u}" width="${u}" height="${u}" class="gk"/>`; })); return svg(W, W, g, 'mini'); };
 
+/* ---------- küp açınımını 3 boyutlu katla ---------- */
+/* P: kareler [x,y] (y yukarı). Ortadaki kareden dallanan ağaç ve her karenin küpte geldiği yüz (dış yön) */
+const katAgac = P => {
+  const D = [[1, 0], [0, 1], [-1, 0], [0, -1]], K = p => p.join(), yer = {}; P.forEach((p, i) => { yer[K(p)] = i; });
+  const kur = r => { const N = { [r]: { n: [0, 0, 1], x: [1, 0, 0], y: [0, 1, 0], u: -1, d: -1, s: 0 } }, Q0 = [r]; for (let k = 0; k < Q0.length; k++) { const i = Q0[k], a = N[i], e = v => v.map(z => -z || 0); D.forEach((v, d) => { const j = yer[K([P[i][0] + v[0], P[i][1] + v[1]])]; if (j === undefined || N[j]) return; const b = { u: i, d, s: a.s + 1 }; /* dış yüzü karşıda olan karenin komşusu geriye katlanır */ if (d === 0) { b.n = a.x; b.x = e(a.n); b.y = a.y; } if (d === 2) { b.n = e(a.x); b.x = a.n; b.y = a.y; } if (d === 1) { b.n = a.y; b.y = e(a.n); b.x = a.x; } if (d === 3) { b.n = e(a.y); b.y = a.n; b.x = a.x; } N[j] = b; Q0.push(j); }); } return P.map((p, i) => N[i]); };
+  let iyi = null; P.forEach((p, r) => { const N = kur(r), t = sum(N.map(z => z.s)); if (!iyi || t < iyi.t) iyi = { N, r, t }; }); return iyi;
+};
+/* pencere(ad, içerik): oyun.js verir. o: { L:[harfler], s, kr } karşılıklı yüz sorusunda */
+const kupKatla = (pencere, P, o) => {
+  o = o || {}; const { N, r } = katAgac(P), w = Math.max(...P.map(p => p[0])) + 1, h = Math.max(...P.map(p => p[1])) + 1, say = {}; N.forEach(z => { say[z.n] = (say[z.n] || 0) + 1; }); const bos = 6 - Object.keys(say).length, ust = {};
+  const yuz = i => { const z = N[i], c = o.L ? i === o.s ? 'vrg' : i === o.kr ? 'ysl' : '' : say[z.n] > 1 ? 'vrg' : '', k = ust[z.n] = (ust[z.n] || 0) + 1; return `<div class="ky d${z.d}"><span class="${c}" style="--k:${k - 1}">${o.L ? o.L[i] : ''}</span>${P.map((p, j) => N[j].u === i ? yuz(j) : '').join('')}</div>`; };
+  const d = H.el('div', 'oyKat' + (o.L ? ' hrf' : ''), `<div class="ks" style="--w:${Math.max(w, h)}"><div class="kc"><div class="kt" style="--mx:${(w - 1) / 2 - P[r][0]};--my:${P[r][1] - (h - 1) / 2}">${yuz(r)}</div></div></div><p class="kn" aria-live="polite"></p><input type="range" min="0" max="100" value="0" aria-label="Katlama miktarı"><div class="oyRow"><button type="button" class="btn" data-kat>Katla</button></div>`);
+  const S = d.querySelector('.ks'), rg = d.querySelector('input'), b = d.querySelector('[data-kat]'), n = d.querySelector('.kn'); let f = 0, rx = 0, ry = 0, no = 0;
+  const son = o.L ? `Kırmızı <b>${o.L[o.s]}</b> ile mavi <b>${o.L[o.kr]}</b> karşı karşıya geldi.` : bos ? `Kırmızı kareler üst üste geldi, küpün ${bos === 1 ? 'bir' : bos === 2 ? 'iki' : 'üç'} yüzü açık kaldı.` : 'Altı kare altı ayrı yüze geldi, küp kapandı.';
+  const ciz = () => { S.style.setProperty('--f', f); S.style.setProperty('--rx', rx + 'deg'); S.style.setProperty('--ry', ry + 'deg'); rg.value = Math.round(f * 100); const m = f > 0.995 ? son + ' Parmağınla çevirip bak.' : 'Kâğıt çizgilerden katlanıyor.'; if (n.innerHTML !== m) n.innerHTML = m; b.textContent = f > 0.5 ? 'Açınıma dön' : 'Katla'; };
+  const git = h1 => { const k = ++no, f0 = f, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion:reduce)').matches ? 0 : 1700; const ad = t => { if (k !== no || !d.isConnected) return; const p = ms ? Math.min(1, Math.max(0, (t - t0) / ms)) : 1; f = f0 + (h1 - f0) * (p < 0.5 ? 2 * p * p : 1 - 2 * (1 - p) * (1 - p)); ciz(); if (p < 1) requestAnimationFrame(ad); }; requestAnimationFrame(ad); };
+  b.onclick = () => { rx = ry = 0; git(f > 0.5 ? 0 : 1); }; rg.oninput = () => { no++; f = rg.value / 100; ciz(); };
+  let son0 = null; S.addEventListener('pointerdown', e => { son0 = [e.clientX, e.clientY]; try { S.setPointerCapture(e.pointerId); } catch (x) {} }); S.addEventListener('pointermove', e => { if (!son0) return; ry += (e.clientX - son0[0]) * 0.7; rx -= (e.clientY - son0[1]) * 0.7; son0 = [e.clientX, e.clientY]; ciz(); }); ['pointerup', 'pointercancel'].forEach(z => S.addEventListener(z, () => { son0 = null; }));
+  ciz(); pencere('Açınım nasıl katlanır?', d); setTimeout(() => { if (d.isConnected && !no && !f) git(1); }, 700);
+};
+
 /* olası durumlar */
 const ZAR = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
 const durum = t => `<div class="oyDur ${t === 'ay' || t === 'harf' ? 'kucuk' : ''}">${t === 'zar' ? ZAR.map(z => `<span class="zar">${z}</span>`).join('') : ({ kart: range(1, 10), gun: ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'], para: ['Yazı', 'Tura'], ay: ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'], harf: [...'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ'] }[t]).map(z => `<span>${z}</span>`).join('')}</div>`;
-Object.assign(H, { durum, sigdir, ucAci, ucKen, yon, icAci, kenEt, merkez, ucgenA, ucgenK, kollar, pasta1, cubuk1, tren, akis, isle, kosu, yuru, OPAD, gorunur, kupler, gorunum, izgara });
+Object.assign(H, { katAgac, kupKatla, durum, sigdir, ucAci, ucKen, yon, icAci, kenEt, merkez, ucgenA, ucgenK, kollar, pasta1, cubuk1, tren, akis, isle, kosu, yuru, OPAD, gorunur, kupler, gorunum, izgara });
 })();

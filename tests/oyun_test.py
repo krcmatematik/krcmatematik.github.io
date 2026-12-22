@@ -1,6 +1,7 @@
 """Oyunlarım testleri.
   oyun_test.py kontrol          her oyundan yüzlerce soru üretir, cevaplarını bağımsız hesaplayıp karşılaştırır (oyun_kontrol.js)
   oyun_test.py oyna g5 [g6 …]   oyunları tarayıcıda baştan sona oynar: bir yanlış, gerisi doğru; takılma, hata, taşma arar
+  oyun_test.py ozel             Küp Açınımı “Açınımı gör” penceresi, Hacim Merdiveni'nde cevap yazma
 Ortam: ADET (kontrolde seviye başına soru), VW, VH, CS (ekran boyu, dark/light)"""
 import os, sys, pathlib
 from playwright.sync_api import sync_playwright
@@ -30,7 +31,35 @@ with sync_playwright() as p:
     if mod == 'oyna': pg.add_init_script("{ const s = window.setTimeout.bind(window); window.setTimeout = (f, t, ...a) => s(f, (t || 0) / 8, ...a); try { localStorage.setItem('krcOyun', '{\"s\":{},\"mute\":1}'); } catch (e) {} }")
     pg.goto('http://o.test/'); pg.wait_for_timeout(300)
     n = pg.evaluate('KRCOyun.games.length')
-    if mod == 'kontrol':
+    if mod == 'ozel':
+        pg.set_default_timeout(15000)
+        def kontrol(k, ad):
+            if not k: hata.append(ad)
+        # Küp Açınımı: yanlışta “Açınımı gör”; pencere açılır, küp katlanır, kapanınca aynı soruda kalır; doğruda düğme yok
+        for lv in range(3):
+            pg.evaluate("l => { KRCOyun.close(); KRCOyun.open('g7-acinim', l); KRCOyun._t.S.cur.auto(false); }", lv); pg.wait_for_selector('.oyFb.sc .ekb'); pg.wait_for_timeout(300); pg.click('.oyFb .ekb'); pg.wait_for_timeout(700)
+            f0 = float(pg.evaluate("getComputedStyle(document.querySelector('.ks')).getPropertyValue('--f')")); pg.screenshot(path=str(ROOT / f'tests/out/acinim{lv}a.png')) if (ROOT / 'tests/out').is_dir() else None
+            pg.wait_for_function("+getComputedStyle(document.querySelector('.ks')).getPropertyValue('--f') === 1", timeout=8000); pg.wait_for_timeout(150)
+            if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/acinim{lv}b.png'))
+            d = pg.evaluate("() => { const P = document.querySelector('.oyPenI'), r = P.getBoundingClientRect(), b = P.querySelector('[data-kat]').getBoundingClientRect(), k = document.querySelector('.ks').getBoundingClientRect(), y = [...P.querySelectorAll('.ky>span')].map(e => e.getBoundingClientRect()); return [y.length, P.scrollWidth <= P.clientWidth + 1 && P.scrollHeight <= P.clientHeight + 1, b.bottom <= innerHeight, y.every(q => q.left >= k.left - 1 && q.right <= k.right + 1 && q.top >= k.top - 1 && q.bottom <= k.bottom + 1), P.querySelector('.kn').textContent]; }"); print('açınım', lv, d); kontrol(d[0] == 6 and d[1] and d[2] and d[3], f'açınım penceresi {lv}: {d}')
+            i = pg.evaluate("KRCOyun._t.S.i"); pg.keyboard.press('Escape'); pg.wait_for_timeout(150); kontrol(pg.query_selector('.oyPen') is None and pg.evaluate("KRCOyun._t.S.i") == i and pg.is_visible('.oyFb.sc .ekb') and pg.evaluate("KRCOyun._t.scr") == 'play', f'pencere kapanışı {lv}')
+            pg.click('.oyFb .btn:not(.ekb)'); pg.wait_for_timeout(200); kontrol(pg.evaluate("KRCOyun._t.S.i") == i + 1, f'sonraki soru {lv}')
+            pg.evaluate("KRCOyun._t.S.cur.auto(true)"); pg.wait_for_selector('.oyFb.good'); kontrol(pg.query_selector('.oyFb .ekb') is None, 'doğruda düğme çıktı')
+        # Hacim Merdiveni zor: 8 sorunun 4'ü yazmalı; eşdeğer yazılışlar kabul, yanlış reddedilir
+        pg.evaluate("() => { KRCOyun.close(); KRCOyun.open('g7-hacim', 2); }"); tur = []
+        for i in range(8):
+            pg.evaluate("i => KRCOyun._t.git(i)", i); pg.wait_for_timeout(60); tur.append(pg.query_selector('.oyPad.dort') is not None)
+        pg.evaluate("() => KRCOyun._t.git(1)"); pg.wait_for_timeout(60); tas = pg.evaluate("() => [...document.querySelectorAll('.oyPad.dort button')].filter(b => { const r = document.createRange(); r.selectNodeContents(b); const q = r.getBoundingClientRect(), k = b.getBoundingClientRect(); return q.left < k.left || q.right > k.right; }).map(b => b.textContent)"); kontrol(not tas, f'tuştan taşan yazı {tas}')
+        kontrol(tur == [False, True, True, False] * 2, f'yazmalı sorular {tur}')
+        for ek, bek in [('', 'good'), ('0', 'bosluk'), ('5', 'bad')]:
+            pg.evaluate("() => KRCOyun._t.git(1)"); pg.wait_for_timeout(60); c = pg.evaluate("() => KRCOyun.H.onluk(KRCOyun._t.S.t.m, KRCOyun._t.S.t.ee + (KRCOyun._t.S.t.j - KRCOyun._t.S.t.i) * 3).replace(/[^\\d,]/g, '')")
+            if bek == 'bosluk': c = c + '0' if ',' in c else c + ',0'; bek = 'good'
+            else: c += ek
+            for k in c: pg.click(f'.oyPad [data-k="{k}"]') if k != '.' else None
+            if ek == '' and (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / 'tests/out/oyunyaz.png'))
+            pg.click('.oyPad .ac'); pg.wait_for_timeout(120); s = pg.evaluate("document.querySelector('.oyFb').className"); print('yazılan', c, s); kontrol(bek in s, f'yazılan {c}: {s}')
+        if (ROOT / 'tests/out').is_dir(): pg.wait_for_timeout(500); pg.screenshot(path=str(ROOT / 'tests/out/oyunyanlis.png'))
+    elif mod == 'kontrol':
         if n != 100 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js'))
         top = 0

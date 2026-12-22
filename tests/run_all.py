@@ -12,7 +12,7 @@ cases = [
      ['lib_test.py', SITE, 'oyun'], ['lib_test.py', SITE, 'oyun', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['lib_test.py', SITE, 'oyun', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'oyun', {'VW': '360', 'VH': '640', 'ANON': 'parent', 'CS': 'dark'}],
      ['lib_test.py', SITE, 'tur'], ['lib_test.py', SITE, 'tur', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['lib_test.py', SITE, 'tur', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'tur', {'VW': '844', 'VH': '390'}], ['lib_test.py', SITE, 'tur', {'EMPTY': '1'}], ['lib_test.py', SITE, 'tur', {'ANON': 'student'}],
      ['lib_test.py', SITE, 'isaret', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['lib_test.py', SITE, 'isaret', {'ANON': 'student'}], ['lib_test.py', SITE, 'isaret', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'isaret', {'VW': '844', 'VH': '390'}],
-     ['oyun_test.py', 'kontrol'], ['oyun_test.py', 'oyna', 'g5', 'g6'], ['oyun_test.py', 'oyna', 'g7'], ['oyun_test.py', 'oyna', 'g8', {'VW': '360', 'VH': '640', 'CS': 'dark'}],
+     ['oyun_test.py', 'kontrol'], ['oyun_test.py', 'ozel'], ['oyun_test.py', 'ozel', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'oyna', 'g5', 'g6'], ['oyun_test.py', 'oyna', 'g7'], ['oyun_test.py', 'oyna', 'g8', {'VW': '360', 'VH': '640', 'CS': 'dark'}],
      ['tok_test.py'], ['pub_test.py'], ['bos_test.py'], ['sw_test.py']]
 def adi(c): c = [x for x in c if isinstance(x, str)]; return ' '.join(c[2:] if c[0] == 'lib_test.py' else [c[0][:-8]] + c[1:])
 if sys.argv[1:]: cases = [c for c in cases if any(adi(c).startswith(a) for a in sys.argv[1:])]   # yalnız istenenler: run_all.py stab oyun

@@ -19,7 +19,7 @@ E.soru = (t, A) => {
     const good = i === t.a; if (t.pick) t.pick(i, A, good);
     [...box.children].forEach((x, k) => x.classList.add(k === t.a ? 'dogru' : k === i ? 'yanlis' : 'sonuk'));
     if (t.after) t.after(A, good);
-    if (good) A.ok(t.ok === undefined ? t.why : t.ok, t.ms); else A.no((t.nodc ? '' : dc(t.opts[t.a])) + (t.why || ''));
+    if (good) A.ok(t.ok === undefined ? t.why : t.ok, t.ms); else A.no((t.nodc ? '' : dc(t.opts[t.a])) + (t.why || ''), t.ek);
   }, t.cls);
   A.C.appendChild(box);
   A.key(e => { const i = +e.key - 1; if (i >= 0 && i < t.opts.length) box.children[i].click(); });
@@ -60,7 +60,7 @@ E.sepet = (t, A) => {
   const go = i => {
     A.lock(); const c = card.getBoundingClientRect(), b = bins.children[i].getBoundingClientRect(), good = i === t.a; card.style.transition = 'transform .32s cubic-bezier(.4,0,.6,1),opacity .32s';
     card.style.transform = `translate(${b.left + b.width / 2 - c.left - c.width / 2}px,${b.top + b.height / 2 - c.top - c.height / 2}px) scale(.18)`; card.style.opacity = '.25';
-    A.later(() => { bins.children[t.a].classList.add('dogru'); if (good) { A.ok(t.why); } else { bins.children[i].classList.add('yanlis'); card.style.transform = ''; card.style.opacity = ''; A.no(dc(t.bins[t.a]) + t.why); } }, 330);
+    A.later(() => { bins.children[t.a].classList.add('dogru'); if (good) { A.ok(t.why); } else { bins.children[i].classList.add('yanlis'); card.style.transform = ''; card.style.opacity = ''; A.no(dc(t.bins[t.a]) + t.why, t.ek); } }, 330);
   };
   let sx = 0, sy = 0, on = false; card.style.touchAction = 'none';
   card.addEventListener('pointerdown', e => { if (!A.live()) return; on = true; sx = e.clientX; sy = e.clientY; card.style.transition = 'none'; try { card.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -294,8 +294,23 @@ E.iksir = (t, A) => {
 /* ---------- birim merdiveni: virgülü kaydır ---------- */
 /* sayı = m × 10^e (m tam sayı): float hatası olmaz */
 const onluk = (m, e) => { let s = String(m); if (e >= 0) s = m === 0 ? '0' : s + '0'.repeat(e); else { s = s.padStart(-e + 1, '0'); const k = s.length + e, d = s.slice(k).replace(/0+$/, ''); s = s.slice(0, k) + (d ? ',' + d : ''); } const p = s.split(','); return (p[0].length > 4 ? p[0].replace(/\B(?=(\d{3})+(?!\d))/g, U.NB) : p[0]) + (p[1] ? ',' + p[1] : ''); }; O.H.onluk = onluk;
-/* t: {br:[birimler büyükten küçüğe], us:1|2|3, i,j, m,ee, iz:true} */
+/* yazılan sayıyı sadeleştir: 007 → 7 · 0,50 → 0,5 · 5, → 5 */
+const sade = s => { let [a, b] = s.split(','); a = a.replace(/^0+(?=\d)/, ''); b = (b || '').replace(/0+$/, ''); return a + (b ? ',' + b : ''); };
+const obek = s => { const [a, b] = s.split(','); return (a.length > 4 ? a.replace(/\B(?=(\d{3})+(?!\d))/g, U.NB) : a) + (b === undefined ? '' : ',' + b); };
+/* cevabı öğrencinin tuşlarla yazdığı soru */
+const birimYaz = (t, A) => {
+  const c = onluk(t.m, t.ee + (t.j - t.i) * t.us), dg = c.replace(/[^\d,]/g, ''); let v = '';
+  A.S.classList.add('dik'); A.S.innerHTML = `<div class="oyLd">${t.br.map((b, i) => `<div class="${i === t.i ? 'bas' : ''} ${i === t.j ? 'son' : ''}" style="--i:${i}"><span>${b}</span></div>`).join('')}</div><div class="oyVal yaz"><b aria-live="polite"></b><span>${t.br[t.j]}</span></div>`; const V = A.S.querySelector('.oyVal b');
+  const draw = () => { V.innerHTML = v ? obek(v) : '<i>?</i>'; go.disabled = !v; };
+  const ekle = k => { if (k === 'x') v = v.slice(0, -1); else if (k === ',') { if (v.includes(',')) return; v = (v || '0') + ','; } else { if (v === '0') v = ''; if (k === '000' && !v) k = '0'; if (v.replace(',', '').length + k.length > 12) return; v += k; } A.snd.tap(); draw(); };
+  const ver = () => { if (!v) return; if (sade(v) === dg) A.ok(`${onluk(t.m, t.ee)} ${t.br[t.i]} = <b>${c} ${t.br[t.j]}</b>`, 2100); else A.no(dc(`${c} ${t.br[t.j]}`) + `<p>Sen <b>${obek(sade(v))}</b> yazdın.</p>` + t.why); };
+  const pad = el('div', 'oyPad dort'), go = el('button', 'ac', 'Tamam'); ['1', '2', '3', 'x', '4', '5', '6', '7', '8', '9', 'go', ',', '0', '000'].forEach(k => { if (k === 'go') { A.tap(go, ver); pad.appendChild(go); return; } const b = el('button', k === 'x' ? 'sil' : '', k === 'x' ? '⌫' : k); b.dataset.k = k; if (k === 'x') b.setAttribute('aria-label', 'Sil'); if (k === ',') b.setAttribute('aria-label', 'Virgül'); if (k === '000') b.setAttribute('aria-label', 'Üç sıfır'); A.tap(b, () => ekle(k)); pad.appendChild(b); }); A.C.appendChild(pad); draw();
+  A.key(e => { if (/^\d$/.test(e.key)) ekle(e.key); else if (e.key === ',' || e.key === '.') ekle(','); else if (e.key === 'Backspace') ekle('x'); else if (e.key === 'Enter' && document.activeElement.tagName !== 'BUTTON') ver(); });
+  return { auto: ok => { v = ''; [...(ok ? dg : dg + '1')].forEach(k => pad.querySelector(`[data-k="${k}"]`).click()); go.click(); } };
+};
+/* t: {br:[birimler büyükten küçüğe], us:1|2|3, i,j, m,ee, iz:true, yaz:true (cevabı öğrenci yazar)} */
 E.birim = (t, A) => {
+  if (t.yaz) return birimYaz(t, A);
   let d = 0; const hedef = (t.j - t.i) * t.us; A.S.classList.add('dik'); A.S.innerHTML = `<div class="oyLd">${t.br.map((b, i) => `<div class="${i === t.i ? 'bas' : ''} ${i === t.j ? 'son' : ''}" style="--i:${i}"><span>${b}</span></div>`).join('')}</div><div class="oyVal"><b></b><span></span></div>`; const Lh = A.S.firstElementChild, V = A.S.querySelector('.oyVal b'), Vb = A.S.querySelector('.oyVal span');
   const draw = () => { V.innerHTML = onluk(t.m, t.ee + d); Vb.innerHTML = t.br[t.j] + ' ?'; const k = t.i + d / t.us; [...Lh.children].forEach((x, i) => x.classList.toggle('tok', !!t.iz && Math.abs(i - k) < 0.01)); };
   const sh = k => { if (Math.abs(d + k) > 12) return; d += k; A.snd.tap(); draw(); }; const a = A.btn('◀ ÷10', () => sh(-1), 'sec'), b = A.btn('×10 ▶', () => sh(1), 'sec'), r1 = el('div', 'oyRow'); a.setAttribute('aria-label', 'Virgülü sola kaydır, 10\'a böl'); b.setAttribute('aria-label', 'Virgülü sağa kaydır, 10 ile çarp'); r1.append(a, b);

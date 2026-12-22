@@ -181,10 +181,10 @@ function destroy() {
 }
 /* ✕ ve telefonun geri tuşu: oyundaysa oyun girişine, girişteyse listeye döner */
 function close() { if (!R) return; if (history.state && history.state.oyun) { try { history.back(); return; } catch (e) {} } back(); }
-function back() { if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
+function back() { const w = $q('.oyPen'); if (w) { w.kapat(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} return; } if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
 addEventListener('popstate', () => { if (R) back(); });
 O.open = open; O.close = () => { if (R) { scr = ''; destroy(); } };
-function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
+function onKey(e) { const w = $q('.oyPen'); if (w) { if (e.key === 'Escape') { e.preventDefault(); w.kapat(); } return; } if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
 function onClick(e) {
   const b = e.target.closest('[data-o]'); if (!b) return; const a = b.dataset.o;
   if (a === 'x') close(); else if (a === 'lv') { snd.tap(); play(+b.dataset.lv); } else if (a === 'list') { scr = ''; close(); }
@@ -227,12 +227,21 @@ function next() {
 /* sayı ile birimi satır sonunda ayrılmasın */
 const bag = h => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0');
 function hideFb() { const f = $q('.oyFb'); if (f) { f.className = 'oyFb'; f.innerHTML = ''; } }
-function fb(cls, title, msg, btn, cb, auto) {
+/* ek: { ad, fn } yanlış cevapta çıkan ikinci düğme (ör. “Açınımı gör”); oyunu ilerletmez */
+function fb(cls, title, msg, btn, cb, auto, ek) {
   const f = $q('.oyFb'); let done = false; const go = () => { if (done) return; done = true; cb(); };
-  f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${title}</b>${msg ? `<div>${bag(msg)}</div>` : ''}</div>${btn ? `<button type="button" class="btn">${btn}</button>` : ''}</div>`;
+  f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${title}</b>${msg ? `<div>${bag(msg)}</div>` : ''}</div>${btn ? `<button type="button" class="btn">${btn}</button>` : ''}${ek ? `<button type="button" class="btn sec ekb">${ek.ad}</button>` : ''}</div>`;
   f.className = 'oyFb sc ' + cls; const b = f.querySelector('.btn'), s = S, tok = s.tok, safe = () => { if (S === s && s.tok === tok) go(); };
   if (b) { b.onclick = safe; try { b.focus({ preventScroll: true }); } catch (e) {} }
+  if (ek) f.querySelector('.ekb').onclick = e => { e.stopPropagation(); if (S === s && s.tok === tok) { snd.tap(); ek.fn(pencere); } };
   if (auto) { f.onclick = safe; later(safe, auto); } else f.onclick = null;
+}
+/* oyunun üstünde açılan küçük pencere; kapanınca soru ekranı kaldığı gibi durur */
+function pencere(ad, icerik) {
+  const w = document.createElement('div'), alt = ['.oyTop', '.oyMain', '.oyFb'].map(s => $q(s)).filter(Boolean), eski = document.activeElement; w.className = 'oyPen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', ad);
+  w.innerHTML = `<div class="oyPenI"><div class="oyPenB"><b>${ad}</b><button type="button" class="oyBt" aria-label="Kapat">✕</button></div></div>`; w.firstElementChild.appendChild(icerik);
+  w.kapat = () => { w.remove(); alt.forEach(e => { e.inert = false; }); try { eski.focus({ preventScroll: true }); } catch (e) {} };
+  w.querySelector('.oyBt').onclick = w.kapat; w.onclick = e => { if (e.target === w) w.kapat(); }; alt.forEach(e => { e.inert = true; }); R.appendChild(w); w.querySelector('.oyBt').focus({ preventScroll: true }); return w;
 }
 const OKT = ['Harika!', 'Süper!', 'Doğru!', 'Aferin!', 'Çok iyi!', 'Bravo!'], NOT = ['Olmadı, birlikte bakalım', 'Az kaldı, şöyle:', 'Tekrar düşünelim'];
 function api(tok) {
@@ -245,7 +254,7 @@ function api(tok) {
     part(p) { S.part = p; prog(); },
     key(fn) { S.key = fn; },
     ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
-    no(msg) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, devam' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }); },
+    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, devam' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); },
     miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar dene' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
     hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
     /* düğme */
