@@ -770,3 +770,4 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 @media (max-width:430px){.stile .fnm{font-size:16px}}
 @media (max-width:380px){.stile .fnm{font-size:14px}.stile,.fgrid>.grp>summary{padding:12px!important;min-height:108px}}
 @media (max-width:340px){.stile .fnm{font-size:12.5px}}.fic.uz{font-size:24px;white-space:nowrap;overflow-wrap:normal}.fgrid>.grp[open]>summary .fic.uz{font-size:18px}
+.abar{transition:opacity .2s}.abar.gizli{opacity:0;visibility:hidden;pointer-events:none}

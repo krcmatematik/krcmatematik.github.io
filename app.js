@@ -1023,6 +1023,13 @@ function libPager(list, card, opt, id) {
   return `<div class="feed" id="${id}">${pages}</div>`;
 }
 
+/* sağdaki kaydet/indir/paylaş/düzenle düğmeleri yalnız ekranda dosya varken görünür; klasörlere bakarken gizlenir */
+const ABAR = [['notesL', 'tAbar'], ['sFiles', 'sAbar'], ['pubL', 'pAbar']];
+function abarGor() {
+  ABAR.forEach(([l, b]) => { const L = $(l), B = $(b); if (!L || !B || !L.offsetParent) return; const f = L.querySelector('.feed'), k = (f || L).getBoundingClientRect(); const var1 = [...L.querySelectorAll('.ncard')].some(e => { const r = e.getBoundingClientRect(); return r.height > 4 && r.bottom > k.top + 20 && r.top < Math.min(k.bottom, innerHeight) - 20; }); B.classList.toggle('gizli', !var1); B.inert = !var1; });
+}
+{ let z = 0; const son = () => { clearTimeout(z); z = setTimeout(abarGor, 90); }; document.addEventListener('scroll', son, true); document.addEventListener('toggle', son, true); document.addEventListener('click', son, true); document.addEventListener('input', son, true); addEventListener('resize', son); if ('MutationObserver' in window) ABAR.forEach(([l]) => { const e = $(l); if (e) new MutationObserver(son).observe(e, { childList: true, subtree: true }); }); }
+
 /* yükleme formu: seçili sınıfın klasörleri */
 const YAZ = 'Yazılıya Hazırlık';
 const SKEL = '<div class="skel" aria-label="Yükleniyor"><i class="sk1"></i><div class="sk2"><i></i><i></i><i></i><i></i></div><i class="sk3"></i></div>';

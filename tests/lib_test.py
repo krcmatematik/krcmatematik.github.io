@@ -507,7 +507,11 @@ with sync_playwright() as p:
         k = pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .sgrid .stile')].map(e => { const R = document.createRange(), n = e.querySelector('.fnm').firstChild; let b = 0; for (const m of n.data.matchAll(/[^ ]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) b++; } return [e.innerText.replace(/[^a-zçğıöşü ]/gi, '').trim(), getComputedStyle(e).backgroundColor, b, /[0-9]/.test(e.innerText)]; })")
         print('bölümler', k); pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Kaydedilenler').width; }; return w('Poppins, monospace') !== w('monospace'); }")
         assert len(k) == 5 and len({x[1] for x in k}) == 5 and not any(x[3] for x in k) and (not pop or not any(x[2] for x in k)), k
+        assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'hidden', 'klasörlerde yan düğmeler görünüyor'
         pg.click('#nFeed .stile[data-g="o"]'); pg.wait_for_timeout(1200)
+        pg.evaluate("() => document.querySelectorAll('#nFeed > .post:not(.clone) .k-o details').forEach(d => { d.open = !!d.querySelector('.ncard'); })"); pg.wait_for_timeout(500)
+        pg.evaluate("() => document.querySelector('#nFeed > .post:not(.clone) .k-o .ncard').scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(700)
+        assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'visible', 'dosya varken yan düğmeler yok'
         print('after tap scrollTop', pg.evaluate("document.getElementById('nFeed').scrollTop"), 'target', pg.evaluate("(()=>{const f=document.getElementById('nFeed');return f.children[2].offsetTop-f.offsetTop})()"))
         pg.screenshot(path=str(OUT / 'home2.png'))
     elif MODE == 'offline':
