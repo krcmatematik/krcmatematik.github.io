@@ -966,8 +966,6 @@ function libGroups(list, cur, card, opt) {
   const T = libTree(list, opt.skel), c = scopeOf(cur), op = opt.open ? ' open' : '';
   /* renkli kutu: sınıf klasöründe büyük sınıf sayısı (YKS'de TYT/AYT), konu klasöründe yalnız ad */
   const sum = (title, ic, extra) => `<summary>${ic ? `<span class="fic" aria-hidden="true">${esc(ic)}</span>` : ''}<span class="fnm">${esc(title)}</span>${extra || ''}</summary>`;
-  /* "7. sınıf" → büyük "7." + "sınıf"; "TYT Matematik" → büyük "TYT" + "Matematik" */
-  const sub1 = (k, s) => { const t = subName(k, s), m = /^(\d+\.|TYT[-–]AYT|TYT|AYT) (.+)$/.exec(t); return m ? `<summary><span class="fic${m[1].length > 4 ? ' uz' : ''}">${esc(m[1])}</span> <span class="fnm">${esc(m[2])}</span></summary>` : sum(t, '📝'); };
   const folder = (k, s, f, items, solo) => {
     if (!f && solo) return '<div class="ngrid">' + items.map(card).join('') + '</div>';
     const d = fDb(k, s, f);
@@ -976,13 +974,17 @@ function libGroups(list, cur, card, opt) {
     return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', '', rn)}<div class="gl">${body}</div></details>`;
   };
   const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? '<div class="fgrid">' + fs.map(f => folder(k, s, f, o[f], solo)).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>'; };
-  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sub1(k, s)}<div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
+  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1" data-sub="${esc(s)}" style="--c:${kRenk(s)}"${op}><summary>${kitap(s)}<span class="fnm">${esc(subName(k, s))}</span></summary><div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
   const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
   if (c.k && !T[c.k]) return none;
   if (c.k && c.s !== null) return T[c.k][c.s] ? folders(c.k, c.s) : none;
   if (c.k) return subs(c.k) || none;
   return '<div class="fgrid">' + KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0 k-${x[0]}"${op}>${sum(x[1], SEC_IC[x[0]] || '📁')}<div class="gl">${subs(x[0])}</div></details>`).join('') + '</div>';
 }
+/* raftaki kitapların kapağı: [büyük yazı, küçük yazı, renk]; tam adı ekran okuyucuya ve açık klasöre yazılır */
+const KITAP = { '5': ['5', 'sınıf', '#227D8C'], '6': ['6', 'sınıf', '#1F6C84'], '7': ['7', 'sınıf', '#175E6B'], '8': ['8', 'LGS', '#AE6116'], '9': ['9', 'sınıf', '#6D5DB8'], '10': ['10', 'sınıf', '#5E4FA6'], '11': ['11', 'sınıf', '#4A3E8C'], '12': ['12', 'sınıf', '#8C4B80'], 'TYT Matematik': ['TYT', 'Mat', '#A15C0E'], 'TYT-AYT Geometri': ['GEO', 'TYT·AYT', '#8A4F0D'], 'AYT Matematik': ['AYT', 'Mat', '#AD4F2C'], 'YKS Denemeleri': ['📝', 'Deneme', '#775626'] };
+const kitap = s => { const b = KITAP[s] || ['📁', s, '#775626']; return `<span class="bkB" aria-hidden="true">${esc(b[0])}</span><span class="bkK" aria-hidden="true">${esc(b[1])}</span>`; };
+const kRenk = s => (KITAP[s] || KITAP['YKS Denemeleri'])[2];
 const SEC_IC = { yaz: '📝', o: '📐', l: '📘', y: '🎯', sv: '🔖' };
 /* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
 const LIB_PAGES = [['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları'], ['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT']];
@@ -1000,7 +1002,9 @@ function toggleSave(id) {
   Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
-document.addEventListener('click', e => { const t = e.target.closest('.stile[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children].filter(x => !x.classList.contains('clone'))[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
+document.addEventListener('click', e => { const t = e.target.closest('.bk[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children].filter(x => !x.classList.contains('clone'))[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); const d = t.dataset.sub && [...p.querySelectorAll('.grp.lv1')].find(x => x.dataset.sub === t.dataset.sub); if (d) d.open = true; const L0 = p.querySelector('.lpage'); if (L0) L0.scrollTop = 0; f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
+/* bir kitap açılınca öteki kitaplar rafa döner */
+document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.lpage > .fgrid > .grp.lv1')) [...d.parentElement.children].forEach(x => { if (x !== d) x.open = false; }); }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
 function libPager(list, card, opt, id) {
   opt = opt || {};
@@ -1008,7 +1012,13 @@ function libPager(list, card, opt, id) {
   const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']]);
   const pages = PG.map(([g, title, sub], i) => {
     let body;
-    if (g === 'home') body = '<div class="fgrid sgrid">' + PG.slice(1).map(([sg, st], j) => `<button type="button" class="stile k-${sg}" data-go="${j + 1}" data-g="${sg}"><span class="fic" aria-hidden="true">${SEC_IC[sg]}</span><span class="fnm">${esc(st)}</span></button>`).join('') + '</div>';
+    if (g === 'home') {
+      const kt = (go, sb, ad, ic, c) => `<button type="button" class="bk" data-go="${go}"${sb ? ` data-sub="${esc(sb)}"` : ''} style="--c:${c}" aria-label="${esc(ad)}">${ic}</button>`;
+      const raf = (ad, x) => `<div class="raf"><h3>${ad}</h3><div class="rafK">${x}</div><i class="tah" aria-hidden="true"></i></div>`;
+      const buy = (e, t) => `<span class="bkB" aria-hidden="true">${e}</span><span class="bkK" aria-hidden="true">${t}</span>`;
+      body = '<div class="raflar">' + raf('Sık kullanılanlar', kt(1, '', 'Yazılıya Hazırlık', buy('📝', 'Yazılıya Hazırlık'), '#B5473A').replace('class="bk"', 'class="bk gn"') + kt(5, '', 'Kaydedilenler', buy('🔖', 'Kaydedilenler'), '#35784A').replace('class="bk"', 'class="bk gn"'))
+        + LIB_PAGES.slice(1).map(([k, t], j) => raf(t, subsOf(k).map(x => kt(j + 2, x, subName(k, x), kitap(x), kRenk(x))).join(''))).join('') + '</div>';
+    }
     else if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
     else if (g === 'yaz') {
       const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
@@ -1026,7 +1036,7 @@ function libPager(list, card, opt, id) {
 /* sağdaki kaydet/indir/paylaş/düzenle düğmeleri yalnız ekranda dosya varken görünür; klasörlere bakarken gizlenir */
 const ABAR = [['notesL', 'tAbar'], ['sFiles', 'sAbar'], ['pubL', 'pAbar']];
 function abarGor() {
-  ABAR.forEach(([l, b]) => { const L = $(l), B = $(b); if (!L || !B || !L.offsetParent) return; const f = L.querySelector('.feed'), k = (f || L).getBoundingClientRect(); const var1 = [...L.querySelectorAll('.ncard')].some(e => { const r = e.getBoundingClientRect(); return r.height > 4 && r.bottom > k.top + 20 && r.top < Math.min(k.bottom, innerHeight) - 20; }); B.classList.toggle('gizli', !var1); B.inert = !var1; });
+  ABAR.forEach(([l, b]) => { const L = $(l), B = $(b); if (!L || !B || !L.offsetParent) return; const f = L.querySelector('.feed'), k = (f || L).getBoundingClientRect(); const var1 = [...L.querySelectorAll('.ncard')].some(e => { if (e.closest('details:not([open])')) return false; const r = e.getBoundingClientRect(); return r.height > 4 && r.bottom > k.top + 20 && r.top < Math.min(k.bottom, innerHeight) - 20; }); B.classList.toggle('gizli', !var1); B.inert = !var1; });
 }
 { let z = 0; const son = () => { clearTimeout(z); z = setTimeout(abarGor, 90); }; document.addEventListener('scroll', son, true); document.addEventListener('toggle', son, true); document.addEventListener('click', son, true); document.addEventListener('input', son, true); addEventListener('resize', son); if ('MutationObserver' in window) ABAR.forEach(([l]) => { const e = $(l); if (e) new MutationObserver(son).observe(e, { childList: true, subtree: true }); }); }
 
@@ -2387,7 +2397,7 @@ else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventList
     return L;
   };
   const IP = {
-    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Dosyalar sınıflara ve bölümlere ayrılır; ' + (dok ? 'yukarı kaydırarak' : 'aşağı inerek') + ' gezin.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
+    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Raftan bir <b>kitaba dokunun</b>, o sınıfın konuları açılır.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
     kos: () => ({ h: () => ilk('.kTimer'), b: 'Koş', y: 'Pomodoro, süre ya da kronometre seçin, <b>Başlat</b>\'a dokunun. LGS ve YKS\'ye kalan gün de bu sayfada.' }),
     oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı seçin</b>, sonra bir oyuna dokunun. Her oyunda 3 seviye, 3 can var.' }),
     pay: () => ({ h: () => ilk('#payFeed > .post > .day') || ilk('#payFeed') || ilk('#tabPay .blank') || ilk('#tabPay .phead'), b: 'Ödemeler', y: 'Her öğrencinin ders sayısı ve tutarı burada. Ödeme gelince <b>Ödeme al</b>\'a dokunun: sayaç sıfırlanır, tarihi not düşülür.' })

@@ -399,7 +399,7 @@ with sync_playwright() as p:
     elif MODE == 'yaz':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         # + kutunun sağ üst köşesinde, başlığa değmiyor; başlık öteki bölümlerle aynı yükseklikte
-        y = pg.evaluate("() => { const b = document.querySelector('#nFeed > .post:not(.clone) .dhadd'), d = b.closest('.day'), h = d.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const B = b.getBoundingClientRect(), D = d.getBoundingClientRect(), H = g.getBoundingClientRect(), o = document.querySelector('#nFeed > .post:not(.clone) .day:not(:has(.dhadd))'); return [D.right - B.right, B.top - D.top, B.left - H.right, (H.top - D.top) - (o.querySelector('h2').getBoundingClientRect().top - o.getBoundingClientRect().top)].map(Math.round); }")
+        y = pg.evaluate("() => { const b = document.querySelector('#nFeed > .post:not(.clone) .dhadd'), d = b.closest('.day'), h = d.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const B = b.getBoundingClientRect(), D = d.getBoundingClientRect(), H = g.getBoundingClientRect(), o = document.querySelector('#nFeed > .post:not(.clone) .day:not(.k-home):not(:has(.dhadd))'); return [D.right - B.right, B.top - D.top, B.left - H.right, (H.top - D.top) - (o.querySelector('h2').getBoundingClientRect().top - o.getBoundingClientRect().top)].map(Math.round); }")
         print('artı', y); assert 0 <= y[0] <= 26 and 0 <= y[1] <= 34 and abs(y[3]) <= 8, y
         pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Yazılıya Hazırlık').width; }; return w('Poppins, monospace') !== w('monospace'); }"); assert (y[2] >= 2 and abs(y[3]) <= 3) or not pop, y   # Poppins yoksa (GitHub) yedek yazı daha geniş
         pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
@@ -504,13 +504,18 @@ with sync_playwright() as p:
     elif MODE == 'home':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(600)
         pg.screenshot(path=str(OUT / 'home.png'))
-        k = pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .sgrid .stile')].map(e => { const R = document.createRange(), n = e.querySelector('.fnm').firstChild; let b = 0; for (const m of n.data.matchAll(/[^ ]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) b++; } return [e.innerText.replace(/[^a-zçğıöşü ]/gi, '').trim(), getComputedStyle(e).backgroundColor, b, /[0-9]/.test(e.innerText)]; })")
-        print('bölümler', k); pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Kaydedilenler').width; }; return w('Poppins, monospace') !== w('monospace'); }")
-        assert len(k) == 5 and len({x[1] for x in k}) == 5 and not any(x[3] for x in k) and (not pop or not any(x[2] for x in k)), k
+        # kitap rafı: 4 raf, 14 kitap; yazı kitaptan taşmıyor, kitap raftan taşmıyor, kendi rafının tahtasında duruyor
+        k = pg.evaluate("() => { const o = []; document.querySelectorAll('#nFeed > .post:not(.clone) .bk').forEach(e => { const r = e.getBoundingClientRect(), t = e.closest('.raf').querySelector('.tah').getBoundingClientRect(); let y = 0; e.querySelectorAll('.bkB,.bkK').forEach(s => { const g = document.createRange(); g.selectNodeContents(s); const q = g.getBoundingClientRect(); y = Math.max(y, q.right - r.right, r.left + 7 - q.left, q.bottom - r.bottom, r.top - q.top); }); o.push([e.getAttribute('aria-label'), Math.round(y * 10) / 10, Math.round(Math.abs(t.top - r.bottom)), r.right <= t.right + 1 && r.left >= t.left - 1]); }); return o; }")
+        pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Kaydedilenler').width; }; return w('Poppins, monospace') !== w('monospace'); }")
+        print('kitaplar', k); assert len(k) == 14 and all(x[2] <= 1 and x[3] for x in k) and (not pop or all(x[1] <= 0.6 for x in k)), k
         assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'hidden', 'klasörlerde yan düğmeler görünüyor'
-        pg.click('#nFeed .stile[data-g="o"]'); pg.wait_for_timeout(1200)
-        pg.evaluate("() => document.querySelectorAll('#nFeed > .post:not(.clone) .k-o details').forEach(d => { d.open = !!d.querySelector('.ncard'); })"); pg.wait_for_timeout(500)
-        pg.evaluate("() => document.querySelector('#nFeed > .post:not(.clone) .k-o .ncard').scrollIntoView({ block: 'center' })"); pg.wait_for_timeout(700)
+        pg.click('#nFeed > .post:not(.clone) .bk[data-sub="7"]'); pg.wait_for_timeout(1300)
+        assert pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .k-o .grp.lv1[open]')].map(d => d.dataset.sub).join()") == '7', 'dokunulan kitap açılmadı'
+        pg.click('#nFeed > .post:not(.clone) .k-o .grp.lv1[data-sub="5"] > summary'); pg.wait_for_timeout(400)
+        assert pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .k-o .grp.lv1[open]')].map(d => d.dataset.sub).join()") == '5', 'öteki kitap rafa dönmedi'
+        pg.evaluate("() => document.querySelectorAll('#nFeed > .post:not(.clone) .k-o details').forEach(d => { d.open = false; })"); pg.wait_for_timeout(500)
+        assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'hidden', 'kapalı klasörlerde yan düğmeler görünüyor'
+        pg.evaluate("() => { const c = document.querySelector('#nFeed > .post:not(.clone) .k-o .ncard'); for (let d = c.closest('details'); d; d = d.parentElement.closest('details')) d.open = true; c.scrollIntoView({ block: 'center' }); }"); pg.wait_for_timeout(700)
         assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'visible', 'dosya varken yan düğmeler yok'
         print('after tap scrollTop', pg.evaluate("document.getElementById('nFeed').scrollTop"), 'target', pg.evaluate("(()=>{const f=document.getElementById('nFeed');return f.children[2].offsetTop-f.offsetTop})()"))
         pg.screenshot(path=str(OUT / 'home2.png'))
