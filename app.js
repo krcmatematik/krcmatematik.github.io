@@ -1,3 +1,8 @@
+/* Instagram, Facebook, Google gibi uygulamaların linke eklediği izleme parçaları (fbclid, igsh, utm_…) adres çubuğundan silinir; kendi parametrelerimiz kalır */
+try {
+  const q0 = location.search.slice(1).split('&').filter(Boolean), q1 = q0.filter(x => !/^(fbclid|igshid|igsh|gclid|gbraid|wbraid|dclid|msclkid|ttclid|twclid|yclid|mibextid|_gl|srsltid|utm_[a-z_]+)(=|$)/i.test(x));
+  if (q1.length !== q0.length) history.replaceState(history.state, '', location.pathname + (q1.length ? '?' + q1.join('&') : '') + location.hash);
+} catch (e) {}
 (function () {
 const SB_URL = 'https://krvfryxhuaiweuqzskry.supabase.co';
 const SB_KEY = 'sb_publishable_80QzNZZSKn65sHJHbrFLNg_BO7_E0Dw';

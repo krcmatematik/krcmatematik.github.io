@@ -40,5 +40,8 @@ with sync_playwright() as p:
     pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); pg.click('#oynBack'); pg.wait_for_timeout(300); assert pg.is_visible('#authV')
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(1200)
+    for g, b in (('?fbclid=PAT01_x&utm_source=ig', ''), ('?fbclid=a&oyunlar', '?oyunlar'), ('?kitaplik&igsh=abc', '?kitaplik')):
+        pg.goto('http://local.test/' + g); pg.wait_for_timeout(700); assert pg.evaluate('location.search') == b, (g, pg.url)
+    pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(900)
     print('direct pub', pg.is_visible('#pubV'), errs)
     br.close()
