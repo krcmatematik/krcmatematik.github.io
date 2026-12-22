@@ -153,7 +153,7 @@ with sync_playwright() as p:
     elif MODE == 'pubnotes':
         # başka öğretmenin herkese açık dosyaları kitaplıkta görünür, düzenlenemez; kendi dosyası iki kez görünmez
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(900)
-        info = pg.text_content('#nInfo'); print('pubnotes info', info)
+        info = pg.get_attribute('#nInfo', 'data-n') + ' '; print('pubnotes info', info)
         if not os.environ.get('ANON'):
             # e-postayla kayıtlı öğretmen: başkalarının dosyaları eklenmez
             assert info.startswith('4 '), info; print('pubnotes e-postalı öğretmen: eklenmedi')
@@ -400,8 +400,8 @@ with sync_playwright() as p:
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         # + kutunun sağ üst köşesinde, başlığa değmiyor; başlık öteki bölümlerle aynı yükseklikte
         y = pg.evaluate("() => { const b = document.querySelector('#nFeed > .post:not(.clone) .dhadd'), d = b.closest('.day'), h = d.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const B = b.getBoundingClientRect(), D = d.getBoundingClientRect(), H = g.getBoundingClientRect(), o = document.querySelector('#nFeed > .post:not(.clone) .day:not(:has(.dhadd))'); return [D.right - B.right, B.top - D.top, B.left - H.right, (H.top - D.top) - (o.querySelector('h2').getBoundingClientRect().top - o.getBoundingClientRect().top)].map(Math.round); }")
-        print('artı', y); assert 0 <= y[0] <= 26 and 0 <= y[1] <= 34 and abs(y[3]) <= 3, y
-        pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Yazılıya Hazırlık').width; }; return w('Poppins, monospace') !== w('monospace'); }"); assert y[2] >= 2 or not pop, y   # Poppins yoksa (GitHub) yedek yazı daha geniş
+        print('artı', y); assert 0 <= y[0] <= 26 and 0 <= y[1] <= 34 and abs(y[3]) <= 8, y
+        pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Yazılıya Hazırlık').width; }; return w('Poppins, monospace') !== w('monospace'); }"); assert (y[2] >= 2 and abs(y[3]) <= 3) or not pop, y   # Poppins yoksa (GitHub) yedek yazı daha geniş
         pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
         print('ntG', pg.eval_on_selector('#ntG', 'e=>e.value'), 'foHidden', pg.eval_on_selector('#ntFo', 'e=>e.hidden'))
         pg.screenshot(path=str(OUT / 'yaz_dlg.png'))
@@ -504,6 +504,9 @@ with sync_playwright() as p:
     elif MODE == 'home':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(600)
         pg.screenshot(path=str(OUT / 'home.png'))
+        k = pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .sgrid .stile')].map(e => { const R = document.createRange(), n = e.querySelector('.fnm').firstChild; let b = 0; for (const m of n.data.matchAll(/[^ ]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) b++; } return [e.innerText.replace(/[^a-zçğıöşü ]/gi, '').trim(), getComputedStyle(e).backgroundColor, b, /[0-9]/.test(e.innerText)]; })")
+        print('bölümler', k); pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Kaydedilenler').width; }; return w('Poppins, monospace') !== w('monospace'); }")
+        assert len(k) == 5 and len({x[1] for x in k}) == 5 and not any(x[3] for x in k) and (not pop or not any(x[2] for x in k)), k
         pg.click('#nFeed .stile[data-g="o"]'); pg.wait_for_timeout(1200)
         print('after tap scrollTop', pg.evaluate("document.getElementById('nFeed').scrollTop"), 'target', pg.evaluate("(()=>{const f=document.getElementById('nFeed');return f.children[2].offsetTop-f.offsetTop})()"))
         pg.screenshot(path=str(OUT / 'home2.png'))

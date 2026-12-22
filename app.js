@@ -964,25 +964,26 @@ function libChips(list, cur, skel) {
 function libGroups(list, cur, card, opt) {
   opt = opt || {};
   const T = libTree(list, opt.skel), c = scopeOf(cur), op = opt.open ? ' open' : '';
-  /* ızgara: klasör kapağı = içindeki ilk PDF kapağı, yoksa klasör resmi */
-  const thumbOf = o => { if (Array.isArray(o)) { const x = o.find(n => okThumb(n.thumb)); return x ? x.thumb : null; } if (o && typeof o === 'object') { for (const v of Object.values(o)) { const t = thumbOf(v); if (t) return t; } } return null; };
-  const sum = (title, n, extra, src) => { const t = thumbOf(src); return `<summary><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : FOLDER_ICON}</span><span class="fnm">${esc(title)}</span><small>${n}</small>${extra || ''}</summary>`; };
+  /* renkli kutu: sınıf klasöründe büyük sınıf sayısı (YKS'de TYT/AYT), konu klasöründe yalnız ad */
+  const sum = (title, ic, extra) => `<summary>${ic ? `<span class="fic" aria-hidden="true">${esc(ic)}</span>` : ''}<span class="fnm">${esc(title)}</span>${extra || ''}</summary>`;
+  /* "7. sınıf" → büyük "7." + "sınıf"; "TYT Matematik" → büyük "TYT" + "Matematik" */
+  const sub1 = (k, s) => { const t = subName(k, s), m = /^(\d+\.|TYT[-–]AYT|TYT|AYT) (.+)$/.exec(t); return m ? `<summary><span class="fic${m[1].length > 4 ? ' uz' : ''}">${esc(m[1])}</span> <span class="fnm">${esc(m[2])}</span></summary>` : sum(t, '📝'); };
   const folder = (k, s, f, items, solo) => {
     if (!f && solo) return '<div class="ngrid">' + items.map(card).join('') + '</div>';
     const d = fDb(k, s, f);
     const rn = opt.edit && f ? `<button type="button" class="rn" data-rg="${d.g}" data-rt="${esc(d.t)}" aria-label="Klasör adını düzenle">✎</button>` : '';
     const body = items.length ? '<div class="ngrid">' + items.map(card).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>';
-    return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', items.length, rn, items)}<div class="gl">${body}</div></details>`;
+    return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', '', rn)}<div class="gl">${body}</div></details>`;
   };
   const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? '<div class="fgrid">' + fs.map(f => folder(k, s, f, o[f], solo)).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>'; };
-  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sum(subName(k, s), cntOf(T[k][s]), '', T[k][s])}<div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
+  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1"${op}>${sub1(k, s)}<div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
   const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
   if (c.k && !T[c.k]) return none;
   if (c.k && c.s !== null) return T[c.k][c.s] ? folders(c.k, c.s) : none;
   if (c.k) return subs(c.k) || none;
-  return '<div class="fgrid">' + KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0"${op}>${sum(x[1], cntOf(T[x[0]]), '', T[x[0]])}<div class="gl">${subs(x[0])}</div></details>`).join('') + '</div>';
+  return '<div class="fgrid">' + KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0 k-${x[0]}"${op}>${sum(x[1], SEC_IC[x[0]] || '📁')}<div class="gl">${subs(x[0])}</div></details>`).join('') + '</div>';
 }
-const FOLDER_ICON = '<svg viewBox="0 0 64 52" aria-hidden="true"><path d="M4 8a4 4 0 0 1 4-4h16l6 6h26a4 4 0 0 1 4 4v30a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#E08A3C"/><path d="M4 18h56v26a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#F4A24C"/></svg>';
+const SEC_IC = { yaz: '📝', o: '📐', l: '📘', y: '🎯', sv: '🔖' };
 /* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
 const LIB_PAGES = [['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları'], ['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT']];
 const SVK = 'krcSaved';
@@ -996,7 +997,7 @@ function toggleSave(id) {
   try { localStorage.setItem(SVK, JSON.stringify(s)); } catch (e) {}
   buzz(); const on = i < 0;
   document.querySelectorAll(`.bm[data-save="${id}"]`).forEach(b => { b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
-  Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); const sc = document.querySelector(`#${fid} .stile[data-g="sv"] small`); if (sc) sc.textContent = c.list.filter(n => isSaved(n.id)).length; });
+  Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
 document.addEventListener('click', e => { const t = e.target.closest('.stile[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children].filter(x => !x.classList.contains('clone'))[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
@@ -1005,14 +1006,9 @@ function libPager(list, card, opt, id) {
   opt = opt || {};
   libCtx[id] = { list, card };
   const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']]);
-  const secList = g => g === 'yaz' ? list.filter(n => isYaz(n) || /yazılı/i.test(libPath(n).f)) : g === 'sv' ? list.filter(n => isSaved(n.id)) : list.filter(n => libPath(n).k === g);
   const pages = PG.map(([g, title, sub], i) => {
     let body;
-    if (g === 'home') body = '<div class="fgrid sgrid">' + PG.slice(1).map(([sg, st], j) => {
-      const L = secList(sg), t = (L.find(n => okThumb(n.thumb)) || {}).thumb;
-      const ic = sg === 'sv' ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21z" fill="#F4A24C"/></svg>' : FOLDER_ICON;
-      return `<button type="button" class="stile" data-go="${j + 1}" data-g="${sg}"><span class="fcov${t ? '' : ' none'}">${t ? `<img src="${esc(t)}" alt="" loading="lazy">` : ic}</span><span class="fnm">${esc(st)}</span><small>${L.length}</small></button>`;
-    }).join('') + '</div>';
+    if (g === 'home') body = '<div class="fgrid sgrid">' + PG.slice(1).map(([sg, st], j) => `<button type="button" class="stile k-${sg}" data-go="${j + 1}" data-g="${sg}"><span class="fic" aria-hidden="true">${SEC_IC[sg]}</span><span class="fnm">${esc(st)}</span></button>`).join('') + '</div>';
     else if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
     else if (g === 'yaz') {
       const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
@@ -1022,7 +1018,7 @@ function libPager(list, card, opt, id) {
     } else {
       body = libGroups(list, g, card, opt);
     }
-    return `<div class="post" data-day="${i}"><section class="day lpage"><div class="dh">${g === 'yaz' && opt.edit ? '<button type="button" class="addc dhadd" data-yazadd="1" aria-label="Yazılıya Hazırlık dosyası ekle">+</button>' : ''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit || opt.poster ? poster(title, 'Kitaplık') : ''}</div>`;
+    return `<div class="post" data-day="${i}"><section class="day lpage k-${g}"><div class="dh">${g === 'yaz' && opt.edit ? '<button type="button" class="addc dhadd" data-yazadd="1" aria-label="Yazılıya Hazırlık dosyası ekle">+</button>' : ''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit || opt.poster ? poster(title, 'Kitaplık') : ''}</div>`;
   }).join('');
   return `<div class="feed" id="${id}">${pages}</div>`;
 }
@@ -1087,7 +1083,7 @@ async function loadPubNotes() {
   pubNotes = next; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {}
 }
 function renderNotes() {
-  { const n = libAll().filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.textContent = n ? n + ' dosya' : 'Henüz dosya yok'; }
+  { const n = libAll().filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.dataset.n = n; if (el) el.textContent = n ? 'Ders notları' : 'Henüz dosya yok'; }
   const q = $('nq').value.trim().toLocaleLowerCase('tr');
   const list = libAll().filter(n => !q || (n.body + ' ' + n.student + ' ' + (n.file_name || '') + ' ' + (n.topic || '') + ' ' + gName(n.grade)).toLocaleLowerCase('tr').includes(q));
   libG = libFix(list, libG, !q);
