@@ -1,6 +1,6 @@
-const C = 'krc-ders-v185';
-const SHELL = ['./', 'index.html', 'app.css?v=185', 'app.js?v=185', 'manifest.webmanifest',
-  'oyun/oyun.css?v=185', 'oyun/oyun.js?v=185', 'oyun/motor.js?v=185', 'oyun/motor2.js?v=185', 'oyun/motor3.js?v=185', 'oyun/sekil.js?v=185', 'oyun/g5.js?v=185', 'oyun/g6.js?v=185', 'oyun/g7.js?v=185', 'oyun/g8.js?v=185', 'krc-logo.webp', 'pazar.webp', 'giris.mp3', 'icon-192.png', 'icon-512.png', 'favicon.png',
+const C = 'krc-ders-v186';
+const SHELL = ['./', 'index.html', 'app.css?v=186', 'app.js?v=186', 'manifest.webmanifest',
+  'oyun/oyun.css?v=186', 'oyun/oyun.js?v=186', 'oyun/motor.js?v=186', 'oyun/motor2.js?v=186', 'oyun/motor3.js?v=186', 'oyun/sekil.js?v=186', 'oyun/g5.js?v=186', 'oyun/g6.js?v=186', 'oyun/g7.js?v=186', 'oyun/g8.js?v=186', 'krc-logo.webp', 'pazar.webp', 'giris.mp3', 'icon-192.png', 'icon-512.png', 'favicon.png',
   'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
 self.addEventListener('install', e => {
   self.skipWaiting();

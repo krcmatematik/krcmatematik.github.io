@@ -511,6 +511,7 @@ with sync_playwright() as p:
         assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'hidden', 'klasörlerde yan düğmeler görünüyor'
         pg.click('#nFeed > .post:not(.clone) .bk[data-sub="7"]'); pg.wait_for_timeout(1300)
         assert pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .k-o .grp.lv1[open]')].map(d => d.dataset.sub).join()") == '7', 'dokunulan kitap açılmadı'
+        assert pg.evaluate("() => { const o = [...document.querySelectorAll('#nFeed > .post:not(.clone) :is(.k-o,.k-l,.k-y)')], c = o[0].querySelector('.grp[data-sub=\"7\"]'), d = o[0].querySelector('.grp[data-sub=\"8\"]'); return [o.reduce((n, p) => n + p.querySelectorAll('.lv2').length, 0), o.map(p => p.querySelectorAll('.lv1').length).join(), c.querySelector('.gl').textContent, d.querySelectorAll(':scope > .gl > .ngrid > .ncard').length]; }") == [0, '4,4,4', 'Henüz dosya yok.', 2], 'sınıfta tema klasörü var ya da dosyalar eksik'
         pg.click('#nFeed > .post:not(.clone) .k-o .grp.lv1[data-sub="5"] > summary'); pg.wait_for_timeout(400)
         assert pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .k-o .grp.lv1[open]')].map(d => d.dataset.sub).join()") == '5', 'öteki kitap rafa dönmedi'
         pg.evaluate("() => document.querySelectorAll('#nFeed > .post:not(.clone) .k-o details').forEach(d => { d.open = false; })"); pg.wait_for_timeout(500)

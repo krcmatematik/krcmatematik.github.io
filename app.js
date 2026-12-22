@@ -974,6 +974,11 @@ function libGroups(list, cur, card, opt) {
     return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', '', rn)}<div class="gl">${body}</div></details>`;
   };
   const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? '<div class="fgrid">' + fs.map(f => folder(k, s, f, o[f], solo)).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>'; };
+  /* düz görünüm (raf sayfaları): sınıfın dosyaları konu klasörü olmadan, konu sırasıyla; dosyası olmayan sınıf da rafta durur */
+  if (opt.flat) {
+    const o = T[c.k] || {}, ks = subsOf(c.k).concat(subKeys(c.k, o).filter(s => subsOf(c.k).indexOf(s) < 0));
+    return '<div class="fgrid">' + ks.map(s => { const fs = o[s] || {}, all = fKeys(s, fs).reduce((a, f) => a.concat(fs[f]), []); return `<details class="grp lv1" data-sub="${esc(s)}" style="--c:${kRenk(s)}"><summary>${kitap(s)}<span class="fnm">${esc(subName(c.k, s))}</span></summary><div class="gl">${all.length ? '<div class="ngrid">' + all.map(card).join('') + '</div>' : '<div class="gEmpty">Henüz dosya yok.</div>'}</div></details>`; }).join('') + '</div>';
+  }
   const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1" data-sub="${esc(s)}" style="--c:${kRenk(s)}"${op}><summary>${kitap(s)}<span class="fnm">${esc(subName(k, s))}</span></summary><div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
   const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
   if (c.k && !T[c.k]) return none;
@@ -1026,7 +1031,7 @@ function libPager(list, card, opt, id) {
         + (yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '')
         + (dl.length || yl.length ? '' : '<div class="blank">Henüz yazılıya hazırlık dosyası yok.</div>');
     } else {
-      body = libGroups(list, g, card, opt);
+      body = libGroups(list, g, card, { flat: true });
     }
     return `<div class="post" data-day="${i}"><section class="day lpage k-${g}"><div class="dh">${g === 'yaz' && opt.edit ? '<button type="button" class="addc dhadd" data-yazadd="1" aria-label="Yazılıya Hazırlık dosyası ekle">+</button>' : ''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.edit || opt.poster ? poster(title, 'Kitaplık') : ''}</div>`;
   }).join('');
@@ -2397,7 +2402,7 @@ else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventList
     return L;
   };
   const IP = {
-    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Raftan bir <b>kitaba dokunun</b>, o sınıfın konuları açılır.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
+    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Raftan bir <b>kitaba dokunun</b>, o sınıfın dosyaları açılır.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
     kos: () => ({ h: () => ilk('.kTimer'), b: 'Koş', y: 'Pomodoro, süre ya da kronometre seçin, <b>Başlat</b>\'a dokunun. LGS ve YKS\'ye kalan gün de bu sayfada.' }),
     oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı seçin</b>, sonra bir oyuna dokunun. Her oyunda 3 seviye, 3 can var.' }),
     pay: () => ({ h: () => ilk('#payFeed > .post > .day') || ilk('#payFeed') || ilk('#tabPay .blank') || ilk('#tabPay .phead'), b: 'Ödemeler', y: 'Her öğrencinin ders sayısı ve tutarı burada. Ödeme gelince <b>Ödeme al</b>\'a dokunun: sayaç sıfırlanır, tarihi not düşülür.' })
