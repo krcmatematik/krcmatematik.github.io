@@ -1,0 +1,282 @@
+/* KRC Oyunlarım — çekirdek: yardımcılar, ses, oyun listesi ve oyun ekranı.
+   Oyun motorları motor.js'te, sınıf sınıf oyunlar g5.js … g8.js'te. Bu dosyalar yalnızca Oyunlarım açılınca indirilir. */
+(function () {
+'use strict';
+const O = window.KRCOyun = { games: [], byId: {}, E: {}, U: null, T: { 5: [], 6: [], 7: [], 8: [] } };
+
+/* ---------- yardımcılar ---------- */
+let seed = null;
+const rnd = () => { if (seed === null) return Math.random(); seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296; };
+const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
+const pick = a => a[Math.floor(rnd() * a.length)];
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; };
+const take = (a, n) => shuf(a).slice(0, n);
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; };
+const lcm = (a, b) => a / gcd(a, b) * b;
+const isPrime = n => { if (n < 2) return false; for (let i = 2; i * i <= n; i++) if (n % i === 0) return false; return true; };
+const factors = n => { const f = []; let p = 2; while (n > 1) { while (n % p === 0) { f.push(p); n /= p; } p++; } return f; };
+const divisors = n => { const d = []; for (let i = 1; i <= n; i++) if (n % i === 0) d.push(i); return d; };
+const range = (a, b) => { const r = []; for (let i = a; i <= b; i++) r.push(i); return r; };
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+/* kesirli sayı: hep sadeleşmiş, payda pozitif */
+class Q {
+  constructor(n, d) { d = d === undefined ? 1 : d; if (d < 0) { n = -n; d = -d; } const g = gcd(n, d) || 1; this.n = n / g; this.d = d / g; }
+  add(o) { return new Q(this.n * o.d + o.n * this.d, this.d * o.d); }
+  sub(o) { return new Q(this.n * o.d - o.n * this.d, this.d * o.d); }
+  mul(o) { return new Q(this.n * o.n, this.d * o.d); }
+  div(o) { return new Q(this.n * o.d, this.d * o.n); }
+  eq(o) { return this.n === o.n && this.d === o.d; }
+  get v() { return this.n / this.d; }
+  toString() { return this.n + '/' + this.d; }
+}
+const q = (n, d) => new Q(n, d);
+
+/* ---------- yazım: Türkçe sayı, kesir, üs, kök ---------- */
+const NB = '\u00A0';
+const grp = s => s.length > 4 ? s.replace(/\B(?=(\d{3})+(?!\d))/g, NB) : s;
+/* sayı → "12 345,6" (en çok md ondalık basamak; float artığı bırakmaz) */
+const num = (x, md) => {
+  md = md === undefined ? 6 : md; const neg = x < 0; let s = Math.abs(x).toFixed(md);
+  if (s.indexOf('.') >= 0) s = s.replace(/0+$/, '').replace(/\.$/, '');
+  const p = s.split('.'); s = grp(p[0]) + (p[1] ? ',' + p[1] : '');
+  return (neg && s !== '0' ? '−' : '') + s;
+};
+const par = x => x < 0 ? '(' + num(x) + ')' : num(x);
+const fr = (n, d) => { const neg = n < 0 !== d < 0 && n !== 0; n = Math.abs(n); d = Math.abs(d); return `<span class="fr" role="img" aria-label="${neg ? 'eksi ' : ''}${n} bölü ${d}">${neg ? '<u>−</u>' : ''}<span><i>${num(n)}</i><i>${num(d)}</i></span></span>`; };
+const mix = (w, n, d) => { const neg = w < 0; w = Math.abs(w); return `<span class="mx">${neg ? '−' : ''}${w ? num(w) : ''}${fr(n, d)}</span>`; };
+/* Q → tam sayı ya da kesir (tam: bileşikse tam sayılı yaz) */
+const qh = (x, tam) => { if (x.d === 1) return num(x.n); const a = Math.abs(x.n); if (tam && a > x.d) return mix((x.n < 0 ? -1 : 1) * Math.floor(a / x.d), a % x.d, x.d); return fr(x.n, x.d); };
+const up = (b, e) => `${b}<sup>${typeof e === 'number' ? num(e) : e}</sup>`;
+const kok = (x, k) => `<span class="kk">${k === undefined || k === 1 ? '' : k}<span class="ks">√</span><span class="ko">${x}</span></span>`;
+const yuz = x => '%' + num(x);
+const dev = (a, b) => `${a}<span class="ov">${b}</span>`; /* devirli ondalık: 0,3̅ */
+/* cebirsel terim: 3x, −x, x² */
+const term = (k, v, first) => { if (k === 0) return ''; const s = k < 0 ? (first ? '−' : ' − ') : (first ? '' : ' + '); const a = Math.abs(k); return s + (v ? (a === 1 ? '' : num(a)) + v : num(a)); };
+const poly = (...ts) => { let s = ''; ts.forEach(([k, v]) => { if (k) s += term(k, v, !s); }); return s || '0'; };
+const X = '<var>x</var>';
+
+/* seçenekler: doğru cevap + birbirinden farklı çeldiriciler. vals sayısal/metin anahtar, f: gösterim */
+function opts(correct, cands, f, n, extra) {
+  n = n || 4; f = f || (x => num(x)); const key = x => x instanceof Q ? x.toString() : typeof x === 'number' ? num(x, 8) : String(x);
+  const seen = new Set([key(correct)]), out = [];
+  const add = c => { if (c === undefined || c === null || (typeof c === 'number' && !isFinite(c))) return; const k = key(c); if (seen.has(k) || out.length >= n - 1) return; seen.add(k); out.push(c); };
+  cands.forEach(add);
+  if (out.length < n - 1) { for (let i = 0; i < 200 && out.length < n - 1; i++) { const c = extra ? extra() : typeof correct === 'number' ? correct + pick([-1, 1]) * int(1, Math.max(3, Math.ceil(Math.abs(correct) * 0.3))) : undefined; if (typeof correct === 'number' && correct >= 0 && c < 0) continue; add(c); } }
+  const all = shuf([correct].concat(out));
+  return { opts: all.map(f), a: all.indexOf(correct), vals: all };
+}
+/* sayının okunuşu */
+const BIR = ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'], ON = ['', 'on', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'], BOL = ['', 'bin', 'milyon', 'milyar'];
+function oku(n) {
+  if (n === 0) return 'sıfır'; const w = []; let g = 0;
+  while (n > 0) { const u = n % 1000; if (u) { const y = Math.floor(u / 100), o = Math.floor(u % 100 / 10), b = u % 10, p = []; if (y) { if (y > 1) p.push(BIR[y]); p.push('yüz'); } if (o) p.push(ON[o]); if (b) p.push(BIR[b]); if (g === 1 && u === 1) p.length = 0; if (g) p.push(BOL[g]); w.unshift(p.join(' ')); } n = Math.floor(n / 1000); g++; }
+  return w.join(' ');
+}
+/* sayıya gelen ek: ek(6,'in') → 6'nın · tip: in, e, i, de, den */
+const EKT = { bir: 'in e i de den', iki: 'nin ye yi de den', 'üç': 'ün e ü te ten', 'dört': 'ün e ü te ten', 'beş': 'in e i te ten', 'altı': 'nın ya yı da dan', yedi: 'nin ye yi de den', sekiz: 'in e i de den', dokuz: 'un a u da dan', on: 'un a u da dan', yirmi: 'nin ye yi de den', otuz: 'un a u da dan', 'kırk': 'ın a ı ta tan', elli: 'nin ye yi de den', 'altmış': 'ın a ı ta tan', 'yetmiş': 'in e i te ten', seksen: 'in e i de den', doksan: 'ın a ı da dan', 'yüz': 'ün e ü de den', bin: 'in e i de den', milyon: 'un a u da dan', milyar: 'ın a ı da dan', 'sıfır': 'ın a ı da dan' };
+const ek = (n, t) => { const w = oku(Math.abs(Math.round(n))).split(' ').pop(); return "'" + EKT[w].split(' ')[['in', 'e', 'i', 'de', 'den'].indexOf(t)]; };
+/* kesrin iyelik eki, paya göre: 1/5'i, 2/5'si, 3/4'ü */
+const iye = n => "'" + ({ 1: 'i', 2: 'si', 3: 'ü', 4: 'ü', 5: 'i', 6: 'sı', 7: 'si', 8: 'i', 9: 'u', 10: 'u' }[n] || 'i');
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+/* ---------- çizim ---------- */
+const svg = (w, h, inner, cls, at) => `<svg viewBox="0 0 ${w} ${h}" class="oySvg ${cls || ''}" ${at || ''}>${inner}</svg>`;
+const P2 = (cx, cy, r, deg) => [cx + r * Math.cos(deg * Math.PI / 180), cy - r * Math.sin(deg * Math.PI / 180)];
+const f1 = x => Math.round(x * 100) / 100;
+/* a1°→a2° (saat yönünün tersine) daire dilimi */
+const sector = (cx, cy, r, a1, a2) => { if (a2 - a1 >= 359.999) return `M${f1(cx - r)} ${f1(cy)}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`; const [x1, y1] = P2(cx, cy, r, a1), [x2, y2] = P2(cx, cy, r, a2); return `M${f1(cx)} ${f1(cy)}L${f1(x1)} ${f1(y1)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 0 ${f1(x2)} ${f1(y2)}Z`; };
+const arc = (cx, cy, r, a1, a2) => { const [x1, y1] = P2(cx, cy, r, a1), [x2, y2] = P2(cx, cy, r, a2); return `M${f1(x1)} ${f1(y1)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 0 ${f1(x2)} ${f1(y2)}`; };
+const txt = (x, y, s, cls, at) => `<text x="${f1(x)}" y="${f1(y)}" class="${cls || 'tx'}" text-anchor="middle" dominant-baseline="central" ${at || ''}>${s}</text>`;
+const line = (x1, y1, x2, y2, cls) => `<line x1="${f1(x1)}" y1="${f1(y1)}" x2="${f1(x2)}" y2="${f1(y2)}" class="${cls || 'ln'}"/>`;
+const poly2 = (pts, cls) => `<polygon points="${pts.map(p => f1(p[0]) + ',' + f1(p[1])).join(' ')}" class="${cls || 'sh'}"/>`;
+const dot = (x, y, r, cls) => `<circle cx="${f1(x)}" cy="${f1(y)}" r="${r}" class="${cls || 'dt'}"/>`;
+/* çizim içinde kesir */
+const sfr = (x, y, n, d, s, cls) => { s = s || 13; const neg = n < 0; n = Math.abs(n); const w = String(Math.max(n, d)).length * s * 0.36 + 3; return `<g class="${cls || 'tx'}" font-size="${s}">${neg ? `<text x="${f1(x - w - 4)}" y="${f1(y)}" text-anchor="middle" dominant-baseline="central">−</text>` : ''}<text x="${f1(x)}" y="${f1(y - s * 0.62)}" text-anchor="middle" dominant-baseline="central">${n}</text><line x1="${f1(x - w)}" x2="${f1(x + w)}" y1="${f1(y)}" y2="${f1(y)}" class="frl"/><text x="${f1(x)}" y="${f1(y + s * 0.68)}" text-anchor="middle" dominant-baseline="central">${d}</text></g>`; };
+/* açı yayı + etiketi: köşe V, iki yön (derece) */
+const angMark = (vx, vy, a1, a2, r, label, cls, lr) => { while (a2 < a1) a2 += 360; const m = (a1 + a2) / 2, [lx, ly] = P2(vx, vy, lr || r + 16, m); if (Math.abs(a2 - a1 - 90) < 0.01 && label === 'dik') { const p = P2(vx, vy, 14, a1), s = P2(vx, vy, 14, a2), c = [p[0] + s[0] - vx, p[1] + s[1] - vy]; return `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(c[0])} ${f1(c[1])}L${f1(s[0])} ${f1(s[1])}" class="ar ${cls || ''}"/>`; } return `<path d="${sector(vx, vy, r, a1, a2)}" class="af ${cls || ''}"/><path d="${arc(vx, vy, r, a1, a2)}" class="ar ${cls || ''}"/>${label ? txt(lx, ly, label, 'tx al ' + (cls || '')) : ''}`; };
+
+O.U = { rnd, int, pick, shuf, take, gcd, lcm, isPrime, factors, divisors, range, sum, Q, q, num, par, fr, mix, qh, up, kok, yuz, dev, term, poly, X, opts, oku, ek, iye, esc, NB,
+  svg, P2, f1, sector, arc, txt, line, poly2, dot, sfr, angMark, seed: s => { seed = s === null ? null : s >>> 0; } };
+
+/* ---------- kayıt: yıldızlar bu cihazda tutulur ---------- */
+const KEY = 'krcOyun';
+let store = (() => { try { const o = JSON.parse(localStorage.getItem(KEY) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })();
+if (!store.s || typeof store.s !== 'object') store.s = {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+const starsOf = id => { const a = Array.isArray(store.s[id]) ? store.s[id] : []; return [0, 1, 2].map(i => Math.max(0, Math.min(3, +a[i] || 0))); };
+const starSum = id => sum(starsOf(id));
+
+/* ---------- ses ---------- */
+let AC = null;
+function tone(f, t0, d, type, v, f2) {
+  if (store.mute) return;
+  try {
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!AC) AC = new C(); if (AC.state === 'suspended') AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (t0 || 0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.16, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.03);
+  } catch (e) {}
+}
+const vib = p => { if (store.mute) return; try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+const snd = {
+  ok() { tone(660, 0, 0.14, 'triangle', 0.18); tone(990, 0.09, 0.22, 'triangle', 0.18); vib(15); },
+  no() { tone(210, 0, 0.24, 'sawtooth', 0.07, 130); vib([50, 40, 50]); },
+  tap() { tone(520, 0, 0.05, 'triangle', 0.09); },
+  pop() { tone(900, 0, 0.09, 'square', 0.06, 240); vib(8); },
+  hop() { tone(330, 0, 0.13, 'sine', 0.14, 620); },
+  win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.16)); vib([20, 40, 20, 40, 60]); },
+  end() { [440, 370, 294].forEach((f, i) => tone(f, i * 0.16, 0.26, 'triangle', 0.12)); }
+};
+
+/* ---------- oyun kaydı ---------- */
+O.tema = (g, L) => { O.T[g] = L; };
+O.add = o => { O.games.push(o); O.byId[o.id] = o; };
+const LV = ['Kolay', 'Orta', 'Zor'];
+
+/* ---------- liste ---------- */
+let listEl = null, grade = [5, 6, 7, 8].indexOf(+store.g) >= 0 ? +store.g : 5;
+const stars9 = id => { const a = starsOf(id); return `<span class="oySt" role="img" aria-label="${sum(a)} yıldız, en çok 9">${a.map(n => `<i>${'★'.repeat(n)}<em>${'★'.repeat(3 - n)}</em></i>`).join('')}</span>`; };
+function list(el, keep) {
+  if (!el) return; listEl = el; const sc = el.scrollTop, sp = el.parentElement ? el.parentElement.scrollTop : 0;
+  const L = O.games.filter(x => x.g === grade), got = sum(L.map(x => starSum(x.id)));
+  let h = `<div class="oyGr" role="group" aria-label="Sınıf seç">${[5, 6, 7, 8].map(g => `<button type="button" data-oyg="${g}" aria-pressed="${g === grade}">${g}. sınıf</button>`).join('')}</div>
+    <p class="oyInfo"><b>${L.length} oyun</b><span>★ ${got} / ${L.length * 9}</span></p>`;
+  if (grade === 8) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
+  O.T[grade].forEach((t, i) => {
+    const G = L.filter(x => x.t === t.k); if (!G.length) return;
+    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div></section>`;
+  });
+  el.innerHTML = h;
+  if (!el.dataset.oyOn) { el.dataset.oyOn = '1'; el.addEventListener('click', e => {
+    const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]');
+    if (a) { grade = +a.dataset.oyg; store.g = grade; save(); list(el); el.scrollTop = 0; if (el.parentElement) el.parentElement.scrollTop = 0; }
+    else if (b) open(b.dataset.oy);
+  }); }
+  if (keep) { el.scrollTop = sc; if (el.parentElement) el.parentElement.scrollTop = sp; }
+}
+O.mount = el => list(el, true);
+O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade, n: L.length, s: sum(L.map(x => starSum(x.id))) }; };
+
+/* ---------- oyun ekranı ---------- */
+let R = null, G = null, S = null, scr = '', lastFocus = null;
+const $q = (s, r) => (r || R).querySelector(s);
+function open(id, lv) {
+  G = O.byId[id]; if (!G) return;
+  if (!R) {
+    lastFocus = document.activeElement;
+    R = document.createElement('div'); R.className = 'oyPlay no-math'; R.setAttribute('role', 'dialog'); R.setAttribute('aria-modal', 'true');
+    document.body.appendChild(R); document.documentElement.classList.add('oyOpen');
+    R.addEventListener('click', onClick); addEventListener('keydown', onKey);
+    try { history.pushState({ oyun: 1 }, ''); } catch (e) {}
+  }
+  R.setAttribute('aria-label', G.ad); R.style.setProperty('--c', temaOf(G).c);
+  if (lv === undefined) intro(); else play(lv);
+}
+const temaOf = g => O.T[g.g].find(t => t.k === g.t) || { c: '#E3913B', ad: '' };
+function destroy() {
+  if (!R) return; stop(); R.remove(); R = null; scr = ''; document.documentElement.classList.remove('oyOpen'); removeEventListener('keydown', onKey);
+  if (listEl && listEl.isConnected) list(listEl, true);
+  try { if (O.onclose) O.onclose(); } catch (e) {}
+  try { const c = listEl && G && listEl.querySelector(`[data-oy="${G.id}"]`); (c || lastFocus) && (c || lastFocus).focus({ preventScroll: true }); } catch (e) {}
+}
+/* ✕ ve telefonun geri tuşu: oyundaysa oyun girişine, girişteyse listeye döner */
+function close() { if (!R) return; if (history.state && history.state.oyun) { try { history.back(); return; } catch (e) {} } back(); }
+function back() { if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
+addEventListener('popstate', () => { if (R) back(); });
+O.open = open; O.close = () => { if (R) { scr = ''; destroy(); } };
+function onKey(e) { if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
+function onClick(e) {
+  const b = e.target.closest('[data-o]'); if (!b) return; const a = b.dataset.o;
+  if (a === 'x') close(); else if (a === 'lv') { snd.tap(); play(+b.dataset.lv); } else if (a === 'list') { scr = ''; close(); }
+  else if (a === 'again') play(S ? S.lv : 0); else if (a === 'intro') intro();
+  else if (a === 'snd') { store.mute = store.mute ? 0 : 1; save(); b.textContent = store.mute ? '🔇' : '🔊'; b.setAttribute('aria-label', store.mute ? 'Sesi aç' : 'Sesi kapat'); snd.tap(); }
+}
+const sndBtn = () => `<button type="button" class="oyBt oySnd" data-o="snd" aria-label="${store.mute ? 'Sesi aç' : 'Sesi kapat'}">${store.mute ? '🔇' : '🔊'}</button>`;
+function intro() {
+  stop(); scr = 'intro'; const st = starsOf(G.id), t = temaOf(G);
+  R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.g}. sınıf · ${t.ad}</span>${sndBtn()}</div>
+    <div class="oyIntro"><div class="oyHero"><span class="oyBig" aria-hidden="true">${G.ic}</span><div><h2>${G.ad}</h2><p>${G.konu}</p></div></div>
+      <div class="oyBox"><h3>Nasıl oynanır?</h3><p>${G.nasil}</p></div>
+      <div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>
+      <div class="oyLvs">${LV.map((l, i) => `<button type="button" class="oyLv" data-o="lv" data-lv="${i}"><b>${l}</b><small>${G.lv[i]}</small><span class="oyS3" role="img" aria-label="${st[i]} yıldız">${'★'.repeat(st[i])}<em>${'★'.repeat(3 - st[i])}</em></span></button>`).join('')}</div>
+      ${G.kod ? `<p class="oyKod">${G.kod}</p>` : ''}</div>`;
+  R.scrollTop = 0; const b = $q('.oyLv'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
+}
+function stop() { if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
+function play(lv) {
+  stop(); scr = 'play';
+  S = { g: G, lv, i: 0, n: typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, lives: 3, pts: 0, streak: 0, best: 0, right: 0, keys: new Set(), tok: 0, timers: [], lock: false, part: 0, cur: null, key: null };
+  R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyundan çık">✕</button>
+      <div class="oyTrack" role="img" aria-label="İlerleme"><i></i><span class="oyRun" aria-hidden="true">${G.run || '🏃'}</span><span class="oyFin" aria-hidden="true">🏁</span></div>
+      <div class="oyLife" role="img" aria-label="3 can"><i>❤️</i><i>❤️</i><i>❤️</i></div>${sndBtn()}</div>
+    <div class="oyMain"><div class="oyQ"></div><div class="oyS"></div><div class="oyC"></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
+  next();
+}
+function prog() { const p = Math.min(1, (S.i + S.part) / S.n) * 100; const t = $q('.oyTrack'); if (t) t.style.setProperty('--p', p + '%'); }
+function life() { const L = $q('.oyLife'); if (!L) return; [...L.children].forEach((h, i) => h.classList.toggle('off', i >= S.lives)); L.setAttribute('aria-label', S.lives + ' can'); }
+const later = (fn, ms) => { const s = S, tok = s.tok, id = setTimeout(() => { if (S === s && s.tok === tok && R) fn(); }, ms); s.timers.push(id); return id; };
+function next() {
+  stop(); hideFb(); S.lock = false; S.part = 0; prog();
+  if (S.i >= S.n) { finish(true); return; }
+  let t, k, c = 0; do { t = G.gen(S.lv, S.i, S); k = t.k || t.q; } while (S.keys.has(k) && ++c < 60); S.keys.add(k); S.t = t;
+  const Q0 = $q('.oyQ'), St = $q('.oyS'), Co = $q('.oyC'); Q0.innerHTML = ''; St.innerHTML = ''; Co.innerHTML = ''; St.className = 'oyS'; Co.className = 'oyC'; St.removeAttribute('style'); $q('.oyMain').className = 'oyMain e-' + (t.e || G.e);
+  if (t.q) Q0.innerHTML = bag(t.q);
+  S.cur = O.E[t.e || G.e](t, api(S.tok)) || {};
+}
+/* sayı ile birimi satır sonunda ayrılmasın */
+const bag = h => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0');
+function hideFb() { const f = $q('.oyFb'); if (f) { f.className = 'oyFb'; f.innerHTML = ''; } }
+function fb(cls, title, msg, btn, cb, auto) {
+  const f = $q('.oyFb'); let done = false; const go = () => { if (done) return; done = true; cb(); };
+  f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${title}</b>${msg ? `<div>${bag(msg)}</div>` : ''}</div>${btn ? `<button type="button" class="btn">${btn}</button>` : ''}</div>`;
+  f.className = 'oyFb sc ' + cls; const b = f.querySelector('.btn'), s = S, tok = s.tok, safe = () => { if (S === s && s.tok === tok) go(); };
+  if (b) { b.onclick = safe; try { b.focus({ preventScroll: true }); } catch (e) {} }
+  if (auto) { f.onclick = safe; later(safe, auto); } else f.onclick = null;
+}
+const OKT = ['Harika!', 'Süper!', 'Doğru!', 'Aferin!', 'Çok iyi!', 'Bravo!'], NOT = ['Olmadı, birlikte bakalım', 'Az kaldı, şöyle:', 'Tekrar düşünelim'];
+function api(tok) {
+  const A = {
+    lv: S.lv, i: S.i, n: S.n, cp: (S.o || S.g || {}).g === 5 ? '×' : '·', S: $q('.oyS'), C: $q('.oyC'), Qe: $q('.oyQ'), root: R, snd, later,
+    live: () => !!S && S.tok === tok && !S.lock, alive: () => !!S && S.tok === tok,
+    q(h) { A.Qe.innerHTML = bag(h); },
+    lock() { S.lock = true; }, unlock() { S.lock = false; },
+    tap(el, fn) { el.addEventListener('click', e => { if (A.live()) fn(e); }); },
+    part(p) { S.part = p; prog(); },
+    key(fn) { S.key = fn; },
+    ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
+    no(msg) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, devam' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }); },
+    miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar dene' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
+    hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
+    /* düğme */
+    btn(label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn oyGo ' + (cls || ''); b.innerHTML = label; A.tap(b, fn); return b; },
+    /* seçenek düğmeleri */
+    opts(L, fn, cls) { const d = document.createElement('div'); d.className = 'oyOpts ' + (cls || ''); L.forEach((h, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'oyOp'; b.innerHTML = `<span>${h}</span>`; b.dataset.i = i; A.tap(b, () => fn(i, b, d)); d.appendChild(b); }); return d; },
+    /* − değer + ayarlayıcı */
+    step(o) { const d = document.createElement('div'); d.className = 'oyStep ' + (o.cls || ''); let v = o.v; d.innerHTML = `${o.label ? `<span class="etk">${o.label}</span>` : ''}<button type="button" aria-label="azalt">−</button><output>${o.f ? o.f(v) : num(v)}</output><button type="button" aria-label="artır">+</button>`; const bs = d.querySelectorAll('button'), out = d.querySelector('output'); const set = (x, quiet) => { v = Math.max(o.min, Math.min(o.max, Math.round(x / (o.by || 1)) * (o.by || 1))); out.innerHTML = o.f ? o.f(v) : num(v); bs[0].disabled = v <= o.min; bs[1].disabled = v >= o.max; if (!quiet && o.on) o.on(v); }; /* basılı tutunca hızlı sayar */
+      let hz = 0, ht = null; const dur = () => { clearTimeout(ht); ht = null; }; [[bs[0], -1], [bs[1], 1]].forEach(([b, k]) => { A.tap(b, () => { if (hz) { hz = 0; return; } snd.tap(); set(v + k * (o.by || 1)); }); b.addEventListener('pointerdown', () => { hz = 0; dur(); const don = () => { if (!A.live() || !b.isConnected || b.disabled) { dur(); return; } hz++; snd.tap(); set(v + k * (o.by || 1)); ht = setTimeout(don, 85); }; ht = setTimeout(don, 420); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, dur)); }); set(v, true); d.val = () => v; d.set = set; d.up = bs[1]; d.down = bs[0]; return d; },
+    /* parmakla/fareyle sürükleme: svg içindeki koordinatla */
+    drag(el, fn) { let on = false; el.style.touchAction = 'none'; const pt = e => { const m = el.getScreenCTM(); if (!m) return null; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse()); return [p.x, p.y]; };
+      el.addEventListener('pointerdown', e => { if (!A.live() || (e.pointerType === 'mouse' && e.button !== 0)) return; const p = pt(e); if (!p) return; if (fn(p, 'down', e) === false) return; on = true; try { el.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); });
+      el.addEventListener('pointermove', e => { if (!on) return; if (!A.live()) { on = false; return; } const p = pt(e); if (p) fn(p, 'move', e); });
+      const up = e => { if (!on) return; on = false; if (!A.live()) return; const p = pt(e); if (p) fn(p, 'up', e); }; el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => { on = false; }); },
+    /* test/yardım: svg koordinatından ekran koordinatına */
+    at(el, x, y) { const m = el.getScreenCTM(), p = new DOMPoint(x, y).matrixTransform(m); return [p.x, p.y]; }
+  };
+  return A;
+}
+function hit() { S.lock = true; S.lives--; S.streak = 0; snd.no(); life(); const m = $q('.oyMain'); if (m) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } }
+function finish(win) {
+  stop(); scr = 'end'; const st = win ? S.lives : 0, a = starsOf(G.id), old = a[S.lv]; if (st > old) { a[S.lv] = st; store.s[G.id] = a; save(); }
+  const T = win ? st === 3 ? ['Mükemmel!', 'Hiç can kaybetmeden bitirdin.'] : st === 2 ? ['Çok iyi!', 'Yalnızca bir can kaybettin. Üç yıldız için bir daha dene.'] : ['Başardın!', 'Oyunu bitirdin. Bir kez daha oynayıp yıldızını artırabilirsin.'] : ['Canların bitti', 'Olsun, her deneme öğretir. Aşağıdaki hatırlatmaya bak, sonra yeniden dene.'];
+  if (win) snd.win(); else snd.end();
+  R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.ad} · ${LV[S.lv]}</span>${sndBtn()}</div>
+    <div class="oyIntro oyEnd"><div class="oyRes"><div class="oyStars" role="img" aria-label="${st} yıldız">${[1, 2, 3].map(i => `<span class="${i <= st ? 'sc' : ''}" style="animation-delay:${i * 0.18}s">★</span>`).join('')}</div><h2>${T[0]}</h2><p>${T[1]}</p>
+      <div class="oyNum"><span><b>${S.right}</b><small>doğru</small></span><span><b>${S.pts}</b><small>puan</small></span><span><b>${S.best}</b><small>üst üste</small></span></div></div>
+      ${win ? '' : `<div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>`}
+      <div class="oyActs">${win && S.lv < 2 ? `<button type="button" class="btn" data-o="lv" data-lv="${S.lv + 1}">${LV[S.lv + 1]} seviyeye geç</button><button type="button" class="btn sec" data-o="again">Tekrar oyna</button>` : `<button type="button" class="btn" data-o="again">Tekrar oyna</button>`}<button type="button" class="btn sec" data-o="list">Oyunlara dön</button></div></div>
+    ${win && st === 3 ? `<div class="oyConf" aria-hidden="true">${range(1, 26).map(i => `<i style="left:${int(2, 98)}%;animation-delay:${int(0, 9) / 10}s;background:${pick(['#E3913B', '#2A8C9C', '#4C9A62', '#D9644A', '#7C6BC4', '#F2C14E'])}"></i>`).join('')}</div>` : ''}`;
+  R.scrollTop = 0; const b = $q('.oyActs .btn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
+}
+/* testler için */
+O._t = { git(i) { if (S) { S.i = i; next(); } }, get S() { return S; }, get G() { return G; }, get scr() { return scr; }, starsOf, reset() { store = { s: {} }; save(); }, setGrade(g) { grade = g; } };
+})();

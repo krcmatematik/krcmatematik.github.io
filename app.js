@@ -509,7 +509,7 @@ function placeBars() {
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
-addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed', 'kFeed'].forEach(feedSize));
+addEventListener('resize', () => ['tFeed', 'sFeed', 'nFeed', 'sNFeed', 'pFeed', 'payFeed', 'hFeed', 'kFeed', 'oFeed'].forEach(feedSize));
 try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } catch (e) {}
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
@@ -528,7 +528,7 @@ document.addEventListener('click', e => {
 $('moreB').onclick = () => $('menuScrim').classList.add('open');
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
-['tabNotes', 'tabPay', 'tabHome'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
+['tabNotes', 'tabPay', 'tabHome', 'tabOyun'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
@@ -543,7 +543,7 @@ $('todayV').addEventListener('click', e => {
 /* ---------- sağa/sola kaydırarak sekme değiştirme ---------- */
 (() => {
   let sx = 0, sy = 0, ok = false;
-  const skip = t => t.closest('.gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
+  const skip = t => t.closest('.oyPlay, .oyGr, .gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
   addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || document.querySelector('.scrim.open')) { ok = false; return; }
     ok = !skip(e.target); sx = e.touches[0].clientX; sy = e.touches[0].clientY;
@@ -790,16 +790,16 @@ $('pF').addEventListener('submit', async e => {
 });
 
 /* ---------- pages ---------- */
-const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], kos: ['tabKos', 'Koş'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
+const PAGES = { home: ['tabHome', 'Ana Sayfa'], prog: ['tabProg', 'Ders Programım'], kos: ['tabKos', 'Koş'], oyun: ['tabOyun', 'Oyunlarım'], notes: ['tabNotes', 'Kitaplık'], pay: ['tabPay', 'Ödemeler'] };
 /* sayfa görünümünü (gizle/göster ve sınıflar) ayarlar; ölçüm için de kullanılır */
-const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', kos: 'kFeed', pay: 'payFeed' };
+const PFEED = { home: 'hFeed', prog: 'tFeed', notes: 'nFeed', kos: 'kFeed', oyun: 'oFeed', pay: 'payFeed' };
 function pageView(p) {
   Object.entries(PAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('pageT').textContent = p === 'home' ? homeDate() : PAGES[p][1];
   $('appV').classList.toggle('reels', p === 'prog');
   $('appV').classList.toggle('lib', p === 'notes');
   $('appV').classList.toggle('payp', p === 'pay');
-  $('appV').classList.toggle('homep', p === 'home' || p === 'kos');
+  $('appV').classList.toggle('homep', p === 'home' || p === 'kos' || p === 'oyun');
 }
 /* bütün sekmelerde kutu aynı yükseklikte başlasın: her sayfanın başlık alanı farklı olduğu için en uzun başlığa göre üstten boşluk verilir */
 function alignCards() {
@@ -810,7 +810,7 @@ function alignCards() {
   Object.keys(PAGES).forEach(k => {
     if (k === 'pay' && noPay()) return;
     const sec = $(PAGES[k][0]); sec.hidden = false; sec.style.paddingTop = '0px';
-    $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep', kos: 'homep' }[k]);
+    $('appV').classList.remove(...cls); $('appV').classList.add({ prog: 'reels', notes: 'lib', pay: 'payp', home: 'homep', kos: 'homep', oyun: 'homep' }[k]);
     const f = $(PFEED[k]); if (f && f.offsetParent) tops[k] = f.getBoundingClientRect().top - sec.getBoundingClientRect().top;
   });
   $('appV').classList.remove(...cls); ac.forEach(c => $('appV').classList.add(c));
@@ -828,6 +828,7 @@ function showPage(p) {
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
   if (p === 'kos') renderKos();
+  if (p === 'oyun') renderOyun();
   pageView(p); alignCards(); placeBars();
   /* yandan kayarak gelme: bölüm göründükten sonra başlatılır, ilk karede de kaymış yerden başlar (kıvırtma yok) */
   if (slide && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sec = $(PAGES[p][0]); sec.querySelectorAll(':scope :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars)').forEach(el => { if (!el.offsetParent || !el.animate) return; (el._pgA || { cancel() {} }).cancel(); el._pgA = el.animate([{ transform: 'translateX(' + slide + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); el._pgA.finished.then(placeBars, () => {}); }); }
@@ -1515,7 +1516,7 @@ $('rS').onclick = () => setRoleChoice(true);
 
 
 /* student screens */
-const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Kitaplık'], kos: ['sKos', 'Koş'] };
+const SPAGES = { prog: ['sProg', 'Ders Programım'], notes: ['sNotes', 'Kitaplık'], kos: ['sKos', 'Koş'], oyun: ['sOyun', 'Oyunlarım'] };
 function showSPage(p) {
   if (!SPAGES[p]) p = 'prog';
   spage = p;
@@ -1523,6 +1524,7 @@ function showSPage(p) {
   $('sT').textContent = SPAGES[p][1];
   $('stuV').classList.toggle('reels', p === 'prog');
   if (p === 'kos') renderKos();
+  if (p === 'oyun') renderOyun();
   requestAnimationFrame(() => feedSize(p === 'prog' ? 'sFeed' : 'sNFeed'));
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
@@ -2064,6 +2066,32 @@ function kosCard() {
       <div class="kBtns"><button type="button" class="btn" data-ka="${run ? 'pause' : 'start'}">${run ? '⏸ Duraklat' : paused ? '▶ Devam' : '▶ Başlat'}</button><button type="button" class="btn sec" data-ka="reset">↺ Sıfırla</button>${mode === 'pomo' ? `<button type="button" class="btn sec" data-ka="skip">⏭ Geç</button>` : ''}</div>
       ${set}</div>`;
 }
+/* ---------- Oyunlarım: oyun dosyaları (oyun/) yalnızca bu sekme ilk açılınca iner, app.js ile aynı sürüm numarasını taşır ---------- */
+const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8'];
+let oyP = null, oyHazir = false;
+function loadOyun() {
+  if (oyP) return oyP;
+  const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0];
+  oyP = new Promise((ok, no) => {
+    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat']) { oyHazir = true; ok(); } else no(); } };
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'oyun/oyun.css' + v; l.onload = bit; l.onerror = no; document.head.appendChild(l);
+    OYF.forEach(f => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.async = false; x.onload = bit; x.onerror = no; document.head.appendChild(x); });
+  });
+  oyP.catch(() => { oyP = null; document.querySelectorAll('script[src^="oyun/"], link[href^="oyun/"]').forEach(x => x.remove()); });
+  return oyP;
+}
+function renderOyun() {
+  const st = uiMode === 'student';
+  if (!st) {
+    if (!$('oFeed')) $('oyunV').innerHTML = `<div class="phead"><div class="pr1"><h1>Oyunlarım</h1></div><div class="pr2"><div class="pinfo">Konularına göre matematik oyunları</div></div></div><div class="sbars hbars" aria-hidden="true"></div><div class="feed" id="oFeed"><div class="post" data-day="0"><section class="day hpage oypage no-math"><div id="oyL"></div></section><div class="poster"></div></div></div>`;
+    $('oFeed').querySelector('.poster').outerHTML = poster('Oyna, öğren', 'Oyunlarım'); feedSize('oFeed');
+  }
+  const el = $(st ? 'sOyunL' : 'oyL'); el.classList.add('oyWrap');
+  if (oyHazir) { KRCOyun.mount(el); return; }
+  el.innerHTML = '<p class="oyYuk">Oyunlar yükleniyor…</p>';
+  loadOyun().then(() => { KRCOyun.mount(el); if (!st) feedSize('oFeed'); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-oyt]')) renderOyun(); });
 function renderKos() {
   const s = $('sKosV'); if (s && !$('stuV').hidden) s.innerHTML = kosCard();
   const box = $('kosV'); if (!box) return;

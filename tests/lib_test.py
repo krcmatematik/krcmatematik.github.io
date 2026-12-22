@@ -6,6 +6,7 @@ def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+    page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import os
 import json, sys, pathlib
@@ -240,7 +241,7 @@ with sync_playwright() as p:
           return P;
         }'''
         allp = {}
-        pages = ['home', 'prog', 'notes', 'kos', 'pay']
+        pages = ['home', 'prog', 'notes', 'kos', 'oyun', 'pay']
         for w, h in sizes:
             pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(700)
             # döndürme / pencere boyutu değişince sekmeye dokunmadan da düzgün olmalı
@@ -353,7 +354,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -639,6 +640,25 @@ with sync_playwright() as p:
         pg.click('#kFeed [data-km="sure"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-kq="10"]'); pg.wait_for_timeout(300); assert pg.text_content('#kFeed .kTime') == '10:00'
         pg.click('#kFeed [data-km="kron"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-ka="start"]'); pg.wait_for_timeout(2200); k = pg.text_content('#kFeed .kTime'); print('kronometre', k); assert k >= '00:02'
         pg.click('#kFeed [data-ka="pause"]')
+    elif MODE == 'oyun':
+        # Oyunlarım: sekme açılınca dosyalar iner, liste gelir, oyun açılır, ✕ ve geri tuşu adım adım döner
+        bt = pg.query_selector_all('#tabbar button'); say = [b.text_content().strip() for b in bt if b.is_visible()]; print('sekmeler', say); assert 'Oyunlarım' in say and say.index('Oyunlarım') == 3
+        assert pg.evaluate("() => !window.KRCOyun"), 'oyun dosyaları sekme açılmadan inmiş'
+        pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#oyL .oyCard', timeout=15000); pg.wait_for_timeout(500)
+        for g in (5, 6, 7, 8):
+            pg.click('#oyL [data-oyg="%d"]' % g); pg.wait_for_timeout(200)
+            c = pg.evaluate("() => [document.querySelectorAll('#oyL .oyCard').length, document.querySelectorAll('#oyL .oyTm').length]"); print(g, 'oyun, tema', c); assert c[0] >= 17 and c[1] >= 7
+            bol = pg.evaluate("""() => { const o = [], R = document.createRange(); document.querySelectorAll('#oyL .oyCard b, #oyL .oyCard small, #oyL .oyTm').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push(m[0]); } }); return o; }""")
+            pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Bölen Balonları').width; }; return w('Poppins, monospace') !== w('monospace'); }")
+            assert not bol or not pop, ('ortasından bölünen kelime', g, bol)   # Poppins yoksa (GitHub) yedek yazı daha geniş, ölçülmez
+            pg.screenshot(path=str(OUT / ('oyun_%d_%dx%d_%s.png' % (g, pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))
+        pg.evaluate("() => { document.querySelector('.oypage').scrollTop = 400; }"); sc = pg.evaluate("() => document.querySelector('.oypage').scrollTop")
+        pg.evaluate("() => document.querySelector('[data-oy=\"g8-kapat\"]').click()"); pg.wait_for_timeout(350); assert pg.evaluate("() => KRCOyun._t.scr") == 'intro'
+        pg.click('.oyLv[data-lv="0"]'); pg.wait_for_timeout(400); assert pg.evaluate("() => KRCOyun._t.scr") == 'play'
+        pg.click('.oyPlay [data-o="x"]'); pg.wait_for_timeout(350); assert pg.evaluate("() => KRCOyun._t.scr") == 'intro'
+        pg.go_back(); pg.wait_for_timeout(400); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#oyL')
+        assert abs(pg.evaluate("() => document.querySelector('.oypage').scrollTop") - sc) < 3, 'liste yerinden oynadı'
+        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(600); pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_timeout(700); assert pg.query_selector_all('#oyL .oyCard')
     elif MODE == 'paypesin':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)
@@ -704,7 +724,7 @@ with sync_playwright() as p:
         print('btn text:', pg.eval_on_selector('#ntF button[type=submit]', 'b=>b.textContent+"|"+b.disabled'))
         print('dialog open after save:', pg.eval_on_selector('#ntScrim', 'e=>e.classList.contains("open")'), 'err:', pg.eval_on_selector('#ntE', 'e=>e.textContent'))
         pg.screenshot(path=str(OUT / 't_after.png'), full_page=True)
-    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos'):
+    elif MODE not in ('homepage', 'widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun'):
         pg.wait_for_timeout(500)
         pg.screenshot(path=str(OUT / 's_prog.png'), full_page=True)
         pg.click('.sadd'); pg.wait_for_timeout(300)

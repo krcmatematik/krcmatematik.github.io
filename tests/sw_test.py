@@ -23,10 +23,15 @@ with sync_playwright() as p:
       return {ok: !!r.active, keys: ks, urls}; }""")
     print('sw', st)
     ok = chk.returncode == 0 and st.get('ok') and any('app.js?v=' in u for u in st.get('urls', [])) and any('app.css?v=' in u for u in st.get('urls', []))
+    # oyun dosyalarının hepsi telefona inmiş olmalı (internetsiz de oynansın)
+    oy = [f for f in ('oyun.css', 'oyun.js', 'motor.js', 'motor2.js', 'motor3.js', 'sekil.js', 'g5.js', 'g6.js', 'g7.js', 'g8.js') if not any('oyun/%s?v=' % f in u for u in st.get('urls', []))]
+    print('eksik oyun dosyası', oy); ok = ok and not oy
     # sayfa çevrimdışı da açılmalı
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(800)
     off = pg.evaluate("!!document.getElementById('authV') || !!document.getElementById('appV')")
     print('offline page', off)
+    oyn = pg.evaluate("""async () => { try { const v = (document.querySelector('script[src*="app.js"]').getAttribute('src').match(/\\?v=\\d+/) || [''])[0]; for (const f of ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8']) await new Promise((s, n) => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.onload = s; x.onerror = () => n(f); document.head.appendChild(x); }); return KRCOyun.games.length; } catch (e) { return String(e); } }""")
+    print('internetsiz oyun sayısı', oyn); ok = ok and oyn == 100
     ok = ok and off
     b.close()
 srv.shutdown()

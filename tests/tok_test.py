@@ -6,6 +6,7 @@ def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+    page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib, json
 from playwright.sync_api import sync_playwright
@@ -37,6 +38,13 @@ with sync_playwright() as p:
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/'); pg.wait_for_timeout(1500)
     print('after reopen visible stuV:', pg.is_visible('#stuV'), pg.url, pg.text_content('#sWho'))
+    # öğrenci bağlantısından Oyunlarım: sekme, liste, oyunu aç, bir soru çöz, geri dön
+    print('öğrenci sekmeleri', [x.strip() for x in pg.locator('#sTabbar button').all_text_contents()])
+    pg.click('#sTabbar button[data-spage="oyun"]'); pg.wait_for_selector('#sOyunL .oyCard', timeout=15000); pg.wait_for_timeout(300); pg.screenshot(path='tok_oyun.png')
+    pg.evaluate("document.querySelector('#sOyunL .oyCard').click()"); pg.wait_for_timeout(350); pg.click('.oyLv[data-lv="0"]'); pg.wait_for_timeout(400)
+    assert pg.evaluate("KRCOyun._t.scr") == 'play'; pg.evaluate("KRCOyun._t.S.cur.auto(true)"); pg.wait_for_timeout(300); assert pg.evaluate("KRCOyun._t.S.right") == 1 and pg.evaluate("KRCOyun._t.S.lives") == 3
+    pg.click('.oyPlay [data-o="x"]'); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(400); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#sOyunL')
+    pg.click('#sTabbar button[data-spage="prog"]'); pg.wait_for_timeout(400); assert pg.is_visible('#sProg')
     # bad token
     pg2 = br.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
     for pat,body in [('**/supabase.min.js',FAKE)]:
