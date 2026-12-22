@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=179">
+<link rel="stylesheet" href="app.css?v=180">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -189,7 +189,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <div id="sFiles" class="nlist"></div>
     <div class="abar" id="sAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
-  <div class="note"><span id="sWho"></span><span class="acts2"><button type="button" class="thT ghost" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span> <span class="thL">Gece modu</span></button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
+  <div class="note"><span id="sWho"></span><span class="acts2"><button type="button" class="ghost" data-tur>💡 Nasıl kullanılır?</button><button type="button" class="thT ghost" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span> <span class="thL">Gece modu</span></button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
 </main>
 <main class="wrap" id="pubV" hidden>
   <div class="msg" id="pMsg" hidden></div>
@@ -218,6 +218,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <p id="who"></p>
     <div class="menu">
       <button class="ghost" id="profB">👤 Profilim</button>
+      <button type="button" class="ghost" data-tur>💡 Nasıl kullanılır?</button>
       <button class="ghost" id="bakB">💾 Verilerimi indir (yedek)</button>
       <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
       <button class="ghost" id="fsB" hidden>Tam ekran</button>
@@ -364,8 +365,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=179"></script>
-<script defer src="math.js?v=179"></script>
+<script defer src="app.js?v=180"></script>
+<script defer src="math.js?v=180"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

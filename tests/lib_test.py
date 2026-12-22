@@ -65,6 +65,7 @@ with sync_playwright() as p:
         _n = _dt.datetime.now(); _back = (_n.weekday() - 4) % 7 if _n.weekday() >= 5 else 0
         pg.clock.install(time=_dt.datetime(_n.year, _n.month, _n.day, 15, 0) - _dt.timedelta(days=_back))
         pg.clock.resume()
+    if MODE != 'tur': pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")   # tanıtım turu öteki testlerin üstünü örtmesin
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
     if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
@@ -354,7 +355,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -640,6 +641,33 @@ with sync_playwright() as p:
         pg.click('#kFeed [data-km="sure"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-kq="10"]'); pg.wait_for_timeout(300); assert pg.text_content('#kFeed .kTime') == '10:00'
         pg.click('#kFeed [data-km="kron"]'); pg.wait_for_timeout(300); pg.click('#kFeed [data-ka="start"]'); pg.wait_for_timeout(2200); k = pg.text_content('#kFeed .kTime'); print('kronometre', k); assert k >= '00:02'
         pg.click('#kFeed [data-ka="pause"]')
+    elif MODE == 'tur':
+        vw = pg.viewport_size; ek = '%dx%d_%s' % (vw['width'], vw['height'], os.environ.get('CS', 'light'))
+        ic = lambda: pg.evaluate("() => { const k = document.querySelector('.turK').getBoundingClientRect(), i = document.querySelector('.turI').getBoundingClientRect(), y = document.querySelector('#tur').classList.contains('yok'); return [k.left >= 0 && k.top >= 0 && k.right <= innerWidth + 1 && k.bottom <= innerHeight + 1, y, Math.max(0, Math.min(k.bottom, i.bottom) - Math.max(k.top, i.top)) * Math.max(0, Math.min(k.right, i.right) - Math.max(k.left, i.left)) / Math.max(1, i.width * i.height)]; }")
+        pg.wait_for_selector('#tur.sor', timeout=15000); pg.wait_for_timeout(300); assert 'Ali Hoca' in pg.text_content('.turK') and ic()[0]; pg.screenshot(path=str(OUT / ('tur_0_%s.png' % ek)))
+        pg.click('[data-t="bas"]'); top = 0
+        while pg.query_selector('#tur'):
+            top += 1; pg.wait_for_timeout(1000); r = ic(); print('adım', top, pg.text_content('.turY b'), r); pg.screenshot(path=str(OUT / ('tur_%d_%s.png' % (top, ek))))
+            bas = pg.text_content('.turY b')
+            assert r[0] and r[2] < 0.62 and (not r[1] or (os.environ.get('EMPTY') and bas == 'Ders bitince')), 'balon dışarıda, hedefsiz ya da hedefi örtüyor'
+            # ışığın ortasında gerçekten anlatılan şey mi var
+            sec = {'Sekmeler': '#tabbar', 'Haftanın günleri': '.day', 'Ders ekle': '.slot', 'Çalışma ekle': '.slot', 'Ders bitince': '.mk', 'Çalıştınız mı?': '.mk', 'Üç nokta': '#moreB'}.get(bas)
+            if sec and not r[1]: assert pg.evaluate("s => { const t = document.querySelector('#tur'), i = t.querySelector('.turI').getBoundingClientRect(); t.style.pointerEvents = 'none'; const k = t.querySelector('.turK'); k.style.pointerEvents = 'none'; const e = document.elementFromPoint((i.left + i.right) / 2, (i.top + i.bottom) / 2); t.style.pointerEvents = k.style.pointerEvents = ''; return !!(e && e.closest(s)); }", sec), ('ışık yanlış yerde', bas)
+            pg.click('.turB .btn:not(.sec)'); pg.wait_for_timeout(200); assert top < 9
+        assert top >= (3 if os.environ.get('EMPTY') else 5) and pg.evaluate("JSON.parse(localStorage.krcTur).d") == 1
+        for i, k in enumerate(['notes', 'kos', 'oyun', 'pay']):
+            if not pg.is_visible('#tabbar button[data-page="%s"]' % k): continue
+            pg.click('#tabbar button[data-page="%s"]' % k); pg.wait_for_selector('#tur', timeout=15000); pg.wait_for_timeout(900); r = ic(); print('ipucu', k, r); pg.screenshot(path=str(OUT / ('tur_i%d_%s.png' % (i, ek)))); assert r[0] and not r[1]
+            pg.click('.turB .btn'); pg.wait_for_timeout(300); assert not pg.query_selector('#tur')
+        pg.click('#tabbar button[data-page="kos"]'); pg.wait_for_timeout(2600); assert not pg.query_selector('#tur'), 'ipucu ikinci kez çıktı'
+        # menüden yeniden aç, telefonun geri tuşu kapatır
+        pg.click('#moreB'); pg.wait_for_timeout(300); pg.click('#menuScrim [data-tur]'); pg.wait_for_timeout(700); assert pg.is_visible('.turK') and pg.is_visible('#tabProg')
+        pg.go_back(); pg.wait_for_timeout(500); assert not pg.query_selector('#tur') and pg.is_visible('#appV')
+        # “Şimdi değil” deyince bir daha ne tur ne ipucu
+        pg.evaluate("localStorage.removeItem('krcTur')"); pg.reload(); pg.wait_for_timeout(1500)
+        if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
+        pg.wait_for_selector('#tur.sor', timeout=15000); pg.click('[data-t="gec"]'); pg.wait_for_timeout(300)
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(2600); assert not pg.query_selector('#tur')
     elif MODE == 'oyun':
         # Oyunlarım: sekme açılınca dosyalar iner, liste gelir, oyun açılır, ✕ ve geri tuşu adım adım döner
         bt = pg.query_selector_all('#tabbar button'); say = [b.text_content().strip() for b in bt if b.is_visible()]; print('sekmeler', say); assert 'Oyunlarım' in say and say.index('Oyunlarım') == 3

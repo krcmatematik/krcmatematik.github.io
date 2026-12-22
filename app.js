@@ -548,7 +548,7 @@ $('todayV').addEventListener('click', e => {
 /* ---------- sağa/sola kaydırarak sekme değiştirme ---------- */
 (() => {
   let sx = 0, sy = 0, ok = false;
-  const skip = t => t.closest('.oyPlay, .oyGr, .gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
+  const skip = t => t.closest('#tur, .oyPlay, .oyGr, .gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
   addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || document.querySelector('.scrim.open')) { ok = false; return; }
     ok = !skip(e.target); sx = e.touches[0].clientX; sy = e.touches[0].clientY;
@@ -2351,5 +2351,86 @@ else { const js = $('sbjs'); js.addEventListener('load', start); js.addEventList
   try { document.fonts.ready.then(again); document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', again); } catch (e) {}
   if ('ResizeObserver' in window) { const ro = new ResizeObserver(again); ['tFeed', 'nFeed', 'pFeed', 'hFeed', 'payFeed', 'sNFeed', 'appV'].forEach(id => { const el = $(id); if (el) ro.observe(el); }); document.querySelectorAll('.phead').forEach(el => ro.observe(el)); }
   addEventListener('load', again);
+})();
+/* ---------- tanıtım turu: ilk girişte sorar, gerçek düğmeleri tek tek gösterir; sonra her sekmede bir kez ipucu ---------- */
+(() => {
+  const TK2 = 'krcTur';
+  let st = {}; try { st = JSON.parse(localStorage.getItem(TK2) || '{}') || {}; } catch (e) {}
+  const save = () => { try { localStorage.setItem(TK2, JSON.stringify(st)); } catch (e) {} };
+  const dok = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+  /* öğenin gerçekten görünen parçası: ekran ve içinde kaydığı kutularla kırpılır */
+  const kirp = e => { const r = e.getBoundingClientRect(); let x = Math.max(0, r.left), y = Math.max(0, r.top), x2 = Math.min(innerWidth, r.right), y2 = Math.min(innerHeight, r.bottom); for (let p = e.parentElement; p && p !== document.body; p = p.parentElement) if (p.matches('.feed, .day')) { const q = p.getBoundingClientRect(); x = Math.max(x, q.left); y = Math.max(y, q.top); x2 = Math.min(x2, q.right); y2 = Math.min(y2, q.bottom); } return { left: x, top: y, right: x2, bottom: y2, w: x2 - x, h: y2 - y, tam: r.width * r.height }; };
+  const gor = e => { if (!e || !e.isConnected) return false; const k = kirp(e); return k.w > 4 && k.h > 4 && k.w * k.h > Math.min(k.tam * 0.6, 12000); };
+  const ilk = s => [...document.querySelectorAll(s)].find(gor);
+  /* istenen öğe ekranda değilse kutuyu onun bulunduğu güne getirir */
+  const getir = s => { let e = ilk(s); if (e) return e; e = document.querySelector('#tFeed > .post:not(.clone) ' + s.replace(/^#tFeed /, '')); const p = e && e.closest('.post'), f = $('tFeed'); if (p && f) { const b = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = p.offsetTop - f.offsetTop; f.style.scrollBehavior = b; const d = e.closest('.day'); if (d && !gor(e)) d.scrollTop = Math.max(0, e.offsetTop - 80); } return ilk(s); };
+  const SEK = dok ? 'Alttaki düğmelere dokunun ya da parmağınızı <b>sağa sola kaydırın</b>, sekmeler arasında geçin.' : 'Alttaki düğmelerle sekmeler arasında geçin. Telefon ve tablette <b>sağa sola kaydırarak</b> da geçilir.';
+  const YUK = dok ? '<b>Yukarı ya da aşağı kaydırın</b>, haftanın öteki günlerini görün.' : 'Fare tekerleğiyle <b>yukarı aşağı gidin</b>, haftanın öteki günlerini görün.';
+  const adimlar = () => {
+    if (uiMode === 'student') return [
+      { git: () => showSPage('prog'), h: () => $('sTabbar'), el: 'x', b: 'Sekmeler', y: SEK },
+      { h: () => ilk('#sFeed > .post > .day') || $('sToday'), el: 'y', b: 'Dersleriniz', y: dok ? '<b>Yukarı ya da aşağı kaydırın</b>; sıradaki dersi, ödevi ve haftanın günlerini görün.' : 'Fare tekerleğiyle <b>yukarı aşağı gidin</b>; sıradaki dersi, ödevi ve haftanın günlerini görün.' },
+      { h: () => document.querySelector('#sTabbar [data-spage="notes"]'), b: 'Kitaplık', y: 'Öğretmeninizin paylaştığı ders notları ve dosyalar burada.' },
+      { h: () => document.querySelector('#sTabbar [data-spage="oyun"]'), b: 'Oyunlarım', y: '5, 6, 7 ve 8. sınıf için matematik oyunları. İnternetsiz de oynanır.' }
+    ];
+    const bos = !document.querySelector('#tFeed .slot'), oz = selfStu(), L = [{ git: () => showPage('prog'), h: () => $('tabbar'), el: 'x', b: 'Sekmeler', y: SEK }];
+    if (bos) L.push({ h: () => ilk('#todayV [data-hours]'), el: 't', b: 'Ders saatleri', y: oz ? 'Önce çalışacağınız gün ve saatleri buradan ekleyin.' : 'Önce ders verdiğiniz gün ve saatleri buradan ekleyin. Sonra her saate öğrencinizi yazarsınız.' });
+    else {
+      L.push({ h: () => ilk('#tFeed > .post > .day'), el: 'y', b: 'Haftanın günleri', y: YUK });
+      L.push({ h: () => getir('#tFeed .slot:not(.f)') || getir('#tFeed .slot'), el: 't', b: oz ? 'Çalışma ekle' : 'Ders ekle', y: oz ? '<b>Boş saate dokunun</b>, çalışacağınız dersi yazın. Dolu saate dokununca düzenlersiniz.' : '<b>Boş saate dokunun</b>, öğrencinizin adını yazın. Dolu saate dokununca konu ve ödev de girersiniz.' });
+      L.push({ h: () => getir('#tFeed .slot.f .mk'), el: 't', b: oz ? 'Çalıştınız mı?' : 'Ders bitince', y: '<i class="turM ok">✓</i> ' + (oz ? 'çalıştım' : 'ders yapıldı') + ' &nbsp; <i class="turM no">✕</i> ' + (oz ? 'telafisini yapacağım' : 'iptal oldu') + (noPay() ? '' : '<br>✓ dersler Ödemeler sayacına kendiliğinden eklenir.') });
+    }
+    L.push({ h: () => $('moreB'), el: 't', b: 'Üç nokta', y: 'Profil, gece modu, ayarlar ve <b>çıkış</b> burada. Bu turu da “Nasıl kullanılır?” ile yeniden açabilirsiniz.' });
+    return L;
+  };
+  const IP = {
+    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Dosyalar sınıflara ve bölümlere ayrılır; ' + (dok ? 'yukarı kaydırarak' : 'aşağı inerek') + ' gezin.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
+    kos: () => ({ h: () => ilk('.kTimer'), b: 'Koş', y: 'Pomodoro, süre ya da kronometre seçin, <b>Başlat</b>\'a dokunun. LGS ve YKS\'ye kalan gün de bu sayfada.' }),
+    oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı seçin</b>, sonra bir oyuna dokunun. Her oyunda 3 seviye, 3 can var.' }),
+    pay: () => ({ h: () => ilk('#payFeed > .post > .day') || ilk('#payFeed') || ilk('#tabPay .blank') || ilk('#tabPay .phead'), b: 'Ödemeler', y: 'Her öğrencinin ders sayısı ve tutarı burada. Ödeme gelince <b>Ödeme al</b>\'a dokunun: sayaç sıfırlanır, tarihi not düşülür.' })
+  };
+  let R = null, A = [], n = 0, tip = false, zs = [];
+  const yer = () => {
+    if (!R || !A[n]) return; const K = R.querySelector('.turK'), I = R.querySelector('.turI'), E = R.querySelector('.turE'), a = A[n], h = a.h && a.h(), W = innerWidth, H = innerHeight;
+    if (!h || !gor(h)) { R.classList.add('yok'); I.style.cssText = `left:${W / 2}px;top:${H / 2}px;width:0;height:0`; K.style.top = Math.max(12, (H - K.offsetHeight) / 2) + 'px'; K.style.left = Math.max(12, (W - K.offsetWidth) / 2) + 'px'; return; }
+    R.classList.remove('yok'); const r = kirp(h), x = Math.max(4, r.left - 6), y = Math.max(4, r.top - 6), x2 = Math.min(W - 4, r.right + 6), y2 = Math.min(H - 4, r.bottom + 6), kh = K.offsetHeight, kw = K.offsetWidth;
+    I.style.cssText = `left:${x}px;top:${y}px;width:${x2 - x}px;height:${y2 - y}px;border-radius:${Math.min(24, (y2 - y) / 2)}px`;
+    let t = y2 + 14 + kh < H - 8 ? y2 + 14 : y - 14 - kh > 8 ? y - 14 - kh : H - kh - 16;   /* altına, sığmazsa üstüne, o da olmazsa ekranın dibine */
+    let l = Math.max(12, Math.min(W - kw - 12, (x + x2) / 2 - kw / 2)); if (t === H - kh - 16 && x > kw + 24) l = x - kw - 14; else if (t === H - kh - 16 && W - x2 > kw + 24) l = x2 + 14;
+    K.style.top = Math.max(8, t) + 'px'; K.style.left = l + 'px';
+    E.style.left = (x + x2) / 2 + 'px'; E.style.top = (a.el === 'y' ? y + (Math.min(y2, t > y ? t : y2) - y) * 0.5 : (y + y2) / 2) + 'px';
+  };
+  const son = () => { if (!R) return; zs.forEach(clearTimeout); R.remove(); R = null; removeEventListener('keydown', tus, true); removeEventListener('resize', yer); if (history.state && history.state.tur) try { history.back(); } catch (e) {} };
+  const bit = () => { if (!tip) { st.d = 1; if (uiMode === 'student') st.t = { notes: 1, kos: 1, oyun: 1, pay: 1 }; else st.t = st.t || {}; } save(); son(); };
+  function tus(e) { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); gec(); } else if (e.key === 'ArrowRight' && A.length > 1) git(1); else if (e.key === 'ArrowLeft' && n > 0) git(-1); else if (e.key === 'Tab') { const b = [...R.querySelectorAll('button')], i = b.indexOf(document.activeElement); e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus(); } }
+  const gec = () => { if (R && R.dataset.s === 'sor') { st.d = 1; st.k = 1; } bit(); };   /* “Şimdi değil”: ipuçları da çıkmaz */
+  const git = d => { if (n + d >= A.length) { bit(); return; } n = Math.max(0, n + d); ciz(); };
+  const ac = () => {
+    if (R) son(); R = document.createElement('div'); R.id = 'tur'; R.setAttribute('role', 'dialog'); R.setAttribute('aria-modal', 'true'); R.setAttribute('aria-label', 'Nasıl kullanılır?');
+    R.innerHTML = '<div class="turI"></div><div class="turE" aria-hidden="true">👆</div><div class="turK"></div>'; document.body.appendChild(R);
+    R.addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (!b) return; const a = b.dataset.t; if (a === 'gec') gec(); else if (a === 'bas') basla(); else git(+a); });
+    addEventListener('keydown', tus, true); addEventListener('resize', yer); try { history.pushState({ tur: 1 }, ''); } catch (e) {}
+  };
+  const ciz = () => {
+    const a = A[n], K = R.querySelector('.turK'), cok = A.length > 1; R.dataset.s = 'adim'; R.className = 'el-' + (a.el || 'yok'); if (a.git) a.git();
+    K.innerHTML = `<span class="turA" aria-hidden="true"></span><div class="turY" aria-live="polite"><b>${a.b}</b><p>${a.y}</p></div><div class="turB">${cok ? `<button type="button" class="lnk" data-t="gec">Geç</button><span class="turN" aria-label="${A.length} adımın ${n + 1}. adımı">${A.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</span>${n ? '<button type="button" class="btn sec" data-t="-1">Geri</button>' : ''}<button type="button" class="btn" data-t="1">${n === A.length - 1 ? 'Tamam' : 'İleri'}</button>` : '<span class="turN"></span><button type="button" class="btn" data-t="gec">Anladım</button>'}</div>`;
+    zs.forEach(clearTimeout); yer(); zs = [120, 380, 700].map(t => setTimeout(yer, t)); K.querySelector('.btn:not(.sec)').focus({ preventScroll: true });
+  };
+  const basla = () => { tip = false; st.t = {}; delete st.k; if (!R) ac(); if (uiMode === 'student') showSPage('prog'); else showPage('prog'); A = adimlar(); n = 0; ciz(); };
+  const sor = () => {
+    tip = false; A = [{}]; n = 0; ac(); R.dataset.s = 'sor'; R.className = 'el-yok sor';
+    R.querySelector('.turK').innerHTML = `<span class="turA" aria-hidden="true"></span><div class="turY"><b>Merhaba, ben Ali Hoca! 👋</b><p>Uygulamayı birlikte tanıyalım mı? Yarım dakika sürer.</p></div><div class="turB"><button type="button" class="btn sec" data-t="gec">Şimdi değil</button><button type="button" class="btn" data-t="bas">Tanıyalım</button></div>`;
+    yer(); R.querySelector('[data-t="bas"]').focus({ preventScroll: true });
+  };
+  addEventListener('popstate', () => { if (R && !(history.state && history.state.tur)) gec(); });
+  document.addEventListener('click', e => { if (!e.target.closest('[data-tur]')) return; $('menuScrim').classList.remove('open'); setTimeout(basla, 60); });
+  const uygun = () => !R && !document.hidden && !$('splash') && !document.querySelector('.scrim.open, #anonSh:not([hidden]), .oyPlay') && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '') && (uiMode === 'teacher' ? !$('appV').hidden : uiMode === 'student' && !!stuData && !$('stuV').hidden);
+  let tk = 0, son1 = '';
+  setInterval(() => {
+    if (!uygun()) { tk = 0; return; } const p = uiMode + page; if (p !== son1) { son1 = p; tk = 0; } if (++tk < 2) return;   /* ekran bir an dursun, sonra */
+    if (!st.d) { sor(); return; }
+    if (uiMode !== 'teacher' || st.k || (st.t || {})[page] || !IP[page]) return;
+    const a = IP[page](); if (!a.h()) return; st.t = Object.assign(st.t || {}, { [page]: 1 }); save(); tip = true; A = [a]; n = 0; ac(); ciz();
+  }, 700);
 })();
 })();

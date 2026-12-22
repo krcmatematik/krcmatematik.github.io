@@ -17,6 +17,7 @@ window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
@@ -45,6 +46,11 @@ with sync_playwright() as p:
     assert pg.evaluate("KRCOyun._t.scr") == 'play'; pg.evaluate("KRCOyun._t.S.cur.auto(true)"); pg.wait_for_timeout(300); assert pg.evaluate("KRCOyun._t.S.right") == 1 and pg.evaluate("KRCOyun._t.S.lives") == 3
     pg.click('.oyPlay [data-o="x"]'); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(400); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#sOyunL')
     pg.click('#sTabbar button[data-spage="prog"]'); pg.wait_for_timeout(400); assert pg.is_visible('#sProg')
+    # öğrenci turu: altta düğmesi var, 4 adım
+    pg.evaluate("document.querySelector('#stuV [data-tur]').click()"); pg.wait_for_timeout(900); ad = 0
+    while pg.query_selector('#tur'):
+        ad += 1; pg.wait_for_timeout(800); pg.screenshot(path='tok_tur%d.png' % ad); assert not pg.query_selector('#tur.yok'); pg.click('.turB .btn:not(.sec)'); pg.wait_for_timeout(200)
+    print('öğrenci turu', ad); assert ad == 4
     # bad token
     pg2 = br.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
     for pat,body in [('**/supabase.min.js',FAKE)]:

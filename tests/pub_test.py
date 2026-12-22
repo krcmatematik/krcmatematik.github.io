@@ -15,6 +15,7 @@ FAKE = """window.supabase={createClient(){return{auth:{onAuthStateChange(cb){set
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
