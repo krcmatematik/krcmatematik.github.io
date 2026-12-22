@@ -742,3 +742,4 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 #oynV .lhead,#oynL{max-width:800px;margin-left:auto;margin-right:auto}#oynV .lhead h1{margin-right:auto}#oynV .lhead .pav{width:42px;height:42px;cursor:default;margin-right:4px}#oynBack{flex:none;min-height:40px;padding:0 14px}
 .aSub,.aTile small{text-wrap:balance}#aPick .pick2 .btn{font-size:14.5px;padding-left:8px;padding-right:8px;white-space:nowrap}
 @media (max-width:380px){#aPick .pick2 .btn{font-size:13px;padding-left:4px;padding-right:4px}}#authV .aTiles{margin-top:4px}
+.hOy i{flex:none;width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-style:normal;font-size:23px}.hOy>span{flex:1;min-width:0}.hOy em{flex:none;font-style:normal;font-weight:700;font-size:14px;color:var(--orD);white-space:nowrap}

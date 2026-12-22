@@ -204,6 +204,7 @@ function intro() {
 }
 function stop() { if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
 function play(lv) {
+  store.last = { id: G.id, ad: G.ad, ic: G.ic, konu: G.konu, g: G.g, c: temaOf(G).c, lv }; save();   /* ana sayfadaki “Son oynadığın” kartı buradan okur */
   stop(); scr = 'play';
   S = { g: G, lv, i: 0, n: typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, lives: 3, pts: 0, streak: 0, best: 0, right: 0, keys: new Set(), tok: 0, timers: [], lock: false, part: 0, cur: null, key: null };
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyundan çık">✕</button>

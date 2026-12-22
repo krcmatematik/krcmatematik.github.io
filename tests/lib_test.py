@@ -659,6 +659,11 @@ with sync_playwright() as p:
         pg.go_back(); pg.wait_for_timeout(400); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#oyL')
         assert abs(pg.evaluate("() => document.querySelector('.oypage').scrollTop") - sc) < 3, 'liste yerinden oynadı'
         pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(600); pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_timeout(700); assert pg.query_selector_all('#oyL .oyCard')
+        # ana sayfa: son oynanan oyun kartı; dokununca o oyunun girişi açılır
+        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(700); t = pg.text_content('#homeV [data-oyac]'); print('son oyun', ' '.join(t.split())); assert 'Üçgeni Kapat' in t and '/9' in t
+        pg.screenshot(path=str(OUT / ('sonoyun_%dx%d_%s.png' % (pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))
+        pg.click('#homeV [data-oyac]'); pg.wait_for_timeout(900); assert pg.evaluate("() => KRCOyun._t.scr + KRCOyun._t.G.id") == 'introg8-kapat'
+        pg.go_back(); pg.wait_for_timeout(500); assert pg.is_visible('#oyL') and pg.query_selector('.oyPlay') is None
     elif MODE == 'paypesin':
         # dersi ✓ işaretle → Ödemeler'de sayaç 1; ödeme al → sayaç 0, notta ders tarihi; ödemeden sonra yeni ders → sayaç 1
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700)

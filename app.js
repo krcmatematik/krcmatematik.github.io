@@ -2001,6 +2001,9 @@ function renderHome() {
     const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
     html += `<button type="button" class="hCard" data-go="kos"><span class="hH">🏃 Koş <span>Koş'a git ›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`;
   } catch (e) {}
+  let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
+  html += lo ? `<button type="button" class="hCard" data-go="oyun" data-oyac="${esc(lo.id)}"><span class="hH">🎮 Son oynanan oyun <span>Devam et ›</span></span><span class="hNext hOy"><i style="background:${/^#[0-9A-F]{6}$/i.test(lo.c) ? lo.c : '#E3913B'}" aria-hidden="true">${esc(lo.ic)}</i><span><span class="n">${esc(lo.ad)}</span><small>${esc(lo.g)}. sınıf · ${esc(lo.konu)}</small></span><em aria-label="9 yıldızdan ${lo.y}">★ ${lo.y}/9</em></span></button>`
+    : `<button type="button" class="hCard" data-go="oyun"><span class="hH">🎮 Oyunlarım <span>Oyunlara git ›</span></span><span class="hEmpty">Henüz oyun oynanmadı. 5, 6, 7 ve 8. sınıf için 100 oyun var.</span></button>`;
   if (!stu) {
     const m0 = mSel; mSel = ym(new Date());
     const { got, wait: exp } = payTotals();
@@ -2131,7 +2134,7 @@ document.addEventListener('change', e => {
   KT[k] = v; if (!KT.run) KT.left = tmTotal(); tmSave(); renderKos();
 });
 
-$('homeV').addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (c) showPage(c.dataset.go); });
+$('homeV').addEventListener('click', e => { const c = e.target.closest('[data-go]'); if (!c) return; showPage(c.dataset.go); const o = c.dataset.oyac; if (o) loadOyun().then(() => { if (!$('tabOyun').hidden && !document.querySelector('.oyPlay')) KRCOyun.open(o); }).catch(() => {}); });
 setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);
 
 /* ---------- brand text ---------- */
