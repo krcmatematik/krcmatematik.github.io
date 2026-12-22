@@ -28,6 +28,16 @@ with sync_playwright() as p:
     print('url', pg.url)
     pg.click('#pubBack'); pg.wait_for_timeout(300)
     print('back to auth', pg.is_visible('#authV'))
+    # girişten hesapsız Oyunlarım: liste, oyun, geri tuşu oyundan çıkarır, sonra girişe döner
+    pg.click('#aOyun'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); assert 'oyunlar' in pg.url
+    pg.evaluate("document.querySelector('#oynL .oyCard').click()"); pg.wait_for_timeout(300); pg.click('.oyLv[data-lv="0"]'); pg.wait_for_timeout(400); assert pg.evaluate("KRCOyun._t.scr") == 'play'
+    pg.go_back(); pg.wait_for_timeout(400); assert pg.is_visible('#oynV')
+    for _ in range(3):
+        if pg.query_selector('.oyPlay'): pg.go_back(); pg.wait_for_timeout(400)
+    assert pg.is_visible('#oynL') and not pg.query_selector('.oyPlay') and not pg.is_visible('#authV')
+    pg.go_back(); pg.wait_for_timeout(400); assert pg.is_visible('#authV') and 'oyunlar' not in pg.url
+    pg.click('#aOyun'); pg.wait_for_timeout(500); assert pg.query_selector('#oynL .oyCard'); pg.click('#oynBack'); pg.wait_for_timeout(300); assert pg.is_visible('#authV')
+    pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); pg.click('#oynBack'); pg.wait_for_timeout(300); assert pg.is_visible('#authV')
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(1200)
     print('direct pub', pg.is_visible('#pubV'), errs)

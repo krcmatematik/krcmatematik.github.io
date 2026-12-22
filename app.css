@@ -603,7 +603,7 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 }
 /* giriş ekranı adımları */
 .aBk{display:block;margin:0 0 6px;padding:6px 0;font-weight:700;font-size:15px;color:var(--orD);background:none;border:0;cursor:pointer;text-align:left}
-#authV.picking #aStart,#authV.picking #aStart+.hint,#authV.picking #aLib,#authV.picking #aLib+.hint,#authV.picking #aShowX{display:none}
+#authV.picking #aStart,#authV.picking #aStart+.hint,#authV.picking .aTiles,#authV.picking .aTiles+.hint,#authV.picking #aShowX{display:none}
 #authV.folding #authTop{display:none}
 #authV.folding #authFold{margin-top:0!important;padding-top:0!important;border-top:0!important}
 /* boş pazar resmi */
@@ -729,3 +729,16 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 #tabOyun{max-width:var(--col);margin:0 auto}
 .oypage{padding:12px 12px 18px!important;overscroll-behavior:contain}
 .oyYuk{text-align:center;color:var(--soft);padding:34px 12px;margin:0}.oyYuk p{margin:0 0 14px}
+/* giriş sayfası */
+#authV .sheet{max-width:440px;width:100%}
+#authV .aBrand{margin:0;font-size:27px;line-height:1.15;font-weight:800}.aBrand b{color:var(--or);font-weight:800}
+.aSub{margin:4px 0 18px;color:var(--soft);font-size:14px;line-height:1.4}
+.aTiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:18px}
+.aTile{display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 10px;border:1.5px solid var(--line);border-radius:18px;background:linear-gradient(160deg,rgba(227,145,59,.16),transparent 70%),var(--card);color:var(--ink);font:inherit;text-align:center;cursor:pointer;transition:transform .12s;min-width:0}
+.aTile.oy{background:linear-gradient(160deg,rgba(42,140,156,.2),transparent 70%),var(--card)}
+.aTile:hover{transform:translateY(-2px)}.aTile:active{transform:scale(.98)}
+.aTile .aIc{font-size:30px;line-height:1.2}.aTile b{font-size:16px}.aTile small{font-size:12.5px;line-height:1.35;color:var(--soft)}
+@media (max-height:700px) and (max-width:700px){#authV .logo{width:84px;height:84px;margin-bottom:8px}.aSub{margin-bottom:12px}.aTiles{margin-top:12px}.aTile{padding:10px 8px}.aTile .aIc{font-size:25px}}
+#oynV .lhead,#oynL{max-width:800px;margin-left:auto;margin-right:auto}#oynV .lhead h1{margin-right:auto}#oynV .lhead .pav{width:42px;height:42px;cursor:default;margin-right:4px}#oynBack{flex:none;min-height:40px;padding:0 14px}
+.aSub,.aTile small{text-wrap:balance}#aPick .pick2 .btn{font-size:14.5px;padding-left:8px;padding-right:8px;white-space:nowrap}
+@media (max-width:380px){#aPick .pick2 .btn{font-size:13px;padding-left:4px;padding-right:4px}}#authV .aTiles{margin-top:4px}

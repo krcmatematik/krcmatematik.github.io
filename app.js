@@ -1305,9 +1305,18 @@ $('bosLib').onclick = () => { try { history.replaceState(null, '', location.path
 /* ---------- herkese açık kitaplık ---------- */
 let pubData = null, pubG = 'all', pubPrev = null;
 const PUB_PARAM = (() => { try { return new URLSearchParams(location.search).has('kitaplik'); } catch (e) { return false; } })();
+const OYN_PARAM = (() => { try { return new URLSearchParams(location.search).has('oyunlar'); } catch (e) { return false; } })();
+const isPub = () => uiMode === 'public' || uiMode === 'oyunlar';
+const pubBackT = () => { const p = uiMode === 'oyunlar' ? OYN_PARAM : PUB_PARAM; $(uiMode === 'oyunlar' ? 'oynBack' : 'pubBack').textContent = me ? 'Geri dön' : (p ? 'Giriş yap' : '← Geri'); };
+/* giriş sayfasından hesapsız oyunlar; ?oyunlar adresiyle doğrudan da açılır */
+function openOyunPub() {
+  uiMode = 'oyunlar'; hideAllViews(); $('oynV').hidden = false; scrollTo(0, 0); pubBackT();
+  try { if (!OYN_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?oyunlar'); } catch (e) {}
+  renderOyun();
+}
 function openPublic() {
   pubPrev = uiMode; uiMode = 'public'; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
-  $('pubBack').textContent = me ? 'Geri dön' : (PUB_PARAM ? 'Giriş yap' : '← Geri');
+  pubBackT();
   try { if (!PUB_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?kitaplik'); } catch (e) {}
   renderPublic(); loadPublic();
 }
@@ -1329,7 +1338,7 @@ function renderPublic() {
     : libPager(list, card, {}, 'pFeed');
   if (!q) feedInit('pFeed');
 }
-$('aLib').onclick = openPublic;
+$('aLib').onclick = openPublic; $('aOyun').onclick = openOyunPub;
 $('pq').addEventListener('input', renderPublic);
 $('pubL').addEventListener('click', e => {
   const gb = e.target.closest('.gchips button'); if (gb) { pubG = gb.dataset.g; renderPublic(); return; }
@@ -1387,14 +1396,14 @@ async function libAct(e, w) {
 }
 $('pAbar').addEventListener('click', e => libAct(e, 'pub'));
 function closePublic() {
-  try { if (location.search.includes('kitaplik')) history.replaceState(null, '', location.pathname); } catch (e) {}
+  try { if (/kitaplik|oyunlar/.test(location.search)) history.replaceState(null, '', location.pathname); } catch (e) {}
   uiMode = null;
   if (tokenMode) { openTokenStudent(); return; }
   if (me) { openApp(me); return; }
   showAuth();
 }
-$('pubBack').onclick = closePublic;
-addEventListener('popstate', () => { if (uiMode === 'public') closePublic(); });
+$('pubBack').onclick = closePublic; $('oynBack').onclick = closePublic;
+addEventListener('popstate', () => { if (isPub() && !document.querySelector('.oyPlay')) closePublic(); });   /* oyun açıkken geri tuşu oyunun kendi adımlarına gider */
 
 /* ---------- öğrenci bağlantısı (hesapsız) ---------- */
 const TOKK = 'krcTokens', TSK = 'krcTokStu';
@@ -1454,7 +1463,7 @@ function readStu() {
 }
 const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
 function hideAllViews() { hideSplash(); document.body.classList.remove('appOn');
-  ['appV', 'stuV', 'authV', 'pubV', 'bosV'].forEach(id => $(id).hidden = true);
+  ['appV', 'stuV', 'authV', 'pubV', 'oynV', 'bosV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
   $('claimBox').hidden = true; $('recBox').hidden = true;
 }
@@ -2081,12 +2090,12 @@ function loadOyun() {
   return oyP;
 }
 function renderOyun() {
-  const st = uiMode === 'student';
+  const st = uiMode === 'student' || uiMode === 'oyunlar';
   if (!st) {
     if (!$('oFeed')) $('oyunV').innerHTML = `<div class="phead"><div class="pr1"><h1>Oyunlarım</h1></div><div class="pr2"><div class="pinfo">Konularına göre matematik oyunları</div></div></div><div class="sbars hbars" aria-hidden="true"></div><div class="feed" id="oFeed"><div class="post" data-day="0"><section class="day hpage oypage no-math"><div id="oyL"></div></section><div class="poster"></div></div></div>`;
     $('oFeed').querySelector('.poster').outerHTML = poster('Oyna, öğren', 'Oyunlarım'); feedSize('oFeed');
   }
-  const el = $(st ? 'sOyunL' : 'oyL'); el.classList.add('oyWrap');
+  const el = $(uiMode === 'oyunlar' ? 'oynL' : st ? 'sOyunL' : 'oyL'); el.classList.add('oyWrap');
   if (oyHazir) { KRCOyun.mount(el); return; }
   el.innerHTML = '<p class="oyYuk">Oyunlar yükleniyor…</p>';
   loadOyun().then(() => { KRCOyun.mount(el); if (!st) feedSize('oFeed'); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
@@ -2293,6 +2302,7 @@ else if (stuCached) {
 let started = false;
 function start() {
   if (started) return; started = true;
+  if (OYN_PARAM && !tokenMode) openOyunPub();
   if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: recovering, flowType: 'implicit', storageKey: TK, lock: (name, timeout, fn) => fn() } });
   if (!me) { $('authBox').hidden = true; }
@@ -2311,7 +2321,7 @@ function start() {
       if (uiMode === 'bos') { me = u || null; return; }
       /* öğretmen hesabı açıksa bu cihazda öğretmen ekranı öncelikli (öğrenci bağlantısı denemek için açılmış olsa bile) */
       if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }
-      if (tokenMode || uiMode === 'public') { me = u || null; if (uiMode === 'public') $('pubBack').textContent = me ? 'Geri dön' : (PUB_PARAM ? 'Giriş yap' : '← Geri'); return; }
+      if (tokenMode || isPub()) { me = u || null; if (isPub()) pubBackT(); return; }
       if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
       else if (!userOut && (me || readCache()) && !sessGone) {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */

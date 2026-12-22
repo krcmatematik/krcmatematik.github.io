@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=176">
+<link rel="stylesheet" href="app.css?v=177">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -59,7 +59,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   <div class="sheet">
     <button type="button" class="thT thRound thCorner" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button>
     <div class="logo" role="img" aria-label="KRC Matematik"></div>
-    <h3>Ders Programım</h3>
+    <h3 class="aBrand"><b>KRC</b> Matematik</h3>
+    <p class="aSub">Ders programı, ders notları ve matematik oyunları</p>
     <div id="authTop">
       <button type="button" class="btn" id="aStart" style="width:100%">🗓️ Ders programımı oluştur</button>
       <div class="hint" style="margin-top:6px">Hemen başlayın, e-posta ya da şifre gerekmez. Dersleriniz otomatik kaydedilir.</div>
@@ -69,8 +70,11 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
         <div class="pick2"><button type="button" class="btn sec" data-kind="teacher">👩‍🏫 Öğretmenim</button><button type="button" class="btn sec" data-kind="student">🎒 Öğrenci / Veli</button></div>
       </div>
       <div class="err" id="aStartE" role="alert"></div>
-      <button type="button" class="btn sec" id="aLib" style="width:100%;margin-top:14px">📚 Kitaplığa göz at</button>
-      <div class="hint" style="margin-top:6px">Ders notlarına ve yazılıya hazırlık dosyalarına göz atın.</div>
+      <div class="aTiles">
+        <button type="button" class="aTile" id="aLib"><span class="aIc" aria-hidden="true">📚</span><b>Kitaplık</b><small>Ders notları ve yazılıya hazırlık</small></button>
+        <button type="button" class="aTile oy" id="aOyun"><span class="aIc" aria-hidden="true">🎮</span><b>Oyunlarım</b><small>5, 6, 7 ve 8. sınıf matematik oyunları</small></button>
+      </div>
+      <div class="hint" style="margin-top:8px">İkisi de hesap açmadan kullanılır.</div>
       <div class="hint" id="aShowX" style="margin-top:18px;font-size:14px">Hesabınız var mı? <button type="button" class="lnk strong" id="aShow">Giriş yapın</button></div>
       <div class="hint" style="margin-top:14px;font-size:12px">Başlayarak <a href="gizlilik.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni kabul etmiş olursunuz.</div>
     </div>
@@ -194,6 +198,10 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <div id="pubL" class="nlist"></div>
     <div class="abar" id="pAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
+</main>
+<main class="wrap" id="oynV" hidden>
+  <div class="lhead"><span class="pav" role="img" aria-label="KRC Matematik"></span><h1>Oyunlarım</h1><button type="button" class="thT thRound" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button><button type="button" class="ghost" id="oynBack">← Geri</button></div>
+  <div id="oynL" class="kosBox no-math"></div>
 </main>
 <main class="wrap" id="bosV" hidden>
   <header>
@@ -356,8 +364,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=176"></script>
-<script defer src="math.js?v=176"></script>
+<script defer src="app.js?v=177"></script>
+<script defer src="math.js?v=177"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>
