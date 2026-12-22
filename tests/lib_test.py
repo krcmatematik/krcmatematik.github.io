@@ -398,6 +398,10 @@ with sync_playwright() as p:
         print('after right:', pg.evaluate("document.getElementById('pageT').textContent"))
     elif MODE == 'yaz':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        # + kutunun sağ üst köşesinde, başlığa değmiyor; başlık öteki bölümlerle aynı yükseklikte
+        y = pg.evaluate("() => { const b = document.querySelector('#nFeed > .post:not(.clone) .dhadd'), d = b.closest('.day'), h = d.querySelector('h2'), g = document.createRange(); g.selectNodeContents(h); const B = b.getBoundingClientRect(), D = d.getBoundingClientRect(), H = g.getBoundingClientRect(), o = document.querySelector('#nFeed > .post:not(.clone) .day:not(:has(.dhadd))'); return [D.right - B.right, B.top - D.top, B.left - H.right, (H.top - D.top) - (o.querySelector('h2').getBoundingClientRect().top - o.getBoundingClientRect().top)].map(Math.round); }")
+        print('artı', y); assert 0 <= y[0] <= 26 and 0 <= y[1] <= 34 and abs(y[3]) <= 3, y
+        pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Yazılıya Hazırlık').width; }; return w('Poppins, monospace') !== w('monospace'); }"); assert y[2] >= 2 or not pop, y   # Poppins yoksa (GitHub) yedek yazı daha geniş
         pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
         print('ntG', pg.eval_on_selector('#ntG', 'e=>e.value'), 'foHidden', pg.eval_on_selector('#ntFo', 'e=>e.hidden'))
         pg.screenshot(path=str(OUT / 'yaz_dlg.png'))
