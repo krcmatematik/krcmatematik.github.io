@@ -33,10 +33,10 @@ FAKE = """
     const b = {
       _t: table,
       select(){return b}, eq(){return b}, order(){return b}, in(){return b}, limit(){return b}, neq(){return b}, gte(){return b}, in(){return b}, is(){return b},
-      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
+      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ (window.__ups = window.__ups || []).push([table, row]); /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
       single(){ return res(b._ins ? Object.assign({id:'new'+Date.now(), created_at:new Date().toISOString()}, b._ins) : null) },
       maybeSingle(){ if (table==='profiles') return res(MODE==='student' ? {role:'student'} : null); return res(null) },
-      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2'})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
+      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2',phone:window.TELF ? '0500 000 00 00' : ''})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
     };
     return b;
   }
@@ -67,6 +67,7 @@ with sync_playwright() as p:
         pg.clock.resume()
     if MODE != 'tur': pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")   # tanıtım turu öteki testlerin üstünü örtmesin
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
+    if MODE == 'tel': pg.add_init_script('window.TELF=1')
     if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
     if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
     if os.environ.get('EMPTY'): pg.add_init_script('window.EMPTY=1')
@@ -355,7 +356,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -396,6 +397,38 @@ with sync_playwright() as p:
         swipe(150, 390, 200)
         print('url after:', pg.url)
         print('after right:', pg.evaluate("document.getElementById('pageT').textContent"))
+    elif MODE == 'tel':
+        # öğrenci telefonu: numara biçimi, forma yazma, kutudaki simge, Ara / WhatsApp penceresi (veritabanına giden satır __ups'ta)
+        src = SITE.parent.joinpath('app.js').read_text(encoding='utf-8'); a = src.index('function telYaz'); fn = src[a:src.index('\n}\n', a) + 2]; g = '0500 123 45 67'
+        f = pg.evaluate("s => { const t = eval('(' + s + ')'); return ['', '0500 123 45 67', '5001234567', '+90 500 123 45 67', '00905001234567', '905001234567', '(0212) 123 45 67', '+49 151 23456789', '123', '0500 123 45 6', 'abc', '0500 123 45 678', '+90 500 123'].map(t); }", fn)
+        assert f == ['', g, g, g, g, g, '0212 123 45 67', '+4915123456789', None, None, None, None, None], f
+        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(700); png = os.environ.get('TELPNG')
+        if os.environ.get('FULL'):
+            # dolu günde herkeste numara varken üç düğme kutuya sığıyor, üst üste binmiyor; eşit boyda
+            k = pg.evaluate("() => [...document.querySelectorAll('#tFeed > .post:not(.clone) .slot.hm')].map(s => { const S = s.getBoundingClientRect(), b = [...s.querySelectorAll('.mb')].map(e => e.getBoundingClientRect()); return [b.length, b.every(r => r.left >= S.left && r.right <= S.right && r.bottom <= S.bottom), b.every((r, i) => b.every((q, j) => i === j || r.right <= q.left + 0.5 || q.right <= r.left + 0.5 || r.bottom <= q.top + 0.5 || q.bottom <= r.top + 0.5)), Math.round(Math.min(...b.map(r => r.width))), Math.round(Math.min(...b.map(r => r.height)))]; })")
+            print('telefon düğmeleri', k); pg.screenshot(path=png + '4.png') if png else None
+            assert any(x[0] == 3 for x in k) and all(x[0] in (2, 3) and x[1] and x[2] and x[3] >= 20 and x[4] >= 22 for x in k), k
+        else:
+            kutu = '#tFeed > .post:not(.clone) .day.today .slot.f >> nth=0'; ad = pg.inner_text(kutu + ' >> .nm'); ups = "() => window.__ups.filter(x => x[0] === 'students').map(x => x[1]).pop()"
+            def ac(): pg.click(kutu + ' >> .t'); pg.wait_for_selector('#scrim.open'); pg.wait_for_timeout(120)
+            def tel(): return pg.locator(kutu + ' >> [data-tel]').count()
+            assert tel() == 0
+            ac(); pg.fill('#edT2', '0500 12'); pg.click('#edF button[type=submit]'); assert pg.is_visible('#scrim.open') and 'Telefon' in pg.inner_text('#edE'), 'yanlış numara kabul edildi'
+            pg.fill('#edT2', '+90 500 123 45 67'); pg.click('#edF button[type=submit]'); pg.wait_for_timeout(600); u = pg.evaluate(ups); assert u['phone'] == g and u['name'] == ad and tel() == 1, u
+            if png: pg.wait_for_timeout(5500); pg.screenshot(path=png + '1.png')
+            pg.click(kutu + ' >> [data-tel]'); pg.wait_for_timeout(400); assert pg.is_visible('#telScrim') and not pg.is_visible('#scrim')
+            assert [pg.get_attribute('#telC', 'href'), pg.get_attribute('#telW', 'href'), pg.inner_text('#telN'), pg.inner_text('#telT')] == ['tel:+905001234567', 'https://wa.me/905001234567', g, ad]
+            if png: pg.screenshot(path=png + '2.png')
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(400); assert not pg.is_visible('#telScrim')
+            # aynı öğrencide numara gelir; başka ada geçince eski numara taşınmaz, yeni yazılan silinmez
+            ac(); assert pg.input_value('#edT2') == g
+            if png: pg.screenshot(path=png + '3.png')
+            pg.fill('#edN', 'Yeni Öğrenci'); pg.press('#edN', 'Tab'); pg.wait_for_timeout(80); assert pg.input_value('#edT2') == '', 'önceki öğrencinin numarası taşındı'
+            pg.fill('#edT2', '05009998877'); pg.fill('#edN', 'Yeni Öğrencim'); pg.press('#edN', 'Tab'); pg.wait_for_timeout(80); assert pg.input_value('#edT2') == '05009998877'
+            pg.click('#edX2'); pg.wait_for_timeout(300)
+            # numara silinince simge kalkar, konu durur; yalnız numara varken "son ders" tarihi uydurulmaz
+            assert u['date'] == '' or u['topic'] or u['hw'], u
+            ac(); pg.fill('#edK', 'Kesirler'); pg.fill('#edT2', ''); pg.click('#edF button[type=submit]'); pg.wait_for_timeout(600); u = pg.evaluate(ups); assert u['phone'] == '' and u['topic'] == 'Kesirler' and tel() == 0, u
     elif MODE == 'yaz':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
         # + kutunun sağ üst köşesinde, başlığa değmiyor; başlık öteki bölümlerle aynı yükseklikte

@@ -252,7 +252,7 @@ async function loadAll(quiet) {
     const [p, s, t, nt, fe, py, mk, aj] = await Promise.all([
       sb.from('programs').select('hours,avatar,brand1,brand2,invite_code,greet_name').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
-      sb.from('students').select('sid,name,date,topic,hw,hw_done'),
+      sb.from('students').select('sid,name,date,topic,hw,hw_done,phone'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson,pay_mode'),
       sb.from('payments').select('id,sid,name,amount,month,paid_on,note,lessons,upto,owed,created_at,left,rest').order('paid_on', { ascending: false }),
@@ -280,7 +280,7 @@ async function loadAll(quiet) {
     myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
     avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
-    const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done }); studs = st;
+    const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done, phone: r.phone || '' }); studs = st;
     showMsg('');
     /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
     const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
@@ -352,7 +352,7 @@ function render() {
       const hit = q && v && v.name.toLocaleLowerCase('tr').includes(q);
       const mkS = big && v ? (marks[weekDate(i) + '|' + k] || {}).status : '';
       const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '') + (big && v && !(hide && i !== today) ? ' hm' : '');
-      const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}" title="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}">✓</span><span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}" title="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}">${selfStu() ? '↻' : '✕'}</span></span>` : '';
+      const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}" title="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}">✓</span>${studs[sid(v.name)] && studs[sid(v.name)].phone ? `<span role="button" tabindex="0" class="mb tel" data-tel aria-label="${esc(v.name)} telefon" title="Ara">${TELI}</span>` : ''}<span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}" title="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}">${selfStu() ? '↻' : '✕'}</span></span>` : '';
       const st = v && studs[sid(v.name)];
       const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) + (st.hw_done ? ' <b class="hwok">✓ yaptı</b>' : '') : '<span class="no">yok</span>'}</span></span>`
                  : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
@@ -629,6 +629,7 @@ const monthMarks = (k, st) => Object.entries(marks).filter(([key, m]) => key.sta
 /* ---------- slot editor ---------- */
 $('appV').addEventListener('click', e => {
   if (e.target.closest('[data-hours]')) { openHours(); return; }
+  const tl = e.target.closest('[data-tel]'); if (tl) { const s = tl.closest('.slot'), v = s && slots[s.dataset.k]; if (v) openTel(v.name); return; }
   const mbt = e.target.closest('[data-mark]');
   if (mbt) { const sb2 = mbt.closest('.slot'); if (sb2) setMark(sb2.dataset.k, +sb2.dataset.d, mbt.dataset.mark); return; }
   const b = e.target.closest('.slot'); if (!b) return;
@@ -650,7 +651,7 @@ function openSlot(b) {
   cur = b.dataset.k; const v = slots[cur];
   $('edT').textContent = DAYS[+b.dataset.d][1]; $('edP').textContent = b.dataset.s;
   $('edN').value = v ? v.name : ''; $('edO').checked = !!(v && v.online); $('edX').value = v ? (v.note || '') : '';
-  fillLast(v ? v.name : '');
+  $('edT2').value = $('edT2').dataset.ilk = ''; fillLast(v ? v.name : '');
   $('edC').hidden = !v; $('edE').textContent = '';
   $('scrim').classList.add('open'); setTimeout(() => $('edN').focus(), 50);
   showStuCode(v ? v.name : '');
@@ -658,17 +659,33 @@ function openSlot(b) {
 function fillLast(name) {
   const st = name ? studs[sid(name)] : null;
   $('edD').value = st && st.date ? st.date : ymd(new Date());
+  { const t = $('edT2'); if (st && st.phone) { t.value = st.phone; t.dataset.ilk = st.phone; } else { if (!name || t.value === t.dataset.ilk) t.value = ''; t.dataset.ilk = ''; } } /* ad değişince önceki öğrencinin numarası yenisine geçmesin; yeni yazılan numara silinmesin */
   $('edK').value = st ? (st.topic || '') : ''; $('edH').value = st ? (st.hw || '') : '';
 }
 $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
 
+/* telefon: boşsa '', geçersizse null; Türkiye numarası 05XX XXX XX XX, yabancı numara + ile saklanır. Numarayı yalnızca öğretmen görür. */
+function telYaz(x) {
+  x = String(x || '').trim(); if (!x) return ''; if (/[^\d\s()+.\/-]/.test(x)) return null;
+  const arti = /^\s*(\+|00)/.test(x); let d = x.replace(/\D/g, '').replace(/^00/, '');
+  if (/^90\d{10}$/.test(d)) d = d.slice(2); else if (/^0[1-9]\d{9}$/.test(d)) d = d.slice(1); else if (arti) return d.length >= 8 && d.length <= 15 && !d.startsWith('90') ? '+' + d : null;
+  return /^[2-5]\d{9}$/.test(d) ? `0${d.slice(0, 3)} ${d.slice(3, 6)} ${d.slice(6, 8)} ${d.slice(8)}` : null;
+}
+const telUlus = p => p[0] === '+' ? p.slice(1).replace(/\D/g, '') : '90' + p.replace(/\D/g, '').slice(1);
+const TELI = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>';
+function openTel(name) {
+  const st = studs[sid(name)], p = st && telYaz(st.phone); if (!p) return; const u = telUlus(p); buzz();
+  $('telT').textContent = name; $('telN').textContent = p; $('telC').href = 'tel:+' + u; $('telW').href = 'https://wa.me/' + u; $('telScrim').classList.add('open'); setTimeout(() => $('telC').focus(), 50);
+}
+const closeTel = () => $('telScrim').classList.remove('open');
+$('telX').onclick = closeTel; $('telC').addEventListener('click', closeTel); $('telW').addEventListener('click', closeTel); $('telScrim').addEventListener('click', e => { if (e.target === $('telScrim')) closeTel(); });
 async function writeStud(id, val) {
   if (val) studs[id] = val; else delete studs[id];
-  const r = val ? await dbOp({ t: 'students', a: 'upsert', row: { user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', hw_done: !!val.hw_done, updated_at: new Date().toISOString() }, key: id })
+  const r = val ? await dbOp({ t: 'students', a: 'upsert', row: { user_id: me.id, sid: id, name: val.name, date: val.date || '', topic: val.topic || '', hw: val.hw || '', hw_done: !!val.hw_done, phone: val.phone || '', updated_at: new Date().toISOString() }, key: id })
                 : await dbOp({ t: 'students', a: 'delete', m: { sid: id }, key: id });
   if (!r.error) saveCache();
   return !r.error;
@@ -687,16 +704,17 @@ $('edF').addEventListener('submit', e => {
   e.preventDefault();
   const name = $('edN').value.trim();
   if (!name) { $('edE').textContent = 'Öğrenci adını yazın ya da “Boşalt”a dokunun.'; return; }
+  const phone = telYaz($('edT2').value); if (phone === null) { $('edE').textContent = 'Telefon numarasını kontrol edin. Örnek: 05XX XXX XX XX'; $('edT2').focus(); return; }
   const k = cur;
   const id = sid(name), prevS = studs[id] ? { ...studs[id] } : null;
   const topic = $('edK').value.trim(), hw = $('edH').value.trim(), date = $('edD').value;
-  const sv = (topic || hw) ? { name, date, topic, hw, hw_done: !!(prevS && prevS.hw === hw && prevS.hw_done) } : null;
-  const changed = JSON.stringify(sv && [sv.date, sv.topic, sv.hw]) !== JSON.stringify(prevS && [prevS.date, prevS.topic, prevS.hw]);
+  const sv = (topic || hw || phone) ? { name, date: topic || hw ? date : '', topic, hw, phone, hw_done: !!(prevS && prevS.hw === hw && prevS.hw_done) } : null;
+  const changed = JSON.stringify(sv && [sv.date, sv.topic, sv.hw, sv.phone || '']) !== JSON.stringify(prevS && [prevS.date, prevS.topic, prevS.hw, prevS.phone || '']);
   const slotV = { name, online: $('edO').checked, note: $('edX').value.trim() };
   close();
   (async () => {
     if (changed) {
-      const ok = await writeStud(id, sv); if (!ok) showMsg('Son ders bilgisi kaydedilemedi, tekrar deneyin.');
+      const ok = await writeStud(id, sv); if (!ok) showMsg('Öğrenci bilgisi kaydedilemedi, tekrar deneyin.');
       /* konu geçmişi: öğrenci ekranında "işlenen konular" listesinde görünür */
       if (ok && topic && (!prevS || prevS.topic !== topic || prevS.date !== date)) dbOp({ t: 'topic_log', a: 'insert', row: { id: uuid(), user_id: me.id, sid: id, d: date || ymd(new Date()), topic: topic.slice(0, 300), hw: hw.slice(0, 300) }, key: uuid() });
     }
@@ -705,7 +723,7 @@ $('edF').addEventListener('submit', e => {
   })();
 });
 $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
-$('edN').addEventListener('input', () => $('edE').textContent = '');
+$('edN').addEventListener('input', () => $('edE').textContent = ''); $('edT2').addEventListener('input', () => $('edE').textContent = '');
 $('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const rp = [...f.children].filter(p => !p.classList.contains('clone')), k = rp.findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +rp[k].dataset.day); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
 
