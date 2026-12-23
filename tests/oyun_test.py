@@ -61,11 +61,20 @@ with sync_playwright() as p:
             if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/agac{lv}b.png'))
         # Bölen Balonları: kolay aynı, orta yavaş, zor en yavaş
         bl = pg.evaluate("() => [0, 1, 2].map(l => { const o = new Set(); let t; for (let k = 0; k < 40; k++) { KRCOyun.close(); KRCOyun.open('g6-balon', l); t = KRCOyun._t.S.t; KRCOyun._t.S.kr.forEach(x => o.add(String(x))); } return [t.sure, t.ara, [...o].sort().join()]; })"); print('balon', bl); kontrol(bl == [[8200, 900, '10,2,5'], [12000, 1600, '3,4,6,9'], [15000, 2100, '29,39,45']], f'balon ayarı {bl}')
-        # Gizli Torba Deneyi: deneme 1000'de biter, düğmeler kapanır; 10 ile çarpıp yuvarlayan her zaman doğru bulur
-        for lv in range(2):
-            y = pg.evaluate("l => { let k = 0; for (let i = 0; i < 60; i++) { KRCOyun.close(); KRCOyun.open('g6-deney', l); const t = KRCOyun._t.S.t, b = [...document.querySelectorAll('.oyRow.uclu .btn')]; b[1].click(); b[0].click(); b[2].click(); b[2].click(); b[0].click(); const v = [...document.querySelectorAll('.oyFr>div:not(.bs)>b')].map(e => +e.textContent); if (v.reduce((a, c) => a + c, 0) !== 1000 || !b.every(x => x.disabled) || v.some((x, j) => Math.round(x / 100) !== t.bag[j])) k++; } return k; }", lv); kontrol(y == 0, f'torba deneyi {lv}: {y} hatalı')
-            d = pg.evaluate("() => { const s = document.querySelector('.oyS').getBoundingClientRect(), e = [...document.querySelectorAll('.oyDen *')].map(x => x.getBoundingClientRect()), h = [...document.querySelectorAll('.oyFr>div')].map(r => [...r.children].slice(2).map(c => Math.round(c.getBoundingClientRect().right))); return [e.every(r => r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 2 && r.bottom <= s.bottom + 2), h]; }"); print('torba', lv, d); kontrol(d[0], f'torba deneyi sığmıyor {d}')
-            if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/torba{lv}.png'))
+        # Penaltı Deneyi: her dokunuşta bir atış; hızlı dokunuşta atış kaybolmaz; bitince soru gelir; ekrana sığar
+        for i in range(4):
+            pg.evaluate("i => { KRCOyun.close(); KRCOyun.open('g6-deney', 0); KRCOyun._t.git(i); }", i); pg.wait_for_timeout(120); t = pg.evaluate("KRCOyun._t.S.t")
+            for k in range(3): pg.click('.oyRow .btn >> nth=0')
+            pg.wait_for_timeout(700); y = pg.inner_text('.pnY'); g = sum(t['at'][:3]); kontrol(y == f'3 atış · {g} gol · {3 - g} kurtarış', f'üç hızlı şut: {y}'); png = (ROOT / 'tests/out').is_dir()
+            if png: pg.screenshot(path=str(ROOT / f'tests/out/pen{i}a.png'))
+            if i % 2: pg.click('.oyRow .btn >> nth=1')
+            else:
+                for k in range(t['N'] - 3): pg.click('.oyRow .btn >> nth=0'); pg.wait_for_timeout(30)
+            pg.wait_for_selector('.oyOpts'); pg.wait_for_timeout(300); d = pg.evaluate("() => { const s = document.querySelector('.oyS').getBoundingClientRect(), r = [...document.querySelectorAll('.pnR,.pnY,.pnS svg')].map(e => e.getBoundingClientRect()), c = [...document.querySelectorAll('.oyOp')].map(e => e.getBoundingClientRect()); return [r.every(q => q.top >= s.top - 1 && q.bottom <= s.bottom + 1 && q.left >= s.left - 1 && q.right <= s.right + 1) && c.every(q => q.bottom <= innerHeight), Math.round(r[0].height), document.querySelectorAll('.pnR .gol').length, document.querySelector('.oyQ').innerText]; }"); print('penaltı', i, d); kontrol(d[0] and d[1] >= 70 and d[2] == t['f'] and f"{t['f']} gol" in d[3], f'penaltı ekranı {d}')
+            if png: pg.screenshot(path=str(ROOT / f'tests/out/pen{i}b.png'))
+        for i in (0, 3):
+            pg.evaluate("i => { KRCOyun.close(); KRCOyun.open('g6-deney', 1); KRCOyun._t.git(i); }", i); pg.wait_for_timeout(200); d = pg.evaluate("() => { const o = [...document.querySelectorAll('.oyOp')].map(e => [e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, e.getBoundingClientRect().bottom <= innerHeight]); return [o.flat().every(Boolean), Math.round(document.querySelector('.oyS svg').getBoundingClientRect().height)]; }"); print('kim atsın', i, d); kontrol(d[0] and d[1] >= 70, f'kim atsın {d}')
+            if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/kim{i}a.png')); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_timeout(900); pg.screenshot(path=str(ROOT / f'tests/out/kim{i}b.png'))
         # Hacim Merdiveni zor: 8 sorunun 4'ü yazmalı; eşdeğer yazılışlar kabul, yanlış reddedilir
         pg.evaluate("() => { KRCOyun.close(); KRCOyun.open('g7-hacim', 2); }"); tur = []
         for i in range(8):
