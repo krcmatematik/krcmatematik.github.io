@@ -225,3 +225,13 @@ html.oyOpen,html.oyOpen body{overflow:hidden}
 .oyVal.yaz b{display:inline-block;min-width:3.2em;padding:0 .3em;border-bottom:3px dashed var(--c)}.oyVal.yaz i{font-style:normal;color:var(--soft)}
 .oyPad.dort{grid-template-columns:repeat(4,1fr)}.oyPad.dort .sil{grid-column:4;grid-row:1/3}.oyPad.dort .ac{grid-column:4;grid-row:3/5}.oyPad .ac:disabled{opacity:.5}.oyPad.dort button{padding:0 2px;min-width:0}.oyPad.dort .ac{font-size:clamp(14px,4.4vw,18px)}
 @media (orientation:landscape) and (max-height:540px){.oyPenI{width:min(100%,680px);padding:8px 14px 10px}.oyKat{display:grid;grid-template-columns:1.1fr 1fr;gap:6px 14px}.oyKat{grid-template-rows:auto auto 1fr}.oyKat .oyRow{align-self:start}.ks{grid-row:1/4;height:min(70vh,300px);--u:min(56px,calc(330px/var(--w)),calc(62vh/var(--w)))}}
+
+/* çarpan ağacı */
+.oyAgac{flex:1 1 0;min-height:0;width:100%;max-height:440px;display:flex;justify-content:center}.oyAgac svg{height:100%;width:100%;max-width:100%}
+.agA{fill:var(--c)}.agT{fill:#fff;font-size:20px;font-weight:800}.agK{fill:var(--card);stroke:var(--line);stroke-width:2}.agS{fill:var(--ink);font-size:20px;font-weight:800}.ag.son .agK{stroke:var(--c);stroke-width:3}
+.agD{fill:none;stroke:var(--soft);stroke-width:3;stroke-linecap:round}.agD.yeni{stroke-dasharray:1;animation:agCiz .32s both}.ag.yeni{transform-box:fill-box;transform-origin:center;animation:agGel .3s .22s both}
+@keyframes agCiz{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes agGel{from{opacity:0;transform:scale(.4)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.agD.yeni,.ag.yeni{animation:none}}
+@media (max-width:380px),(orientation:landscape) and (max-height:540px){.oyHam{gap:6px}.oyHam button{flex-basis:40px;min-width:0}}
+@media (orientation:landscape) and (max-height:540px){.oyMain:has(.oyAgac)~.oyFb.good{left:max(12px,env(safe-area-inset-left));right:auto;margin:0;width:42%;transform:none}}
+@media (orientation:landscape) and (max-height:540px){.oyPad.dort .ac{font-size:clamp(12.5px,2vw,17px)}}
