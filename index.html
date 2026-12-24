@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=198">
+<link rel="stylesheet" href="app.css?v=199">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -77,7 +77,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
       </div>
       <div class="hint" style="margin-top:8px">İkisi de hesap açmadan kullanılır.</div>
       <div class="hint" id="aShowX" style="margin-top:18px;font-size:14px">Hesabınız var mı? <button type="button" class="lnk strong" id="aShow">Giriş yapın</button></div>
-      <div class="hint" style="margin-top:14px;font-size:12px">Başlayarak <a href="gizlilik.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni kabul etmiş olursunuz.</div>
+      <div class="hint" style="margin-top:14px;font-size:12px">Başlayarak <a href="kullanim-sartlari.html">Kullanım Şartları</a>'nı ve <a href="gizlilik.html">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni kabul etmiş olursunuz.</div>
     </div>
     <div id="authFold" hidden style="margin-top:14px;padding-top:12px;border-top:2px solid var(--line)">
     <button type="button" class="lnk aBk" id="aFoldBk">← Geri</button>
@@ -111,7 +111,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
         <div id="upX" hidden>
           <label for="aP2">Şifre tekrar</label>
           <input class="inp" id="aP2" type="password" autocomplete="new-password" minlength="6">
-          <label class="kvkk" for="aKv"><input type="checkbox" id="aKv"> <span><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni okudum, kabul ediyorum.</span></label>
+          <label class="kvkk" for="aKv"><input type="checkbox" id="aKv"> <span><a href="kullanim-sartlari.html" target="_blank" rel="noopener">Kullanım Şartları</a>'nı ve <a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik Politikası ve KVKK Aydınlatma Metni</a>'ni okudum, kabul ediyorum.</span></label>
         </div>
         <div class="err" id="aErr" role="alert"></div>
         <div class="ok" id="aOk" hidden></div>
@@ -243,6 +243,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
       <button type="button" class="ghost" id="bakB">💾 Verilerimi İndir (Yedek)</button>
       <button type="button" class="ghost" id="bilB">🚩 <span>Sorun Bildir</span></button>
       <button type="button" class="ghost sil" id="silB">🗑️ Hesabımı Sil</button>
+      <p class="mnY"><a href="kullanim-sartlari.html" target="_blank" rel="noopener">Kullanım Şartları</a><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
     </div>
   </div>
 </div>
@@ -391,8 +392,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=198"></script>
-<script defer src="math.js?v=198"></script>
+<script defer src="app.js?v=199"></script>
+<script defer src="math.js?v=199"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

@@ -128,11 +128,11 @@ $('authF').addEventListener('submit', async e => {
   if (signUp && ad.length < 3) { E.textContent = 'Adınızı soyadınızı yazın.'; $('aN').focus(); return; }
   if (signUp && !asStudent && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { E.textContent = 'Instagram kullanıcı adınızı yazın. Örnek: krc.matematik'; $('aI').focus(); return; }
   if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
-  if (signUp && !$('aKv').checked) { E.textContent = 'Hesap açmak için Gizlilik Politikası ve KVKK Aydınlatma Metni kutucuğunu işaretlemelisiniz.'; return; }
+  if (signUp && !$('aKv').checked) { E.textContent = 'Hesap açmak için Kullanım Şartları ve KVKK metni kutucuğunu işaretlemelisiniz.'; return; }
   $('aBtn').disabled = true;
   try {
     if (signUp) {
-      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString(), full_name: ad, ...(asStudent ? { kind: 'student' } : { instagram: ig }) };
+      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString(), sart_ok: '2026-12-24', full_name: ad, ...(asStudent ? { kind: 'student' } : { instagram: ig }) };
 
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
       if (error) throw error;

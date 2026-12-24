@@ -700,7 +700,7 @@ with sync_playwright() as p:
         cek = lambda ad: pg.screenshot(path=str(OUT / f'sik_{rol or "o"}_{ad}.png'))
         def dolas():
             pg.click('#moreB'); pg.wait_for_timeout(300); d = pg.evaluate("[...document.querySelectorAll('#mnA .ghost')].filter(e => e.offsetParent).map(e => e.innerText.trim())"); cek('menu'); pg.click('#ayarB'); pg.wait_for_timeout(200); cek('ayar')
-            assert not pg.is_visible('#mnA') and pg.is_visible('#mnB') and pg.is_visible('#bakB'); pg.click('#mnG'); assert pg.is_visible('#mnA'); pg.click('#ayarB'); return d
+            assert pg.is_visible('.mnY a[href="kullanim-sartlari.html"]') and not pg.is_visible('#mnA') and pg.is_visible('#mnB') and pg.is_visible('#bakB'); pg.click('#mnG'); assert pg.is_visible('#mnA'); pg.click('#ayarB'); return d
         if rol == 'sahip':
             pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(900); assert '3 yeni' in pg.inner_text('[data-sikler]'); cek('ana'); dolas(); assert not pg.is_visible('#silB') and 'Gelen Bildirimler (3 yeni)' in pg.inner_text('#bilB')
             pg.click('#bilB'); pg.wait_for_timeout(400); assert pg.locator('[data-skid]').count() == 3 and '<img' in T() and not pg.evaluate('window.__x||0'); cek('liste')
