@@ -2412,7 +2412,7 @@ function talForm() {
       <label class="tlKv"><input type="checkbox" data-tonay${v.onay ? ' checked' : ''}><span>Öğrencinin velisiyim ya da 18 yaşından büyüğüm. <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metnini</a> okudum, bilgilerin ders talebi için kullanılmasını kabul ediyorum.</span></label>`
   ][T.adim - 1]();
   talEl.innerHTML = `<div class="tlK">${tlUst('Özel Ders Talebi', `<span class="tlS3" aria-label="Adım ${T.adim}, toplam 3">${T.adim} / 3</span>`)}<div class="tlBr"><i style="width:${T.adim / 3 * 100}%"></i></div><div class="tlH"><span></span><b>${esc(b.ad || marka(b))}</b>${T.adim === 1 && DERS_PARAM === null && !T.ust ? `<button type="button" class="lnk" data-kdeg${KES && KES.length > 1 ? '' : ' hidden'}>Başka Öğretmen Seç</button>` : ''}</div><div class="tlY">${ic}</div><footer><p class="err" role="alert"></p><button type="button" class="tlN" data-tn>${T.adim < 3 ? 'Devam' : 'Talebi Gönder'}</button></footer></div>`;
-  if (okPic(b.avatar)) talEl.querySelector('.tlH span').style.backgroundImage = 'url("' + b.avatar + '")';
+  const H = talEl.querySelector('.tlH span'); if (okPic(b.avatar)) H.style.backgroundImage = 'url("' + b.avatar + '")'; else if (b.ad && !b.logo) { H.className = 'hrf'; H.textContent = b.ad.trim().charAt(0).toLocaleUpperCase('tr'); }
 }
 /* eksik ya da yanlış ilk alan: [mesaj, alan] */
 function talEksik(a) {
@@ -2550,14 +2550,16 @@ function sinifYaz(g) {
 }
 const kesYer = k => [k.online !== false && 'Online', k.yuz !== false && 'Yüz yüze' + (k.sehir ? ' · ' + k.sehir : '')].filter(Boolean).join(', ');
 const kesFoto = k => `<span class="ksF" data-foto="${esc(k.kod || k.id || 'ben')}" aria-hidden="true">${esc((k.name || '?').trim().charAt(0).toLocaleUpperCase('tr'))}</span>`;
-const kesFotoKoy = L => L.forEach(k => { if (okPic(k.photo)) talEl.querySelectorAll('.ksF').forEach(e => { if (e.dataset.foto === (k.kod || k.id)) { e.style.backgroundImage = 'url("' + k.photo + '")'; e.textContent = ''; } }); });
+/* resim yüklemeyenlerde baş harf; site sahibinin varsayılan resmi KRC logosu */
+const kesResim = (p, logo) => okPic(p) ? p : logo ? 'krc-logo.webp' : '';
+const kesFotoKoy = L => L.forEach(k => { const p = kesResim(k.photo, k.logo); if (p) talEl.querySelectorAll('.ksF').forEach(e => { if (e.dataset.foto === (k.kod || k.id)) { e.style.backgroundImage = 'url("' + p + '")'; e.textContent = ''; } }); });
 async function kesYukle() { for (let i = 0; !sb && i < 40; i++) await new Promise(ok => setTimeout(ok, 150)); if (!sb) return false; let r; try { r = await sb.rpc('kesfet_liste'); } catch (e) { return false; } if (r.error || !Array.isArray(r.data)) return false; KES = r.data; return true; }
 /* pencerenin içinde bir üst ekran açar; geri tuşu altındakine döner */
 function talUst(d) { const u = TAL; TAL = Object.assign(d, { ust: u, derin: u.derin, eski: u.eski }); talIt(); TAL.ciz(); }
 /* ---- veli / öğrenci: liste ---- */
 function talepBasla() { return kesfetAc(); }   /* önce her zaman öğretmen listesi */
 /* liste boşken de seçilecek bir öğretmen olsun: sitenin kendisi */
-const KES0 = { kod: '', name: 'KRC Matematik', photo: null, grades: ['5', '6', '7', '8', '9', '10', '11', '12', 'mezun'], bio: '', online: true, yuz: true, sehir: '', dogru: true, logo: true };
+const KES0 = { kod: '', id: 'ben', name: 'KRC Matematik', photo: null, grades: ['5', '6', '7', '8', '9', '10', '11', '12', 'mezun'], bio: '', online: true, yuz: true, sehir: '', dogru: true, logo: true };
 async function kesfetAc(ilk) {
   talAc({ kesfet: true, q: '', mod: '', sinif: '', ciz: kesCiz }, ilk); const T = TAL; kesCiz();
   if (!(await kesYukle()) && !KES) T.hata = true; if (TAL === T) kesCiz();
@@ -2571,7 +2573,7 @@ function kesCiz() {
   if (KES) kesListe();
 }
 function kesListe() {
-  if (!KES.length) { $('ksL').innerHTML = kesKart(KES0); $('ksL').querySelector('.ksF').style.backgroundImage = 'url("krc-logo.webp")'; $('ksL').querySelector('.ksF').textContent = ''; return; }
+  if (!KES.length) { $('ksL').innerHTML = kesKart(KES0); kesFotoKoy([KES0]); return; }
   const T = TAL, q = T.q.trim().toLocaleLowerCase('tr'), L = KES.filter(k => (!T.mod || k[T.mod] !== false) && (!T.sinif || (k.grades || []).includes(T.sinif)) && (!q || (k.name + ' ' + (k.sehir || '')).toLocaleLowerCase('tr').includes(q)));
   $('ksL').innerHTML = (L.length ? L.map(kesKart).join('') : '<div class="blank">Aramanıza uyan öğretmen yok.</div>')
     + '<button type="button" class="tlS" data-kesec="">Fark etmez, benim için siz seçin</button>';

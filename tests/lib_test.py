@@ -71,7 +71,7 @@ with sync_playwright() as p:
     if os.environ.get('ROL') == 'ogrenci': pg.add_init_script('window.OGRENCI=1')
     if MODE == 'kesfet':
         o = lambda kod, ad, g, **k: dict({'kod': kod, 'name': ad, 'photo': None, 'grades': g, 'bio': '', 'online': True, 'yuz': True, 'sehir': '', 'dogru': False}, **k); r = os.environ.get('ROL')
-        L = [o('kod11111', 'Birinci Örnek', ['5', '6', '7', '8'], bio='LGS matematik, birebir ders <img src=x onerror=window.__x=1>', sehir='Örnekşehir', dogru=True), o('kod22222', 'İkinci Örnek', ['9', '10', 'mezun'], yuz=False), o('kod33333', 'Üçüncü Örnek', ['8'], sehir='Deneme')]
+        L = [o('kod11111', 'Birinci Örnek', ['5', '6', '7', '8'], bio='LGS matematik, birebir ders <img src=x onerror=window.__x=1>', sehir='Örnekşehir', dogru=True, logo=True), o('kod22222', 'İkinci Örnek', ['9', '10', 'mezun'], yuz=False), o('kod33333', 'Üçüncü Örnek', ['8'], sehir='Deneme', photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR4XmM8YRPFgA0wYRVlYBikEgAWOQFuU4iI0wAAAABJRU5ErkJggg==')]
         pg.add_init_script('window.KESL=%s' % json.dumps([] if r == 'tek' else L))
         if r in ('giris', 'tek'): pg.add_init_script('window.NOUSER=1')
         if r == 'sahip': pg.add_init_script("window.SAHIP='c1a87efe-072a-45b0-b15c-2feb9743ba22';window.KESB=%s" % json.dumps([o(None, 'Örnek Öğretmen', ['7', '8'], id='b1', instagram='ornek.hoca', status='bekliyor', at='2026-12-24T09:00:00Z', sehir='Örnekşehir', bio='<img src=x onerror=window.__x=1> LGS'), o(None, 'Diğer Örnek', ['5'], id='b2', instagram='diger_hoca', status='onayli', at='2026-12-20T09:00:00Z')]))
@@ -472,10 +472,10 @@ with sync_playwright() as p:
             assert (pg.query_selector('.ksU') is not None) == v, 'onaysız uyarısı'; sigar('uyarı'); cek('u' + str(int(v)))
             for k in range(2): pg.click('[data-tg]'); pg.wait_for_timeout(200)
         if rol == 'giris':
-            assert not pg.query_selector('#aKes') and pg.is_visible('#aTal'); cek('0'); pg.click('#aTal'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('1')
+            assert not pg.query_selector('#aKes') and pg.is_visible('#aTal'); cek('0'); pg.click('#aTal'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('1'); R = pg.evaluate("[...document.querySelectorAll('.ksF')].map(e => [e.textContent, e.style.backgroundImage.slice(0, 16)])"); assert R == [['', 'url("krc-logo.web'[:16]], ['İ', ''], ['', 'url("data:image/']], R
             assert '5–8. sınıf' in T() and '9, 10. sınıf, mezun' in T()
             pg.fill('[data-kq]', 'örnekşehir'); assert pg.locator('.ksK').count() == 1; pg.fill('[data-kq]', ''); pg.click('[data-kmod="yuz"]'); assert pg.locator('.ksK').count() == 2; pg.click('[data-kmod=""]'); pg.select_option('[data-ksin]', '9'); assert pg.locator('.ksK').count() == 1; pg.select_option('[data-ksin]', '')
-            pg.click('.ksK >> nth=1'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM') and pg.evaluate("window.__tal.pop()[1].p_hedef.kod") == 'kod22222' and pg.get_attribute('.tlIg', 'href') == 'https://www.instagram.com/ornek.hoca/'; sigar('instagram'); cek('2'); uyar(True)
+            pg.click('.ksK >> nth=1'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM') and pg.evaluate("window.__tal.pop()[1].p_hedef.kod") == 'kod22222' and pg.get_attribute('.tlIg', 'href') == 'https://www.instagram.com/ornek.hoca/'; sigar('instagram'); assert pg.inner_text('.tlH span') == 'İ'; cek('2'); uyar(True)
             pg.go_back(); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3, 'geri tuşu listeye dönmedi'; pg.go_back(); pg.wait_for_timeout(300); assert not pg.is_visible('#talV') and pg.is_visible('#aTal')
             pg.click('#aTal'); pg.wait_for_timeout(300); assert pg.locator('.ksO').count() == 1; pg.click('.ksK >> nth=0'); pg.wait_for_timeout(300); assert not pg.query_selector('.tlIg'); uyar(False); pg.click('[data-tg]'); pg.wait_for_timeout(300); pg.click('#ksL .tlS'); pg.wait_for_timeout(300); assert pg.evaluate("JSON.stringify(window.__tal.pop()[1].p_hedef)") == '{}'
         elif rol == 'tek':
