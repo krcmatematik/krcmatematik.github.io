@@ -340,7 +340,7 @@ function render() {
   { const t = (new Date().getDay() + 6) % 7, p = ALL[t][0] + '-'; document.body.classList.toggle('noToday', !Object.keys(slots).some(k => k.startsWith(p))); }
   const q = hide ? '' : $('q').value.trim().toLocaleLowerCase('tr');
   $('q').hidden = hide;
-  $('hideB').innerHTML = hide ? '<span class="lg">Öğrenci bilgilerini göster</span><span class="sm">Bilgileri göster</span>' : '<span class="lg">Öğrenci bilgilerini gizle</span><span class="sm">Bilgileri gizle</span>';
+  $('hideB').innerHTML = hide ? '🙉 Öğrenci Bilgilerini Göster' : '🙈 Öğrenci Bilgilerini Gizle';
   $('hideB').setAttribute('aria-pressed', hide ? 'true' : 'false');
   const today = (new Date().getDay() + 6) % 7;
   const any = DAYS.some(x => x[2].length);
@@ -535,9 +535,16 @@ document.addEventListener('click', e => {
   const g = e.target.closest('.story[data-go]'); if (!g) return;
   feedGo(g.parentNode.dataset.feed, +g.dataset.go);
 });
-$('moreB').onclick = () => $('menuScrim').classList.add('open');
+/* menü iki sayfa: sık kullanılanlar + Ayarlar */
+function mnSayfa(ayar) {
+  $('mnA').hidden = ayar; $('mnB').hidden = !ayar; $('mnG').hidden = !ayar; $('mnT').textContent = ayar ? 'Ayarlar' : 'Menü'; $('who').hidden = ayar;
+  $('icB').hidden = $('hideB').hidden = noPay(); $('silB').hidden = !!(me && me.id === OWNER_ID);
+  $('bilB').querySelector('span').textContent = kesSahip() ? 'Gelen Bildirimler' + (sikYeni() ? ` (${sikYeni()} yeni)` : '') : 'Sorun Bildir';
+}
+$('moreB').onclick = () => { mnSayfa(false); $('menuScrim').classList.add('open'); };
+$('ayarB').onclick = () => { mnSayfa(true); $('mnG').focus(); }; $('mnG').onclick = () => { mnSayfa(false); $('ayarB').focus(); };
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
-$('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost')) $('menuScrim').classList.remove('open'); });
+$('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost:not(.alt)')) $('menuScrim').classList.remove('open'); });
 ['tabNotes', 'tabPay', 'tabHome', 'tabOyun'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
@@ -1406,6 +1413,9 @@ function libBar(w) {
   const C = LSEL[w], s = $(C.bar).querySelector('[data-pa="save"]'), on = !!C.sel && isSaved(C.sel);
   s.setAttribute('aria-pressed', on); s.classList.toggle('on', on);
   $(C.bar).classList.toggle('has', !!C.sel);
+  /* ⋯ yalnızca başkasının paylaştığı dosya seçiliyken */
+  const rp = $(C.bar).querySelector('[data-pa="rapor"]'); if (rp) { const n = C.sel && C.list().find(x => x.id === C.sel); rp.hidden = !(n && (w === 'pub' ? !notes.some(x => x.id === n.id) : n._pub));
+    const ed = $(C.bar).querySelector('[data-pa="edit"]'); if (ed) ed.hidden = !rp.hidden; placeBars(); }
 }
 const svdMark = (n, root) => document.querySelectorAll(`#${root} .ncard[data-pid="${n.id}"]`).forEach(c => { const sm = c.querySelector('small'), m = sm && sm.querySelector('.svd'); if (isSaved(n.id)) { if (sm && !m) sm.insertAdjacentHTML('beforeend', '<i class="svd" aria-label="Kaydedildi">🔖</i>'); } else if (m) m.remove(); });
 async function libAct(e, w) {
@@ -1423,6 +1433,7 @@ async function libAct(e, w) {
     if (!n) return;
   }
   const a = b.dataset.pa;
+  if (a === 'rapor') { sikAc({ kind: 'dosya', id: n.id, ad: n.file_name || n.body || 'Dosya' }); return; }
   if (a === 'edit') { if (n._pub) { toast((n.teacher || 'Başka bir öğretmen') + ' paylaştı; bu dosyayı düzenleyemezsiniz.'); return; } openNote(n); return; }
   if (a === 'save') { toggleSave(n.id); svdMark(n, C.root); document.querySelectorAll(`#${C.root} .ncard[data-pid]`).forEach(x => x.classList.toggle('sel', x.dataset.pid === C.sel)); libBar(w); return; }
   if (a === 'share') {
@@ -1449,7 +1460,7 @@ function closePublic() {
   showAuth();
 }
 $('pubBack').onclick = closePublic; $('oynBack').onclick = closePublic;
-addEventListener('popstate', () => { if (isPub() && !document.querySelector('.oyPlay')) closePublic(); });   /* oyun açıkken geri tuşu oyunun kendi adımlarına gider */
+addEventListener('popstate', () => { if (isPub() && !TAL && !document.querySelector('.oyPlay')) closePublic(); });   /* oyun açıkken geri tuşu oyunun kendi adımlarına gider */
 
 /* ---------- öğrenci bağlantısı (hesapsız) ---------- */
 const TOKK = 'krcTokens', TSK = 'krcTokStu';
@@ -1599,6 +1610,7 @@ function renderStudent() {
   $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik');
   $('sLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
   $('sWho').textContent = tokenMode ? (d.name ? 'Öğrenci: ' + d.name : '') : (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
+  $('sSil').hidden = tokenMode;
   $('sOut').textContent = tokenMode ? 'Bu telefondan çıkar' : 'Çıkış yap';
   const T = Array.isArray(d.teachers) && d.teachers.length ? d.teachers : [d];
   const multi = T.length > 1, today = (new Date().getDay() + 6) % 7;
@@ -2035,7 +2047,7 @@ function renderHome() {
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok, iyi dinlenmeler.`;
   const title = `<div class="phead"><div class="pr1"><h1 class="hHi">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo">${esc(homeDate())} · ${sub}</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
-  let html = (!ogrVeli() && (talYeni() || kesBekleyen()) ? talKart() : '') + (kesSorulur() ? kesSoru() : '');
+  let html = (sikYeni() ? sikKart() : '') + (!ogrVeli() && (talYeni() || kesBekleyen()) ? talKart() : '') + (kesSorulur() ? kesSoru() : '');
   html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
   if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;
   else if (les.length) html += `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>`;
@@ -2280,7 +2292,7 @@ const fsOk = !!(document.documentElement.requestFullscreen || document.documentE
 function fsUpdate() {
   const on = !!(document.fullscreenElement || document.webkitFullscreenElement);
   $('fsB').hidden = !fsOk || standalone();
-  $('fsB').innerHTML = on ? '<span class="lg">Tam ekrandan çık</span><span class="sm">Küçült</span>' : 'Tam ekran';
+  $('fsB').innerHTML = on ? '⛶ Tam Ekrandan Çık' : '⛶ Tam Ekran';
 }
 $('fsB').onclick = async () => {
   const el = document.documentElement;
@@ -2411,7 +2423,7 @@ function talForm() {
       <label>Uygun günler <em>(isteğe bağlı)</em></label>${tlSec('days', 'gun', 1, 'Uygun günler')}<label>Uygun saatler <em>(isteğe bağlı)</em></label>${tlSec('times', 'saat', 1, 'Uygun saatler')}
       <label class="tlKv"><input type="checkbox" data-tonay${v.onay ? ' checked' : ''}><span>Öğrencinin velisiyim ya da 18 yaşından büyüğüm. <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metnini</a> okudum, bilgilerin ders talebi için kullanılmasını kabul ediyorum.</span></label>`
   ][T.adim - 1]();
-  talEl.innerHTML = `<div class="tlK">${tlUst('Özel Ders Talebi', `<span class="tlS3" aria-label="Adım ${T.adim}, toplam 3">${T.adim} / 3</span>`)}<div class="tlBr"><i style="width:${T.adim / 3 * 100}%"></i></div><div class="tlH"><span></span><b>${esc(b.ad || marka(b))}</b>${T.adim === 1 && DERS_PARAM === null && !T.ust ? `<button type="button" class="lnk" data-kdeg${KES && KES.length > 1 ? '' : ' hidden'}>Başka Öğretmen Seç</button>` : ''}</div><div class="tlY">${ic}</div><footer><p class="err" role="alert"></p><button type="button" class="tlN" data-tn>${T.adim < 3 ? 'Devam' : 'Talebi Gönder'}</button></footer></div>`;
+  talEl.innerHTML = `<div class="tlK">${tlUst('Özel Ders Talebi', `<span class="tlS3" aria-label="Adım ${T.adim}, toplam 3">${T.adim} / 3</span>${T.hedef.kod && b.ad && !b.logo ? '<button type="button" class="tlUc" data-skog aria-label="Bu öğretmeni şikâyet et" title="Bu Öğretmeni Şikâyet Et"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg></button>' : ''}`)}<div class="tlBr"><i style="width:${T.adim / 3 * 100}%"></i></div><div class="tlH"><span></span><b>${esc(b.ad || marka(b))}</b>${T.adim === 1 && DERS_PARAM === null && !T.ust ? `<button type="button" class="lnk" data-kdeg${KES && KES.length > 1 ? '' : ' hidden'}>Başka Öğretmen Seç</button>` : ''}</div><div class="tlY">${ic}</div><footer><p class="err" role="alert"></p><button type="button" class="tlN" data-tn>${T.adim < 3 ? 'Devam' : 'Talebi Gönder'}</button></footer></div>`;
   const H = talEl.querySelector('.tlH span'); if (okPic(b.avatar)) H.style.backgroundImage = 'url("' + b.avatar + '")'; else if (b.ad && !b.logo) { H.className = 'hrf'; H.textContent = b.ad.trim().charAt(0).toLocaleUpperCase('tr'); }
 }
 /* eksik ya da yanlış ilk alan: [mesaj, alan] */
@@ -2455,13 +2467,14 @@ async function talDurum() {
 /* ---- öğretmen: gelen talepler ---- */
 const talYeni = () => talepler.filter(t => t.status === 'yeni').length;
 function talRozet() {
-  const n = talOgr() ? talYeni() : 0, b = document.querySelector('#tabbar [data-page="home"]'), k = kesBekleyen();
-  b.classList.toggle('nokta', n + k > 0); if (n + k) b.setAttribute('aria-label', 'Ana Sayfa' + (n ? `, ${n} yeni ders talebi` : '') + (k ? `, ${k} yeni öğretmen` : '')); else b.removeAttribute('aria-label');
+  const n = talOgr() ? talYeni() : 0, b = document.querySelector('#tabbar [data-page="home"]'), k = kesBekleyen(), sk = sikYeni();
+  b.classList.toggle('nokta', n + k + sk > 0); if (n + k + sk) b.setAttribute('aria-label', 'Ana Sayfa' + (n ? `, ${n} yeni ders talebi` : '') + (k ? `, ${k} yeni öğretmen` : '') + (sk ? `, ${sk} yeni bildirim` : '')); else b.removeAttribute('aria-label');
   $('talM').querySelector('span').textContent = ogrVeli() ? 'Ders Talebi Oluştur' : 'Ders Taleplerim' + (n ? ` (${n} yeni)` : '');
 }
 async function talYukle() {
   if (!sb || !me || uiMode !== 'teacher') return; if (ogrVeli()) { talRozet(); talDurum(); return; }
   if (!kesBenOk && !isAnon()) { await kesBenYukle(); if (kesSorulur() && page === 'home' && !TAL) renderHome(); }
+  if (await sikYukle()) { talRozet(); if (page === 'home' && !TAL) renderHome(); }
   if (await kesBasYukle()) { talRozet(); if (page === 'home' && !TAL) renderHome(); }
   let r; try { r = await sb.from('lesson_requests').select('id,created_at,status,mode,city,area,grade,goal,student,school,score,reasons,note,parent,phone,days,times').order('created_at', { ascending: false }).limit(200); } catch (e) { return; }
   if (r.error || !talOgr()) return; const s = JSON.stringify(r.data || []); if (s === talYukle.s) { talRozet(); return; }
@@ -2646,6 +2659,89 @@ talEl.addEventListener('click', e => {
   if ('kesb' in D) { kesBasvuru(); return; } if ('kesv' in D) { kesBasvurular(); return; } if ('ksk' in D) { kesKaydet(); return; }
   if (D.ksg || D.ksm) { const v = TAL.v; buzz(); talEl.querySelector('.err').textContent = ''; if (D.ksm) v[D.ksm] = !v[D.ksm]; else { const i = v.grades.indexOf(D.ksg); if (i < 0) v.grades.push(D.ksg); else v.grades.splice(i, 1); } b.setAttribute('aria-pressed', D.ksm ? v[D.ksm] : v.grades.includes(D.ksg)); return; }
   if (D.kkar) { const id = b.closest('[data-kid]').dataset.kid; if (D.kkar === 'red' && !confirm(kesBas.find(x => x.id === id).name + ' listeden çıkarılsın mı?')) return; kesKarar(id, D.kkar); }
+});
+
+/* ---------- şikâyet / sorun bildirme ve hesap silme ---------- */
+const SKN = { ogretmen: [['yanlis', 'Bilgileri yanlış'], ['sahte', 'Sahte hesap'], ['uygunsuz', 'Uygunsuz içerik'], ['diger', 'Diğer']], dosya: [['uygunsuz', 'Uygunsuz içerik'], ['yanlis', 'İçinde yanlış var'], ['telif', 'İzinsiz paylaşılmış'], ['diger', 'Diğer']], sorun: [['calismiyor', 'Bir şey çalışmıyor'], ['uygunsuz', 'Uygunsuz içerik'], ['oneri', 'Önerim var'], ['diger', 'Diğer']] };
+const SKT = { ogretmen: 'Öğretmeni Şikâyet Et', dosya: 'Dosyayı Şikâyet Et', sorun: 'Sorun Bildir' };
+const SKNT = Object.fromEntries(Object.values(SKN).flat());
+let sikler = [];
+const sikYeni = () => kesSahip() ? sikler.filter(x => x.status === 'yeni').length : 0;
+const sikKart = () => `<button type="button" class="hCard talY" data-sikler><span class="hH">🚩 Gelen Bildirimler <i class="tlR">${sikYeni()} yeni</i><span>Aç ›</span></span><span class="hEmpty">Şikâyet ve sorun bildirimlerini kontrol edin.</span></button>`;
+async function sikYukle() {
+  if (!sb || !kesSahip()) return false; let r; try { r = await sb.rpc('sikayet_liste'); } catch (e) { return false; }
+  if (r.error || !Array.isArray(r.data) || JSON.stringify(r.data) === JSON.stringify(sikler)) return false; sikler = r.data; return true;
+}
+const sikPencere = d => { if (TAL) talUst(d); else { talAc(d); TAL.ciz(); } };
+function sikAc(o) { sikPencere({ sik: o, v: { neden: '', not: '' }, ciz: sikCiz }); }
+function sikCiz() {
+  const T = TAL, o = T.sik, v = T.v;
+  if (T.bitti) { talEl.innerHTML = `<div class="tlK">${tlUst(SKT[o.kind])}<div class="tlY tlOk"><div class="tlTik" aria-hidden="true">✓</div><h2>Bize ulaştı</h2><p class="tlA">Teşekkür ederiz, inceleyeceğiz.</p></div><footer><button type="button" class="tlN" data-skkapat>Kapat</button></footer></div>`; return; }
+  talEl.innerHTML = `<div class="tlK">${tlUst(SKT[o.kind])}<div class="tlY">${o.ad ? `<p class="tlA"><b>${esc(o.ad)}</b></p>` : ''}<h2>${o.kind === 'sorun' ? 'Konu nedir?' : 'Neden şikâyet ediyorsunuz?'}</h2>
+    <div class="tlC" role="group" aria-label="Neden">${SKN[o.kind].map(([k, t]) => `<button type="button" data-skn="${k}" aria-pressed="${v.neden === k}">${t}</button>`).join('')}</div>
+    <label for="skNot">Açıklama <em>(isteğe bağlı)</em></label><textarea class="inp" id="skNot" rows="4" maxlength="500">${esc(v.not)}</textarea>
+    <p class="tlA">${o.kind === 'sorun' ? 'Cevap isterseniz telefonunuzu ya da e-postanızı da yazın.' : 'Şikâyet yalnızca site yöneticisine gider. Karşı taraf kimin şikâyet ettiğini görmez.'}</p></div><div class="err" role="alert"></div><footer><button type="button" class="tlN" data-skgon>Gönder</button></footer></div>`;
+}
+async function sikGonder(b) {
+  const T = TAL, o = T.sik, v = T.v, E = talEl.querySelector('.err'); if (T.gidiyor) return;
+  if (!v.neden) { E.textContent = 'Önce bir neden seçin.'; return; }
+  if (!sb) { E.textContent = 'İnternet bağlantınızı kontrol edin.'; return; }
+  T.gidiyor = true; b.disabled = true; E.textContent = ''; let r; try { r = await sb.rpc('sikayet_gonder', { p: { kind: o.kind, kod: o.kod, id: o.id, neden: v.neden, aciklama: v.not } }); } catch (e) { r = { error: e }; }
+  T.gidiyor = false; if (TAL !== T) return;
+  if (!r.error && r.data && r.data.ok) { T.bitti = true; buzz(); sikCiz(); talEl.querySelector('[data-skkapat]').focus(); return; }
+  b.disabled = false; const n = r.data && r.data.neden;
+  E.textContent = n === 'cok' ? 'Bugün çok fazla bildirim gönderildi. Yarın tekrar deneyin.' : n === 'hedef' ? 'Bu içerik artık yayında değil.' : 'Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+}
+/* site sahibi: gelen bildirimler */
+function sikListe() { sikPencere({ skl: true, ciz: sikListeCiz }); const T = TAL; sikYukle().then(f => { if (f && TAL === T) sikListeCiz(); }); }
+function sikListeCiz() {
+  const y = talEl.querySelector('.tlY'), s = y && TAL.cizildi ? y.scrollTop : 0, n = sikYeni(); TAL.cizildi = true;
+  talEl.innerHTML = `<div class="tlK gn">${tlUst('Gelen Bildirimler', n ? `<i class="tlR">${n} yeni</i>` : '')}<div class="tlY">${sikler.length ? sikler.map(k => `<article class="tlKt" data-skid="${esc(k.id)}"><h3>${k.kind === 'ogretmen' ? '👩‍🏫 ' + esc(k.hedef) : k.kind === 'dosya' ? '📄 ' + esc(k.hedef) : '💬 Sorun bildirimi'}</h3>
+    <p><b>${esc(SKNT[k.neden] || '')}</b>${k.teacher ? '<br>Paylaşan: ' + esc(k.teacher) : ''}${k.aciklama ? '<br>“' + esc(k.aciklama) + '”' : ''}${k.instagram ? `<br><a class="tlL" href="https://www.instagram.com/${encodeURIComponent(k.instagram)}/" target="_blank" rel="noopener">Instagram: @${esc(k.instagram)} ↗</a>` : ''}<br><small>${esc(fmtDT(k.at))}</small> <span class="skDur">${k.status === 'yeni' ? '· Yeni' : k.status === 'kaldirildi' ? '· Yayından kaldırıldı' : '· Bakıldı'}</span></p>
+    ${k.kind === 'dosya' && (k.file_path || okLink(k.link_url)) ? '<button type="button" class="tlN iki" data-skac style="margin-bottom:8px">Dosyayı Aç</button>' : ''}<div class="tlD">${k.status === 'yeni' ? `<button type="button" class="tlN ys" data-skk="bakildi">${k.kind === 'sorun' ? 'Baktım' : 'Sorun Yok'}</button>` : k.status === 'kaldirildi' ? '<button type="button" class="tlN iki" data-skk="bakildi">Yeniden Yayınla</button>' : ''}${k.kind !== 'sorun' && k.status !== 'kaldirildi' ? '<button type="button" class="tlN kir" data-skk="kaldirildi">Yayından Kaldır</button>' : ''}</div></article>`).join('') : '<div class="blank">Henüz bildirim yok.</div>'}</div></div>`;
+  talEl.querySelector('.tlY').scrollTop = s;
+}
+async function sikKarar(id, d) {
+  const k = sikler.find(x => x.id === id); if (!k || k.gidiyor) return;
+  if (d === 'kaldirildi' && !confirm(k.hedef + ' yayından kaldırılsın mı?')) return;
+  k.gidiyor = true; let r; try { r = await sb.rpc('sikayet_karar', { p_id: id, p_durum: d }); } catch (e) { r = { error: e }; }
+  k.gidiyor = false; if (r.error || !r.data) { toast('Kaydedilemedi, tekrar deneyin.'); return; }
+  k.status = d; KES = null; buzz(); toast(d === 'kaldirildi' ? 'Yayından kaldırıldı' : 'Kaydedildi'); await sikYukle(); talRozet(); if (TAL && TAL.skl) sikListeCiz();
+}
+/* hesabı ve ona bağlı her şeyi sil */
+function silAc() { if (!me || tokenMode || me.id === OWNER_ID) return; sikPencere({ sil: true, ciz: silCiz }); }
+function silCiz() {
+  const og = uiMode === 'teacher';
+  talEl.innerHTML = `<div class="tlK">${tlUst('Hesabımı Sil')}<div class="tlY"><h2>Bu işlem geri alınamaz</h2><p class="tlA">Şunlar kalıcı olarak silinir:</p>
+    <ul class="skSil"><li>Hesabınız ve giriş bilgileriniz</li>${og ? '<li>Ders programınız ve öğrencileriniz</li><li>Ödeme ve ders kayıtlarınız</li><li>Kitaplığa yüklediğiniz dosyalar</li>' + (ogrVeli() ? '' : '<li>Gelen ders talepleri ve Keşfet kartınız</li>') : '<li>Öğretmeninizle olan bağlantınız</li>'}<li>Gönderdiğiniz ders talepleri</li></ul>
+    ${og ? '<button type="button" class="tlN iki" data-skyed>💾 Önce Verilerimi İndir</button>' : ''}
+    <label for="skOnay">Onaylamak için kutuya <b>SİL</b> yazın</label><input class="inp" id="skOnay" maxlength="8" autocomplete="off" autocapitalize="characters" spellcheck="false"></div><div class="err" role="alert"></div><footer><button type="button" class="tlN kir" data-sksil disabled>Hesabımı Kalıcı Olarak Sil</button></footer></div>`;
+}
+const silOnay = v => /^s[iıİI]l$/i.test(String(v).trim());
+async function silYap(b) {
+  const T = TAL, E = talEl.querySelector('.err'); if (T.gidiyor || !silOnay($('skOnay').value)) return;
+  if (!sb) { E.textContent = 'Hesabı silmek için internet gerekli.'; return; }
+  T.gidiyor = true; b.disabled = true; b.textContent = 'Siliniyor…'; E.textContent = '';
+  try {
+    /* önce yüklenen dosyalar, sonra hesap */
+    const D = sb.storage.from('notlar');
+    for (let i = 0; i < 50; i++) { const l = await D.list(me.id, { limit: 100 }); if (l.error) throw l.error; if (!l.data.length) break; const x = await D.remove(l.data.map(f => me.id + '/' + f.name)); if (x.error) throw x.error; }
+    const r = await sb.rpc('hesabimi_sil', { p_onay: 'SIL' }); if (r.error || !r.data || !r.data.ok) throw r.error || new Error((r.data && r.data.neden) || 'hata');
+  } catch (e) { T.gidiyor = false; if (TAL === T) { b.disabled = false; b.textContent = 'Hesabımı Kalıcı Olarak Sil'; E.textContent = 'Silinemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'; } return; }
+  userOut = true; talSon(); toast('Hesabınız silindi'); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+}
+$('bilB').onclick = () => { if (kesSahip()) sikListe(); else sikAc({ kind: 'sorun' }); };
+$('silB').onclick = silAc; $('sSil').onclick = silAc; $('sBil').onclick = () => sikAc({ kind: 'sorun' });
+document.addEventListener('click', e => { if (e.target.closest('[data-sikler]')) sikListe(); });
+talEl.addEventListener('input', e => { if (!TAL) return; if (e.target.id === 'skNot' && TAL.sik) TAL.v.not = e.target.value; else if (e.target.id === 'skOnay') talEl.querySelector('[data-sksil]').disabled = !silOnay(e.target.value); });
+talEl.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || !TAL) return; const D = b.dataset;
+  if ('skog' in D && TAL.form) { sikAc({ kind: 'ogretmen', kod: TAL.hedef.kod, ad: TAL.bilgi.ad }); return; }
+  if (D.skn) { TAL.v.neden = D.skn; buzz(); talEl.querySelector('.err').textContent = ''; b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+  if ('skgon' in D) { sikGonder(b); return; } if ('skkapat' in D) { TAL.bitti = false; talGeri(); return; }
+  if (D.skk) { sikKarar(b.closest('[data-skid]').dataset.skid, D.skk); return; }
+  if ('skac' in D) { const k = sikler.find(x => x.id === b.closest('[data-skid]').dataset.skid); if (k.file_path) openFile(k); else window.open(k.link_url, '_blank', 'noopener'); return; }
+  if ('skyed' in D) { $('bakB').onclick(); return; } if ('sksil' in D) silYap(b);
 });
 
 /* ---------- start ---------- */
