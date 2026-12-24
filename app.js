@@ -94,14 +94,14 @@ function setTab(up) {
   signUp = up;
   $('tIn').setAttribute('aria-selected', up ? 'false' : 'true');
   $('tUp').setAttribute('aria-selected', up ? 'true' : 'false');
-  $('upX').hidden = $('upN').hidden = !up; $('roleX').hidden = true; asStudent = false;
+  $('upX').hidden = $('upN').hidden = !up; $('roleX').hidden = !up;
   $('aP').autocomplete = up ? 'new-password' : 'current-password';
   $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
   $('aHint').textContent = up ? 'Şifreniz en az 6 karakter olmalı. Programınızı yalnızca siz görürsünüz.' : 'Programınızı yalnızca siz görürsünüz.';
   $('aErr').textContent = ''; $('aOk').hidden = true;
   setForgot(false);
   $('forgotX').hidden = up;
-  if (up) setRoleChoice(asStudent);
+  if (up) setRoleChoice(null);
 }
 $('tIn').onclick = () => setTab(false);
 $('tUp').onclick = () => setTab(true);
@@ -124,14 +124,15 @@ $('authF').addEventListener('submit', async e => {
   const email = $('aE').value.trim(), pw = $('aP').value, E = $('aErr');
   if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
   const ad = $('aN').value.trim(), ig = igAd($('aI').value);
+  if (signUp && asStudent === null) { E.textContent = 'Önce kim olduğunuzu seçin: öğretmen ya da öğrenci / veli.'; $('rT').focus(); return; }
   if (signUp && ad.length < 3) { E.textContent = 'Adınızı soyadınızı yazın.'; $('aN').focus(); return; }
-  if (signUp && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { E.textContent = 'Instagram kullanıcı adınızı yazın. Örnek: krc.matematik'; $('aI').focus(); return; }
+  if (signUp && !asStudent && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { E.textContent = 'Instagram kullanıcı adınızı yazın. Örnek: krc.matematik'; $('aI').focus(); return; }
   if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
   if (signUp && !$('aKv').checked) { E.textContent = 'Hesap açmak için Gizlilik Politikası ve KVKK Aydınlatma Metni kutucuğunu işaretlemelisiniz.'; return; }
   $('aBtn').disabled = true;
   try {
     if (signUp) {
-      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString(), full_name: ad, instagram: ig };
+      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString(), full_name: ad, ...(asStudent ? { kind: 'student' } : { instagram: ig }) };
 
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
       if (error) throw error;
@@ -1117,7 +1118,7 @@ const libAll = () => pubNotes.length ? notes.concat(pubNotes.filter(p => !notes.
 async function loadPubNotes() {
   if (!sb) return;
   /* e-postayla kaydolmuş öğretmenler kendi dosyalarını paylaşır: onların kitaplığına başkalarının dosyaları eklenmez (misafirler, öğrenciler ve veliler görür) */
-  if (!isAnon()) { if (pubNotes.length) { pubNotes = []; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} } return; }
+  if (!isAnon() && !noPay()) { if (pubNotes.length) { pubNotes = []; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} } return; }
   let r; try { r = await sb.rpc('public_library'); } catch (e) { return; }
   if (r.error || !Array.isArray(r.data)) return;
   const mine = new Set(notes.map(n => n.id));
@@ -1558,12 +1559,11 @@ function openApp(user) {
   resolveRole(user);
 }
 $('cOut').onclick = async () => { userOut = true; if (sb) try { await sb.auth.signOut(); } catch (e) {} };
-function setRoleChoice(st) {
+function setRoleChoice(st) {   /* null: seçilmedi, false: öğretmen, true: öğrenci / veli */
   asStudent = st;
-  $('rT').setAttribute('aria-selected', st ? 'false' : 'true'); $('rT').setAttribute('aria-checked', st ? 'false' : 'true');
-  $('rS').setAttribute('aria-selected', st ? 'true' : 'false'); $('rS').setAttribute('aria-checked', st ? 'true' : 'false');
-  $('aErr').textContent = '';
-  if (signUp) $('aHint').textContent = st ? 'Kayıt olunca öğretmeninizin sizin için yazdığı ders saatlerini ve paylaştığı notları görürsünüz.' : 'Şifreniz en az 6 karakter olmalı. Programınızı yalnızca siz görürsünüz.';
+  $('rT').setAttribute('aria-pressed', st === false); $('rS').setAttribute('aria-pressed', st === true);
+  $('aIx').hidden = st !== false; $('aErr').textContent = '';
+  if (signUp) $('aHint').textContent = 'Şifreniz en az 6 karakter olmalı. Programınızı yalnızca siz görürsünüz.';
 }
 $('rT').onclick = () => setRoleChoice(false);
 $('rS').onclick = () => setRoleChoice(true);
@@ -2026,7 +2026,7 @@ function homeDate() { const n = new Date(); return n.getDate() + ' ' + TRM[n.get
 function renderHome() {
   const box = $('homeV'); if (!box) return;
   const h = new Date().getHours(), hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
-  const stu = selfStu() || (me && me.user_metadata && me.user_metadata.kind === 'parent'), who = stu ? (greet ? ' ' + greet : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
+  const stu = selfStu() || (me && me.user_metadata && me.user_metadata.kind === 'parent'), ilkAd = ((me && me.user_metadata && me.user_metadata.full_name) || '').trim().split(/\s+/)[0], who = stu ? (greet || ilkAd ? ' ' + (greet || ilkAd) : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
   const ti = (new Date().getDay() + 6) % 7, [d, , list] = DAYS[ti], dt = weekDate(ti);
   const now = String(h).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
   const les = list.map(s => ({ s, v: slots[key(d, s)], m: (marks[dt + '|' + key(d, s)] || {}).status })).filter(x => x.v);

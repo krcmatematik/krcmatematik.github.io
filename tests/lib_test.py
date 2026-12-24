@@ -27,7 +27,7 @@ NOTES = [
 FAKE = """
 (function(){
   const MODE = %s, NOTES = %s;
-  const user = {id: window.SAHIP || 'u1', email: window.ANON ? '' : 'test@example.com', is_anonymous: !!window.ANON, user_metadata: window.ANON ? {kind: window.ANON} : {}};
+  const user = {id: window.SAHIP || 'u1', email: window.ANON ? '' : 'test@example.com', is_anonymous: !!window.ANON, user_metadata: window.ANON ? {kind: window.ANON} : (window.META || {})};
   const res = (data) => Promise.resolve({data, error:null});
   function q(table){
     const b = {
@@ -74,6 +74,7 @@ with sync_playwright() as p:
         L = [o('kod11111', 'Birinci Örnek', ['5', '6', '7', '8'], bio='LGS matematik, birebir ders <img src=x onerror=window.__x=1>', sehir='Örnekşehir', dogru=True, logo=True), o('kod22222', 'İkinci Örnek', ['9', '10', 'mezun'], yuz=False), o('kod33333', 'Üçüncü Örnek', ['8'], sehir='Deneme', photo='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAFklEQVR4XmM8YRPFgA0wYRVlYBikEgAWOQFuU4iI0wAAAABJRU5ErkJggg==')]
         pg.add_init_script('window.KESL=%s' % json.dumps([] if r == 'tek' else L))
         if r in ('giris', 'tek'): pg.add_init_script('window.NOUSER=1')
+        if r == 'uye': pg.add_init_script("window.META={role:'teacher',kind:'student',full_name:'Zeynep Örnek'};window.PUBN=1")
         if r == 'sahip': pg.add_init_script("window.SAHIP='c1a87efe-072a-45b0-b15c-2feb9743ba22';window.KESB=%s" % json.dumps([o(None, 'Örnek Öğretmen', ['7', '8'], id='b1', instagram='ornek.hoca', status='bekliyor', at='2026-12-24T09:00:00Z', sehir='Örnekşehir', bio='<img src=x onerror=window.__x=1> LGS'), o(None, 'Diğer Örnek', ['5'], id='b2', instagram='diger_hoca', status='onayli', at='2026-12-20T09:00:00Z')]))
     if MODE == 'talep':
         T = lambda i, ad, st, **k: dict({'id': f't{i}', 'created_at': '2026-12-24T09:00:00Z', 'status': st, 'mode': 'online', 'city': 'Ankara', 'area': '', 'grade': '8', 'goal': 'lgs', 'student': ad, 'school': 'Atatürk Ortaokulu', 'score': 65, 'reasons': ['temel', 'sinav'], 'note': '', 'parent': 'Örnek Veli', 'phone': '0500 123 45 67', 'days': ['cmt', 'paz'], 'times': ['ogle']}, **k)
@@ -483,9 +484,13 @@ with sync_playwright() as p:
             pg.click('#aTal'); pg.wait_for_timeout(400); assert pg.locator('.ksK').count() == 1 and 'KRC Matematik' in T() and not pg.query_selector('#talV .tlM'); sigar('boş liste'); cek('t'); pg.click('.ksK'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM') and pg.evaluate("JSON.stringify(window.__tal.pop()[1].p_hedef)") == '{}'
             # öğretmen kaydı: ad ve Instagram zorunlu, hesaba yazılır; girişte bu alanlar yok
             for k in range(2): pg.go_back(); pg.wait_for_timeout(300)
-            pg.click('#aShow'); pg.wait_for_timeout(300); assert not pg.is_visible('#aN'); pg.click('#tUp'); assert pg.is_visible('#aN'); A = lambda: (pg.click('#aBtn'), pg.wait_for_timeout(150), pg.inner_text('#aErr'))[2]
-            pg.fill('#aE', 'a@ornek.com'); pg.fill('#aP', 'deneme1'); pg.fill('#aP2', 'deneme1'); assert 'Adınızı' in A(); pg.fill('#aN', 'Örnek Öğretmen'); assert 'Instagram' in A(); pg.fill('#aI', 'https://instagram.com/ornek.hoca?igsh=1'); assert 'KVKK' in A() and pg.evaluate('!window.__kayit'); cek('k'); pg.check('#aKv'); A()
-            assert pg.evaluate("(d => d.full_name + '|' + d.instagram)(window.__kayit.options.data)") == 'Örnek Öğretmen|ornek.hoca'
+            pg.click('#aShow'); pg.wait_for_timeout(300); assert not pg.is_visible('#aN'); pg.click('#tUp'); assert pg.is_visible('#aN') and not pg.is_visible('#aI') and pg.locator('.rolP [aria-pressed="true"]').count() == 0; A = lambda: (pg.click('#aBtn'), pg.wait_for_timeout(150), pg.inner_text('#aErr'))[2]
+            pg.fill('#aE', 'a@ornek.com'); pg.fill('#aP', 'deneme1'); pg.fill('#aP2', 'deneme1'); assert 'kim olduğunuzu' in A(); cek('k0'); pg.click('#rS'); assert not pg.is_visible('#aI'); pg.fill('#aN', 'Örnek Veli'); pg.check('#aKv'); assert pg.evaluate("document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.rolP button')].every(b => b.scrollWidth <= b.clientWidth)"), 'kayıt taştı'; cek('kv'); A(); assert pg.evaluate("JSON.stringify([window.__kayit.options.data.kind, window.__kayit.options.data.full_name, 'instagram' in window.__kayit.options.data])") == '["student","Örnek Veli",false]'; pg.evaluate('window.__kayit = null'); pg.click('#tUp'); pg.uncheck('#aKv'); pg.fill('#aN', ''); pg.click('#rT'); assert pg.is_visible('#aI'); assert 'Adınızı' in A(); pg.fill('#aN', 'Örnek Öğretmen'); assert 'Instagram' in A(); pg.fill('#aI', 'https://instagram.com/ornek.hoca?igsh=1'); assert 'KVKK' in A() and pg.evaluate('!window.__kayit'); cek('k'); pg.check('#aKv'); A()
+            assert pg.evaluate("(d => d.full_name + '|' + d.instagram + '|' + d.kind)(window.__kayit.options.data)") == 'Örnek Öğretmen|ornek.hoca|undefined'
+        elif rol == 'uye':
+            # e-postayla kaydolan öğrenci / veli: Ödemeler ve Keşfet sorusu yok, ders talebi ve herkese açık kitaplık var
+            pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(700); assert not pg.is_visible('#payTab') and not pg.query_selector('[data-kesgit]') and pg.is_visible('#homeV [data-talep]') and 'Zeynep' in pg.inner_text('#homeV') and 'Hocam' not in pg.inner_text('#homeV'), pg.inner_text('#homeV')[:200]; cek('u')
+            pg.click('#homeV [data-talep]'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3; pg.go_back(); pg.wait_for_timeout(300)
         elif rol == 'ogrenci':
             pg.click('#sProg [data-talep]'); pg.wait_for_timeout(300); pg.click('[data-tsec="0"]'); pg.wait_for_timeout(400); assert pg.is_visible('[data-kdeg]'); sigar('değiştir'); cek('o'); pg.click('[data-kdeg]'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3; pg.click('.ksK >> nth=0'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM')
             for k in range(2): pg.go_back(); pg.wait_for_timeout(300)
