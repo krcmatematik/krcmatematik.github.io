@@ -26,6 +26,14 @@ with sync_playwright() as p:
     # oyun dosyalarının hepsi telefona inmiş olmalı (internetsiz de oynansın)
     oy = [f for f in ('oyun.css', 'oyun.js', 'motor.js', 'motor2.js', 'motor3.js', 'sekil.js', 'g5.js', 'g6.js', 'g7.js', 'g8.js') if not any('oyun/%s?v=' % f in u for u in st.get('urls', []))]
     print('eksik oyun dosyası', oy); ok = ok and not oy
+    # yeni sürüm gelince: form ya da ders talebi açıkken sayfa yenilenmez (yazılanlar gitmez), kapanınca yenilenir
+    pg.reload(); pg.wait_for_function('!!navigator.serviceWorker.controller'); pg.wait_for_timeout(600)
+    pg.evaluate("window.__im = 1; document.getElementById('talV').hidden = false; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(700)
+    kaldi = pg.evaluate('window.__im === 1'); pg.evaluate("document.getElementById('talV').hidden = true; setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 0)"); pg.wait_for_timeout(1500); yeni = pg.evaluate('window.__im === undefined')
+    print('formdayken yenilenmedi', kaldi, 'sonra yenilendi', yeni); ok = ok and kaldi and yeni
+    # kayıt ekranında yazılmış bilgi varken de yenilenmez
+    pg.wait_for_function('!!navigator.serviceWorker.controller'); pg.wait_for_timeout(600); yazili = pg.evaluate("(() => { sessionStorage.removeItem('krcUpd'); window.__im = 1; const v = document.getElementById('authV'); if (v.hidden) return 'kayıt ekranı yok'; const i = v.querySelector('input[type=email]'); i.value = 'ornek@example.com'; navigator.serviceWorker.dispatchEvent(new Event('controllerchange')); return 'var'; })()"); pg.wait_for_timeout(700)
+    kaldi2 = pg.evaluate('window.__im === 1'); print('kayıt ekranı', yazili, 'yazılıyken yenilenmedi', kaldi2); ok = ok and yazili == 'var' and kaldi2
     # sayfa çevrimdışı da açılmalı
     ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(800)
     off = pg.evaluate("!!document.getElementById('authV') || !!document.getElementById('appV')")

@@ -847,3 +847,4 @@ html[data-theme=dark]{--tlB:#17363B;--tl2:#8FD3DE;--tlS:#FF9C90}
 @media (prefers-color-scheme:dark){:root:not([data-theme=light]) #menuScrim .ghost.sil{color:#FF9C8C}}:root[data-theme=dark] #menuScrim .ghost.sil{color:#FF9C8C}
 #menuScrim .mnY{display:flex;gap:18px;justify-content:center;margin:8px 0 0}#menuScrim .mnY a{color:var(--soft);font-size:13px;display:inline-flex;align-items:center;min-height:40px}
 .hr.hk{background:var(--fill);border-radius:12px;padding:4px 10px}.hr.hk .lnk{min-height:40px}
+#edT:focus{outline:none}

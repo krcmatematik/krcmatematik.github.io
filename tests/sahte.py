@@ -1,0 +1,64 @@
+"""Veri testlerinin ortak parçası: gerçek veritabanı gibi davranan sahte sunucu (tarayıcı içinde, localStorage'da) ve küçük bir web sunucusu.
+Ağ ayarları: window.__ag({off, kayip, y401, y403}) — kopuk internet, yazılıp yanıtı kaybolan kayıt, süresi dolan oturum, yetki reddi."""
+import datetime, functools, http.server, json, os, pathlib, threading
+KOK = pathlib.Path(os.environ.get('KOK') or pathlib.Path(__file__).resolve().parent.parent)
+FAKE = r"""
+(function(){
+  const PK = {programs:['user_id'],slots:['user_id','k'],students:['user_id','sid'],lesson_marks:['user_id','d','k'],fees:['user_id','sid'],payments:['id'],lesson_adjust:['user_id','sid','month'],topic_log:['id'],notes:['id'],lesson_requests:['id'],profiles:['user_id']};
+  const oku = () => JSON.parse(localStorage.getItem('FAKEDB') || '{}'), yazDb = d => localStorage.setItem('FAKEDB', JSON.stringify(d));
+  window.__net = JSON.parse(sessionStorage.getItem('NET') || '{"off":false,"kayip":0,"y401":0,"y403":""}');
+  window.__ag = o => { Object.assign(window.__net, o); sessionStorage.setItem('NET', JSON.stringify(window.__net)); if ('off' in o) window.dispatchEvent(new Event(o.off ? 'offline' : 'online')); };
+  Object.defineProperty(navigator, 'onLine', {get: () => !window.__net.off});
+  const user = {id:'u1', email:'test@example.com', is_anonymous:false, user_metadata:{}}, bekle = ms => new Promise(r => setTimeout(r, ms));
+  function q(t){
+    let op = 'select', row = null, F = [], tek = 0, bas = 0, say = false;
+    const calis = async () => {
+      const N = window.__net; await bekle(5 + Math.random() * 60);
+      if (N.off) throw new TypeError('Failed to fetch');
+      if (op !== 'select' && N.y401 > 0) { N.y401--; return {data:null, error:{message:'JWT expired', code:'PGRST301'}, status:401}; }
+      if (op !== 'select' && N.y403 === t) return {data:null, error:{message:'permission denied', code:'42501'}, status:403};
+      const D = oku(), T = D[t] = D[t] || [], uy = r => F.every(f => f(r)); let out = [], er = null;
+      if (op === 'select') out = T.filter(uy).map(r => Object.assign({}, r));
+      else if (op === 'delete') D[t] = T.filter(r => !uy(r));
+      else if (op === 'update') { T.filter(uy).forEach(r => Object.assign(r, row)); out = T.filter(uy).map(r => Object.assign({}, r)); }
+      else {
+        if (PK[t][0] === 'id' && !row.id) row = Object.assign({id: 'srv-' + Math.random().toString(36).slice(2)}, row);
+        if (t === 'notes' && !row.created_at) row = Object.assign({created_at: new Date().toISOString()}, row);
+        const ay = T.find(r => PK[t].every(c => r[c] === row[c]));
+        if (ay && op === 'insert') er = {message:'duplicate key', code:'23505'}; else if (ay) Object.assign(ay, row); else T.push(Object.assign({}, row));
+        out = [Object.assign({}, row)];
+      }
+      if (op !== 'select' && !er) { yazDb(D); if (N.kayip > 0) { N.kayip--; throw new TypeError('Failed to fetch'); } }
+      await bekle(Math.random() * 90);
+      const n = out.length; if (op === 'select') out = out.slice(bas, bas + 1000);   /* gerçek sunucu da tek seferde en çok 1000 satır verir */
+      return {data: er ? null : tek ? (out[0] || null) : out, error: er, status: er ? 409 : 200, count: say ? n : null};
+    };
+    const b = {select(c,o){if(o&&o.count)say=true;return b}, range(a){bas=a;return b}, order(){return b}, limit(){return b}, abortSignal(){return b}, eq(c,v){F.push(r=>r[c]===v);return b}, gte(c,v){F.push(r=>r[c]>=v);return b}, in(c,v){F.push(r=>v.includes(r[c]));return b},
+      insert(r){op='insert';row=r;return b}, upsert(r){op='upsert';row=r;return b}, update(r){op='update';row=r;return b}, delete(){op='delete';return b}, maybeSingle(){tek=1;return b}, single(){tek=1;return b},
+      then(ok,bad){return calis().then(ok,bad)}};
+    return b;
+  }
+  const res = d => Promise.resolve({data:d,error:null});
+  window.supabase = {createClient(){ return { auth: {onAuthStateChange(cb){ setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} }, getSession(){return res({session:{user}})}, signOut(){return res(null)}, refreshSession(){return res({session:{user}})}},
+    from:q, rpc(){return res(null)}, storage:{from(){return window.__depo || {}}} } }};
+})();
+"""
+class _Sessiz(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+def sunucu():
+    s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_Sessiz, directory=str(KOK))); threading.Thread(target=s.serve_forever, daemon=True).start()
+    return 'http://127.0.0.1:%d/' % s.server_port
+def ac(p, url, db, saat=None, boyut=(1000, 900)):
+    """Temiz tarayıcı oturumu açar. saat: '2026-12-24T20:00:00' (Türkiye saati) verilirse saat oradan işler."""
+    br = p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
+    cx = br.new_context(viewport={'width': boyut[0], 'height': boyut[1]}, service_workers='block', timezone_id='Europe/Istanbul'); pg = cx.new_page()
+    hata = []; pg.on('pageerror', lambda e: hata.append(str(e)[:300])); pg.cevap = True; pg.sorulan = []
+    def sor(d): pg.sorulan.append(d.message); d.accept() if pg.cevap else d.dismiss()   # pg.cevap = False: “Vazgeç”
+    pg.on('dialog', sor)
+    pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith((url, 'data:', 'blob:')) else r.abort())
+    if saat: pg.clock.install(time=datetime.datetime.fromisoformat(saat + '+03:00')); pg.clock.resume()
+    pg.add_init_script("try{localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'u1'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'u1',role:'teacher'}));if(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % json.dumps(json.dumps(db)))
+    pg.add_init_script(FAKE); pg.goto(url); pg.wait_for_selector('#appV:not([hidden])')
+    return br, pg, hata
+def vt(pg): return pg.evaluate("JSON.parse(localStorage.getItem('FAKEDB'))")
+def sekme(pg, ad, bekle=350): pg.evaluate("t => document.querySelector('#tabbar button[data-page=' + t + ']').click()", ad); pg.wait_for_timeout(bekle)

@@ -1,70 +1,38 @@
 """Veri kaybı testi: gerçek veritabanı gibi davranan sahte sunucuyla (gecikme, internet kopması, yanıtı kaybolan kayıt, geçici 401)
 rastgele ders ekleme, saat değiştirme, silme, işaretleme ve yenileme yapar; ekran, sunucu ve beklenen hâl hep aynı olmalı.
 Kullanım: python3 tests/veri_test.py [tohum] [adım]"""
-import functools, http.server, json, os, pathlib, random, sys, threading
+import random, sys
 from playwright.sync_api import sync_playwright
-KOK = pathlib.Path(__file__).resolve().parent.parent
+from sahte import ac as oturum, sunucu
 TOHUM = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 ADIM = int(sys.argv[2]) if len(sys.argv) > 2 else 60
-FAKE = r"""
-(function(){
-  const PK = {programs:['user_id'],slots:['user_id','k'],students:['user_id','sid'],lesson_marks:['user_id','d','k'],fees:['user_id','sid'],payments:['id'],lesson_adjust:['user_id','sid','month'],topic_log:['id'],notes:['id'],lesson_requests:['id'],profiles:['user_id']};
-  const oku = () => JSON.parse(localStorage.getItem('FAKEDB') || '{}'), yazDb = d => localStorage.setItem('FAKEDB', JSON.stringify(d));
-  window.__net = JSON.parse(sessionStorage.getItem('NET') || '{"off":false,"kayip":0,"y401":0}');
-  window.__ag = o => { Object.assign(window.__net, o); sessionStorage.setItem('NET', JSON.stringify(window.__net)); if ('off' in o) window.dispatchEvent(new Event(o.off ? 'offline' : 'online')); };
-  Object.defineProperty(navigator, 'onLine', {get: () => !window.__net.off});
-  const user = {id:'u1', email:'test@example.com', is_anonymous:false, user_metadata:{}}, bekle = ms => new Promise(r => setTimeout(r, ms));
-  function q(t){
-    let op = 'select', row = null, F = [], tek = 0;
-    const calis = async () => {
-      const N = window.__net; await bekle(5 + Math.random() * 60);
-      if (N.off) throw new TypeError('Failed to fetch');
-      if (op !== 'select' && N.y401 > 0) { N.y401--; return {data:null, error:{message:'JWT expired', code:'PGRST301'}, status:401}; }
-      const D = oku(), T = D[t] = D[t] || [], uy = r => F.every(f => f(r)); let out = [], er = null;
-      if (op === 'select') out = T.filter(uy).map(r => Object.assign({}, r));
-      else if (op === 'delete') D[t] = T.filter(r => !uy(r));
-      else if (op === 'update') T.filter(uy).forEach(r => Object.assign(r, row));
-      else { const ay = T.find(r => PK[t].every(c => r[c] === row[c])); if (ay && op === 'insert') er = {message:'duplicate key', code:'23505'}; else if (ay) Object.assign(ay, row); else T.push(Object.assign({}, row)); }
-      if (op !== 'select' && !er) { yazDb(D); if (N.kayip > 0) { N.kayip--; throw new TypeError('Failed to fetch'); } }
-      await bekle(Math.random() * 90);
-      return {data: tek ? (out[0] || null) : out, error: er, status: er ? 409 : 200};
-    };
-    const b = {select(){return b}, order(){return b}, limit(){return b}, abortSignal(){return b}, eq(c,v){F.push(r=>r[c]===v);return b}, gte(c,v){F.push(r=>r[c]>=v);return b}, in(c,v){F.push(r=>v.includes(r[c]));return b},
-      insert(r){op='insert';row=r;return b}, upsert(r){op='upsert';row=r;return b}, update(r){op='update';row=r;return b}, delete(){op='delete';return b}, maybeSingle(){tek=1;return b}, single(){tek=1;return b},
-      then(ok,bad){return calis().then(ok,bad)}};
-    return b;
-  }
-  const res = d => Promise.resolve({data:d,error:null});
-  window.supabase = {createClient(){ return { auth: {onAuthStateChange(cb){ setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} }, getSession(){return res({session:{user}})}, signOut(){return res(null)}, refreshSession(){return res({session:{user}})}},
-    from:q, rpc(){return res(null)}, storage:{from(){return {}}} } }};
-})();
-"""
 GUN = ['pzt', 'sal', 'car', 'per', 'cum', 'cmt', 'paz']
-AD = ['Ela', 'Kerem', 'Mira', 'Öznur', 'Elif İkra', 'Ada', 'Enes', 'Umut Osman']
+AD = ['Ela', 'Kerem', 'Lina', 'Özlem', 'Elif İnci', 'Arda', 'Emir', 'Umut Deniz']
 def main():
-    R = random.Random(TOHUM); launch = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
+    R = random.Random(TOHUM)
     saat = {g: ([['16:30', '17:20'], ['17:30', '18:20'], ['19:00', '20:00']] if g != 'paz' else []) for g in GUN}; ders = {}; isaret = {}
-    class Sus(http.server.SimpleHTTPRequestHandler):
-        def log_message(self, *a): pass
-    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Sus, directory=str(KOK))); threading.Thread(target=srv.serve_forever, daemon=True).start(); URL = 'http://127.0.0.1:%d/' % srv.server_port
     with sync_playwright() as p:
-        br = p.chromium.launch(**launch); cx = br.new_context(viewport={'width': 1000, 'height': 900}, service_workers='block'); pg = cx.new_page(); hata = []; pg.on('pageerror', lambda e: hata.append(str(e))); pg.on('dialog', lambda d: d.accept())
-        pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith((URL, 'data:', 'blob:')) else r.abort())
-        pg.add_init_script("try{localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'u1'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'u1',role:'teacher'}));if(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % json.dumps(json.dumps({'programs': [{'user_id': 'u1', 'hours': {g: ['-'.join(x) for x in v] for g, v in saat.items()}, 'invite_code': 'x-y-z', 'greet_name': 'Ali'}]})))
-        pg.add_init_script(FAKE); pg.goto(URL)
+        br, pg, hata = oturum(p, sunucu(), {'programs': [{'user_id': 'u1', 'hours': {g: ['-'.join(x) for x in v] for g, v in saat.items()}, 'invite_code': 'x-y-z', 'greet_name': 'Ali'}]})
         J = pg.evaluate
         def ac():
             pg.wait_for_function("document.querySelector('#tFeed .slot') || document.querySelector('#appV:not([hidden])')"); J("document.querySelector('#tabbar button[data-page=prog]').click()"); pg.wait_for_timeout(250)
         def hafta(g): return J("i => { const n = new Date(); n.setHours(12,0,0,0); n.setDate(n.getDate() - ((n.getDay() + 6) %% 7) + i); return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0'); }".replace('%%', '%'), GUN.index(g))
         k = lambda g, s: g + '-' + s.replace(':', '')
         def ekran(): return J("(() => { const o = {}; document.querySelectorAll('#tFeed .post:not(.clone) .slot').forEach(s => { const n = s.querySelector('.nm'); o[s.dataset.k] = s.classList.contains('f') ? n.textContent.trim() : ''; }); return o; })()")
+        def yeri(g, y):
+            # işaretin yeri: kendi saati; orada başka öğrencinin işareti varsa aynı öğrencinin o gün eski saatinde kalmış işareti
+            hf = hafta(g); ad = ders[y]
+            if isaret.get(hf + '|' + y, ('', ad))[1] == ad or sum(1 for a, b in ders.items() if a[:3] == g and b == ad) > 1: return hf + '|' + y
+            return min([x for x in isaret if x.startswith(hf) and isaret[x][1] == ad and ders.get(x[11:]) != ad], default=hf + '|' + y)
         def denetle(adim, sunucu):
             bek = {k(g, x[0]): ders.get(k(g, x[0]), '') for g in GUN for x in saat[g]}
+            im = J("(() => { const o = {}; document.querySelectorAll('#tFeed .post:not(.clone) .slot.f').forEach(s => { o[s.dataset.k] = s.classList.contains('done') ? 'done' : s.classList.contains('cancel') ? 'cancel' : ''; }); return o; })()"); bi = {y: (lambda m: m[0] if m and m[1] == ders[y] else '')(isaret.get(yeri(y[:3], y))) for y in ders}
+            assert im == bi, (TOHUM, adim, 'EKRANDAKİ İŞARET', {a: (bi.get(a), im.get(a)) for a in set(bi) | set(im) if bi.get(a) != im.get(a)}, isaret, gecmis[-6:])
             e = ekran(); assert e == bek, (TOHUM, adim, 'EKRAN', {a: (bek.get(a), e.get(a)) for a in set(bek) | set(e) if bek.get(a) != e.get(a)}, gecmis[-6:])
             if sunucu:
                 pg.wait_for_function("!JSON.parse(localStorage.getItem('krcQueue') || '[]').length", timeout=30000); pg.wait_for_timeout(150)
                 D = J("JSON.parse(localStorage.getItem('FAKEDB'))"); s = {r['k']: r['name'] for r in D.get('slots', [])}; assert s == ders, (TOHUM, adim, 'SUNUCU', s, ders, gecmis[-6:])
-                m = {r['d'] + '|' + r['k']: r['status'] for r in D.get('lesson_marks', [])}; assert m == isaret, (TOHUM, adim, 'İŞARET', m, isaret, gecmis[-6:])
+                m = {r['d'] + '|' + r['k']: (r['status'], r['name']) for r in D.get('lesson_marks', [])}; assert m == isaret, (TOHUM, adim, 'İŞARET', m, isaret, gecmis[-6:])
                 h = {g: sorted(v) for g, v in D['programs'][0]['hours'].items()}; assert h == {g: sorted('-'.join(x) for x in saat[g]) for g in GUN}, (TOHUM, adim, 'SAAT', h)
         gecmis = []; ac()
         for i in range(ADIM):
@@ -82,12 +50,10 @@ def main():
                     yeni = {}; ym = {}; hf = hafta(g)
                     for a, b in es.items():
                         if k(g, a) not in ders: continue   # derssiz saatin eski işareti yerinde kalır
-                        yeni[k(g, b)] = ders.pop(k(g, a))
-                        if hf + '|' + k(g, a) in isaret: ym[hf + '|' + k(g, b)] = isaret.pop(hf + '|' + k(g, a))
+                        ad = yeni[k(g, b)] = ders.pop(k(g, a)); x = hf + '|' + k(g, a)
+                        if x in isaret and isaret[x][1] == ad: ym[x] = (hf + '|' + k(g, b), isaret.pop(x))   # yalnızca o öğrencinin işareti dersle gider
                     ders.update(yeni)
-                    for a, b in ym.items():
-                        if a in isaret: raise SystemExit('atlandı: hedefte eski işaret var')   # uygulama hedefteki işareti korur; modelde ayrıca izlenmez
-                        isaret[a] = b
+                    for x, (y, v) in ym.items(): isaret[x if y in isaret else y] = v   # yeni saatte başka işaret varsa eski yerinde kalır, ekran yine gösterir
                 if is_ == 'saat':
                     es = {}
                     for j in R.sample(range(len(L)), R.randint(1, len(L))):
@@ -106,8 +72,9 @@ def main():
                 J("document.querySelector('#hF').requestSubmit()"); assert not J("document.querySelector('#hScrim').classList.contains('open')"), (TOHUM, i, 'saat kaydı reddedildi', pg.inner_text('#hE')); saat[g].sort()
             elif is_ == 'isaret' and dolu:
                 g, x = R.choice(dolu); y = k(g, x[0]); st = R.choice(['done', 'cancel']); hf = hafta(g) + '|' + y; J("([k, s]) => document.querySelector(`#tFeed .post:not(.clone) .slot[data-k=\"${k}\"] [data-mark=\"${s}\"]`).click()", [y, st]); gecmis[-1] += ' ' + hf + ' ' + st
-                if isaret.get(hf) == st: del isaret[hf]
-                else: isaret[hf] = st
+                yer = yeri(g, y)
+                if isaret.get(yer) == (st, ders[y]): del isaret[yer]
+                else: isaret[yer] = (st, ders[y])
             elif is_ == 'ag': J("window.__ag({off: !window.__net.off})")
             elif is_ == 'kayip': J("window.__ag({kayip: 1})")
             elif is_ == '401': J("window.__ag({y401: 1})")

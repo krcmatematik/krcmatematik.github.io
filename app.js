@@ -247,6 +247,13 @@ let userOut = false, sessWait = false, sessGone = false;
 const GK = 'krcGuest'; /* bu cihazda son kullanılan misafir hesabının türü */
 const QK = 'krcQueue';
 let queue = (() => { try { return JSON.parse(localStorage.getItem(QK) || '[]') || []; } catch (e) { return []; } })(); queue.forEach(o => { delete o.gid; });
+/* sunucu tek istekte en çok 1000 satır verir: kayıt sayısı bunu geçince kalanı da istenir (yoksa bazı ✓'ler ve ödemeler sessizce eksik gelirdi) */
+async function tumu(yap) {
+  const r = await yap(); if (r.error || !(r.count > (r.data || []).length)) return r;
+  let t = r.data || [];
+  while (t.length < r.count) { const s = await yap().range(t.length, t.length + 999); if (s.error) return s; if (!(s.data || []).length) break; t = t.concat(s.data); }
+  return { data: t, error: null };
+}
 async function loadAll(quiet) {
   if (!sb || !me || loading || uiMode !== 'teacher') return; loading = true;
   const uid = me.id; let yine = false;
@@ -261,9 +268,9 @@ async function loadAll(quiet) {
       sb.from('students').select('sid,name,date,topic,hw,hw_done,phone'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
       sb.from('fees').select('sid,name,monthly,per_lesson,pay_mode'),
-      sb.from('payments').select('id,sid,name,amount,month,paid_on,note,lessons,upto,owed,created_at,left,rest').order('paid_on', { ascending: false }),
-      sb.from('lesson_marks').select('d,k,sid,name,status').gte('d', ymd(since)),
-      sb.from('lesson_adjust').select('sid,month,extra')
+      tumu(() => sb.from('payments').select('id,sid,name,amount,month,paid_on,note,lessons,upto,owed,created_at,left,rest', { count: 'exact' }).order('paid_on', { ascending: false }).order('id')),
+      tumu(() => sb.from('lesson_marks').select('d,k,sid,name,status', { count: 'exact' }).gte('d', ymd(since)).order('d', { ascending: false }).order('k')),
+      tumu(() => sb.from('lesson_adjust').select('sid,month,extra', { count: 'exact' }).order('sid').order('month'))
     ]);
     if (p.error || s.error || t.error) throw (p.error || s.error || t.error);
     /* yükleme sürerken bir şey kaydedildiyse gelen veri eskidir: ekrandakinin üstüne yazılmaz, yeniden yüklenir */
@@ -303,6 +310,20 @@ async function loadAll(quiet) {
 const refresh = q => uiMode === 'student' ? loadStudent(q) : uiMode === 'public' ? loadPublic() : loadAll(q);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); });
 let tick = 0;
+/* gece yarısını açık geçiren ya da ertesi gün arka plandan dönen uygulama yeni güne geçer; yoksa dünün kutusu “Bugün” görünür ve ✓ yanlış haftaya yazılır */
+let cizGun = ymd(new Date());
+function gunKontrol() {
+  const g = ymd(new Date()); if (g === cizGun) return false;
+  if (mSel === cizGun.slice(0, 7)) mSel = g.slice(0, 7);
+  cizGun = g; if (KT.day !== g) { KT.rounds = 0; KT.day = g; tmSave(); }
+  if (uiMode === 'teacher' && !$('appV').hidden) { delete feedYer.tFeed; render(); if (page === 'kos') renderKos(); }
+  else if (uiMode === 'student' && stuData && !$('stuV').hidden) { delete feedYer.sFeed; renderStudent(); }
+  return true;
+}
+setInterval(gunKontrol, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) gunKontrol(); });
+/* tam gece yarısı dokunulursa: eski günün düğmesi işlem yapmaz, önce ekran yenilenir */
+$('todayV').addEventListener('click', e => { if (!gunKontrol()) return; e.preventDefault(); e.stopImmediatePropagation(); toast('Yeni güne geçildi, program yenilendi.'); }, true);
 setInterval(() => { tick++; if (uiMode === 'student' && tick % 3) return; if (!document.hidden && me && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
 /* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
 function netState() {
@@ -361,7 +382,7 @@ function render() {
       if (!big) { total++; if (v) { full++; names.add(v.name); } }
       if (v) n++;
       const hit = q && v && v.name.toLocaleLowerCase('tr').includes(q);
-      const mkS = big && v ? (marks[weekDate(i) + '|' + k] || {}).status : '';
+      const mkS = big && v ? isaretOf(weekDate(i), k) : '';
       const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '') + (big && v && !(hide && i !== today) ? ' hm' : '');
       const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}" title="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}">✓</span>${studs[sid(v.name)] && studs[sid(v.name)].phone ? `<span role="button" tabindex="0" class="mb tel" data-tel aria-label="${esc(v.name)} telefon" title="Ara">${TELI}</span>` : ''}<span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}" title="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}">${selfStu() ? '↻' : '✕'}</span></span>` : '';
       const st = v && studs[sid(v.name)];
@@ -643,7 +664,10 @@ async function flushRun() {
     if (navigator.onLine === false) r = { error: new Error('network') };
     else { o.gid = true; try { r = await runOp(o); } catch (e) { r = { error: e }; } delete o.gid; }
     if (r.error && o.a === 'insert' && String(r.error.code) === '23505') r = { error: null };   /* önceki denemede ulaşmış */
-    if (r.error && geciciErr(r)) {
+    /* oturum açıkken 6 kez “yetki yok” denirse bu değişiklik hiç kabul edilmeyecek demektir; arkasındakileri bekletmesin (oturum süresi dolması, 401, buna girmez) */
+    let red = false;
+    if (r.error && (String(r.status) === '403' || String(r.error.code) === '42501')) { let ot = null; try { ot = (await sb.auth.getSession()).data.session; } catch (e) {} if (ot && ot.user && ot.user.id === uid) { o.red = (o.red || 0) + 1; red = o.red >= 6; } }
+    if (r.error && !red && geciciErr(r)) {
       queue.filter(benimOp).forEach(x => bitir(x, { error: null, queued: true })); saveQ();
       flushBek = Math.min(30000, flushBek ? flushBek * 2 : 2000); if (navigator.onLine !== false) flushT = setTimeout(flushQ, flushBek);
       return false;
@@ -652,24 +676,43 @@ async function flushRun() {
     if (!bitir(o, r) && r.error) { toast('Bekleyen bir değişiklik kaydedilemedi, liste yenilendi.'); lastSig = ''; }
   }
 }
-async function setMark(k, di, status, undoing) {
-  const v = slots[k]; if (!v || !sb || !me) return;
-  const d = weekDate(di), key = d + '|' + k, old = marks[key];
-  /* undoing: geri alma — status null ise işareti kaldır */
-  if (undoing && !status && !old) return;
-  const clear = undoing ? !status : old && old.status === status; buzz();
-  if (clear) delete marks[key]; else marks[key] = { sid: sid(v.name), name: v.name, status };
-  render(); saveCache();
-  let r;
+/* öğrencinin o gün, artık dersi olmayan bir saatinde kalmış işaretleri */
+const eskiIs = (d, id) => Object.keys(marks).filter(x => x.slice(0, 10) === d && marks[x].sid === id && !(slots[x.slice(11)] && sid(slots[x.slice(11)].name) === id)).sort();
+/* dersin o günkü işaretinin yeri: kendi saati. Saati sonradan değişen dersin işareti eski saatinde bırakıldıysa (parası alınmış ya da yeni saatinde başka öğrencinin işareti var) orası */
+function isaretYeri(d, k) {
+  const v = slots[k], y = d + '|' + k; if (!v) return y;
+  const id = sid(v.name), m = marks[y]; if (m && m.sid === id) return y;
+  if (Object.keys(slots).filter(x => x.slice(0, 3) === k.slice(0, 3) && sid(slots[x].name) === id).length > 1) return y;
+  const a = eskiIs(d, id)[0]; return a && (m || markStamp(a) <= sonKesim(id)) ? a : y;
+}
+/* yalnızca bu öğrencinin işareti gösterilir; saate sonradan başka öğrenci yazıldıysa öncekinin ✓'si ona geçmez */
+const isaretOf = (d, k) => { const m = marks[isaretYeri(d, k)]; return m && slots[k] && m.sid === sid(slots[k].name) ? m.status : ''; };
+/* işareti olduğu gibi yazar (m yoksa siler); kaydedilemezse eski hâline döner */
+async function isaretYaz(key, m) {
+  const d = key.slice(0, 10), k = key.slice(11), old = marks[key];
+  if (m) marks[key] = m; else delete marks[key];
+  render(); saveCache(); let r;
   try {
-    r = clear ? await dbOp({ t: 'lesson_marks', a: 'delete', m: { d, k }, key: key })
-              : await dbOp({ t: 'lesson_marks', a: 'upsert', row: { user_id: me.id, d, k, sid: sid(v.name), name: v.name, status, updated_at: new Date().toISOString() }, key: key });
+    r = m ? await dbOp({ t: 'lesson_marks', a: 'upsert', row: { user_id: me.id, d, k, sid: m.sid, name: m.name, status: m.status, updated_at: new Date().toISOString() }, key })
+          : await dbOp({ t: 'lesson_marks', a: 'delete', m: { d, k }, key });
   } catch (e) { r = { error: e }; }
-  if (r.error) { if (old) marks[key] = old; else delete marks[key]; render(); saveCache(); toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
-  if (undoing) { toast('İşaret geri alındı'); return; }
-  const back = () => setMark(k, di, old ? old.status : null, true);
+  if (!r.error) return true;
+  if (old) marks[key] = old; else delete marks[key]; render(); saveCache(); toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return false;
+}
+async function setMark(k, di, status) {
+  const v = slots[k]; if (!v || !sb || !me) return;
+  const key = isaretYeri(weekDate(di), k), id = sid(v.name), old = marks[key] || null, baska = !!old && old.sid !== id;
+  const isAd = x => selfStu() ? (x === 'done' ? '“çalıştım”' : '“telafi”') : (x === 'done' ? '“ders yapıldı”' : '“ders iptal”');
+  if (baska && !confirm(`Bu saatte ${fmtD(key.slice(0, 10))} günü ${old.name} için ${isAd(old.status)} işareti var. Silinip ${v.name} için işaretlensin mi?`)) return;
+  const clear = !!old && !baska && old.status === status;
+  /* aynı gün eski saatinde ✓ kalmış: ders taşındıysa ikinci kez sayılmasın, gerçekten ikinci dersse sayılsın */
+  const a = status === 'done' && !clear && eskiIs(key.slice(0, 10), id).find(x => x !== key && marks[x].status === 'done');
+  if (a && !confirm(`${v.name} için ${fmtD(a.slice(0, 10))} günü ${kSaat(a.slice(11))} saatinde zaten ${isAd('done')} işareti var.\n\nBu ikinci bir ders mi? Tamam derseniz ikisi de sayılır.`)) return;
+  buzz();
+  if (!(await isaretYaz(key, clear ? null : { sid: id, name: v.name, status }))) return;
+  const back = async () => { if (await isaretYaz(key, old)) toast('İşaret geri alındı'); };
   if (clear) { toast((old.status === 'done' ? '✓' : selfStu() ? '↻' : '✕') + ' ' + v.name + ' · işaret kaldırıldı', back); return; }
-  toast(selfStu() ? (status === 'done' ? '✓ ' + v.name + ' · çalıştım' : '↻ ' + v.name + ' · telafisini yapacağım') : (status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' + (fees[sid(v.name)] && fees[sid(v.name)].pesin && fees[sid(v.name)].per > 0 ? ' · ' + money(fees[sid(v.name)].per) + ' ödendi' : '') : '✕ ' + v.name + ' · ders iptal'), back);
+  toast(selfStu() ? (status === 'done' ? '✓ ' + v.name + ' · çalıştım' : '↻ ' + v.name + ' · telafisini yapacağım') : (status === 'done' ? '✓ ' + v.name + ' · ders yapıldı' + (fees[id] && fees[id].pesin && fees[id].per > 0 ? ' · ' + money(fees[id].per) + ' ödendi' : '') : '✕ ' + v.name + ' · ders iptal'), back);
 }
 const doneOf = k => Math.max(0, monthMarks(k, 'done') + (adj[k + '|' + mSel] || 0));
 const monthMarks = (k, st) => Object.entries(marks).filter(([key, m]) => key.startsWith(mSel) && m.sid === k && m.status === st).length;
@@ -681,7 +724,7 @@ $('appV').addEventListener('click', e => {
   const mbt = e.target.closest('[data-mark]');
   if (mbt) { const sb2 = mbt.closest('.slot'); if (sb2) setMark(sb2.dataset.k, +sb2.dataset.d, mbt.dataset.mark); return; }
   const b = e.target.closest('.slot'); if (!b) return;
-  if (hide && +b.dataset.d !== (new Date().getDay() + 6) % 7) { toast('Bilgiler gizli. Görmek için “Öğrenci bilgilerini göster”e dokunun.'); return; }
+  if (hide && +b.dataset.d !== (new Date().getDay() + 6) % 7) { toast('Bilgiler gizli. Görmek için yandaki göz simgesine dokunun.'); return; }
   if (b.classList.contains('f') && b.querySelector('.mk')) {
     const key = b.dataset.k + '|' + b.dataset.d;
     if (tapT && tapK === key) { clearTimeout(tapT); tapT = null; popCheck(b); if (!b.classList.contains('done')) setMark(b.dataset.k, +b.dataset.d, 'done'); else buzz(); return; }
@@ -699,19 +742,37 @@ function openSlot(b) {
   cur = b.dataset.k; const v = slots[cur];
   $('edT').textContent = DAYS[+b.dataset.d][1]; $('edP').textContent = b.dataset.s;
   $('edN').value = v ? v.name : ''; $('edO').checked = !!(v && v.online); $('edX').value = v ? (v.note || '') : '';
-  $('edT2').value = $('edT2').dataset.ilk = ''; fillLast(v ? v.name : '');
+  ['edT2', 'edK', 'edH', 'edD'].forEach(i => { $(i).value = $(i).dataset.ilk = ''; }); delete $('edD').dataset.elle; fillLast(v ? v.name : '');
   $('edC').hidden = !v; $('edE').textContent = '';
-  $('scrim').classList.add('open'); setTimeout(() => $('edN').focus(), 50);
+  $('scrim').classList.add('open');
+  /* imleç yalnızca boş saatte ad kutusuna gider ve kullanıcı bir kutuya dokunduysa elinden alınmaz (yazdığı, öğrencinin adına karışmasın) */
+  if (!v) odakla('edN', 'edF'); else { $('edT').tabIndex = -1; $('edT').focus({ preventScroll: true }); }
   showStuCode(v ? v.name : '');
+}
+const odakla = (id, kap) => setTimeout(() => { const a = document.activeElement; if (!(a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && $(kap).contains(a))) $(id).focus(); }, 50);
+/* öğrencinin son ders günü: bugün ya da en yakın geçmiş ders günü (haftada birkaç dersi olabilir) */
+function sonDersGunu(name) {
+  const id = sid(name), bug = (new Date().getDay() + 6) % 7; let en = 7;
+  Object.keys(slots).forEach(k => { if (sid(slots[k].name) === id) en = Math.min(en, (bug - ALL.findIndex(a => a[0] === k.slice(0, 3)) + 7) % 7); });
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - en % 7); return ymd(d);
 }
 function fillLast(name) {
   const st = name ? studs[sid(name)] : null;
-  $('edD').value = st && st.date ? st.date : ymd(new Date());
   { const t = $('edT2'); if (st && st.phone) { t.value = st.phone; t.dataset.ilk = st.phone; } else { if (!name || t.value === t.dataset.ilk) t.value = ''; t.dataset.ilk = ''; } } /* ad değişince önceki öğrencinin numarası yenisine geçmesin; yeni yazılan numara silinmesin */
-  $('edK').value = st ? (st.topic || '') : ''; $('edH').value = st ? (st.hw || '') : '';
+  /* dokunulmamış kutular öğrencinin bilgisiyle dolar; elle yazılan konu, ödev ve tarih ad düzeltilince silinmez */
+  const koy = (i, v) => { const e = $(i); if (e.value.trim() === (e.dataset.ilk || '').trim()) e.value = v; e.dataset.ilk = v; };
+  koy('edK', st ? (st.topic || '') : ''); koy('edH', st ? (st.hw || '') : '');
+  const D = $('edD'); D.dataset.ilk = st && st.date ? st.date : ''; konuTarih();
 }
+/* yeni konu ya da ödev yazılınca tarih kendiliğinden son ders gününe gelir; elle seçilen tarihe dokunulmaz */
+function konuTarih() {
+  const D = $('edD'), ilk = D.dataset.ilk || ''; if (D.dataset.elle) return;
+  const ayni = ['edK', 'edH'].every(i => $(i).value.trim() === ($(i).dataset.ilk || '').trim());
+  const g = ayni ? '' : sonDersGunu($('edN').value.trim()); D.value = ayni ? (ilk || ymd(new Date())) : ilk > g ? ilk : g;
+}
+['edK', 'edH'].forEach(i => $(i).addEventListener('input', konuTarih)); $('edD').addEventListener('input', () => { $('edD').dataset.elle = '1'; });
 $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
-const close = () => { $('scrim').classList.remove('open'); cur = null; };
+const close = () => { $('scrim').classList.remove('open'); cur = null; const a = document.activeElement; if (a && $('edF').contains(a)) a.blur(); };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
@@ -774,6 +835,9 @@ $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close()
 $('edN').addEventListener('input', () => $('edE').textContent = ''); $('edT2').addEventListener('input', () => $('edE').textContent = '');
 $('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const rp = [...f.children].filter(p => !p.classList.contains('clone')), k = rp.findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +rp[k].dataset.day); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
+
+/* pencereler hep en üstten açılır; bir önceki açılışta kaydırılan yerde kalmaz */
+document.querySelectorAll('.scrim').forEach(s => { let acikti = false; new MutationObserver(() => { const o = s.classList.contains('open'), h = s.querySelector('.sheet'); if (o && !acikti && h) h.scrollTop = 0; acikti = o; }).observe(s, { attributes: true, attributeFilter: ['class'] }); });
 
 /* ---------- hours editor ---------- */
 let draft = null;
@@ -843,9 +907,9 @@ $('hF').addEventListener('submit', async e => {
   Object.keys(eskiS).forEach(k => { if (!tasi[k] && !hSil.has(k)) yeniS[k] = eskiS[k]; });
   Object.keys(tasi).forEach(k => { yeniS[tasi[k]] = eskiS[k]; });
   /* bu haftanın ✓ / ✕ işaretleri de dersle gider; yoksa ders işaretsiz görünür ve ikinci kez sayılabilir */
-  const hafta = weekDate(0), tasM = Object.keys(eskiM).filter(x => x.slice(0, 10) >= hafta && tasi[x.slice(11)]);
+  const hafta = weekDate(0), tasM = Object.keys(eskiM).filter(x => x.slice(0, 10) >= hafta && tasi[x.slice(11)] && eskiM[x].sid === sid(eskiS[x.slice(11)].name));
   const yeniK = x => x.slice(0, 11) + tasi[x.slice(11)];
-  tasM.forEach(x => { delete yeniM[x]; }); const gidenM = tasM.filter(x => { const y = yeniK(x), m = eskiM[x], c = (paysOf(m.sid)[0] ? payCut(paysOf(m.sid)[0]) : ''); /* ödemesi alınmış ders yeni saatiyle ödenmemiş sayılmasın */ if (yeniM[y] || (markStamp(x) <= c && markStamp(y) > c)) { yeniM[x] = m; return false; } yeniM[y] = m; return true; });
+  tasM.forEach(x => { delete yeniM[x]; }); const gidenM = tasM.filter(x => { const y = yeniK(x), m = eskiM[x], c = sonKesim(m.sid); /* ödemesi alınmış ders yeni saatiyle ödenmemiş sayılmasın */ if (yeniM[y] || (markStamp(x) <= c && markStamp(y) > c)) { yeniM[x] = m; return false; } yeniM[y] = m; return true; });
   Object.keys(tasi).forEach(k => { const y = tasi[k], v = eskiS[k]; ops.push({ t: 'slots', a: 'upsert', row: { user_id: me.id, k: y, name: v.name, online: !!v.online, note: v.note || '', updated_at: ts() }, key: y }); });
   gidenM.forEach(x => { const y = yeniK(x), m = eskiM[x]; ops.push({ t: 'lesson_marks', a: 'upsert', row: { user_id: me.id, d: y.slice(0, 10), k: y.slice(11), sid: m.sid, name: m.name, status: m.status, updated_at: ts() }, key: y }); });
   ops.push({ t: 'programs', a: 'upsert', row: { user_id: me.id, hours: out, updated_at: ts() }, key: 'hours' });
@@ -888,10 +952,10 @@ $('pF').addEventListener('submit', async e => {
   if (pDraft === avatar) { closePic(); return; }
   if (!sb) { $('pE').textContent = 'İnternete bağlanılamadı, birazdan tekrar deneyin.'; return; }
   $('pSave').disabled = true;
-  const r = await yaz(sb.from('programs').upsert({ user_id: me.id, avatar: pDraft, updated_at: new Date().toISOString() }));
+  const yeniF = pDraft, r = await yaz(sb.from('programs').upsert({ user_id: me.id, avatar: yeniF, updated_at: new Date().toISOString() }));
   $('pSave').disabled = false;
   if (r.error) { $('pE').textContent = 'Fotoğraf kaydedilemedi, tekrar deneyin.'; return; }
-  avatar = pDraft; applyAvatar(); saveCache(); closePic();
+  avatar = yeniF; applyAvatar(); saveCache(); closePic();
   toast(avatar ? 'Fotoğrafınız kaydedildi' : 'KRC logosuna dönüldü');
 });
 
@@ -1226,7 +1290,10 @@ function ntFileShow() {
   const th = ntFileSel ? ntThumb : (!ntFileGone && curNote && curNote.file_path ? okThumb(curNote.thumb) : null);
   $('ntTh').hidden = !th; if (th) $('ntTh').src = th; else $('ntTh').removeAttribute('src');
 }
+/* ntNo: açılan formun sırası; ntId: yeni notun kimliği (yanıtı kaybolan kayıt tekrar denenince ikinci kez eklenmesin); ntYuk: yüklenmiş ama kaydı yazılamamış dosya */
+let ntNo = 0, ntId = '', ntYuk = null, yukleme = 0;
 function openNote(n, pre) {
+  ntNo++; ntId = uuid();
   curNote = n || null; ntFileSel = null; ntFileGone = false; ntThumb = null;
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
   $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükleyin ya da bağlantı ekleyin; sınıf ve konu seçerseniz kitaplıkta o klasörde görünür.';
@@ -1301,31 +1368,40 @@ $('ntF').addEventListener('submit', async e => {
   if (!body && !ntFileSel && !keepOld && !link) { E.textContent = 'Bir PDF seçin, bağlantı ekleyin ya da not yazın.'; return; }
   if (!sb) { E.textContent = 'İnternete bağlanılamadı, birazdan tekrar deneyin.'; return; }
   const btn = $('ntF').querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = ntFileSel ? 'Yükleniyor…' : 'Kaydediliyor…';
-  let newPath = null;
+  /* yükleme sürerken pencere kapatılıp başka bir not açılabilir: bundan sonra yalnızca gönderilen formun bilgileri kullanılır */
+  const cn = curNote, fs = ntFileSel, th0 = ntThumb, gone = ntFileGone, no = ntNo, nid = ntId, acik = () => no === ntNo;
+  let newPath = null; yukleme++;
   try {
     const row = { body, student, share, student_sid: student ? sid(student) : '', grade, topic, link_url: link || null };
-    if (ntFileSel) {
-      const id = (crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(36).slice(2));
-      newPath = me.id + '/' + id + '.pdf';
-      const up = await sb.storage.from('notlar').upload(newPath, ntFileSel, { contentType: 'application/pdf', upsert: false });
-      if (up.error) throw up.error;
-      Object.assign(row, { file_path: newPath, file_name: ntFileSel.name.slice(0, 200), file_size: ntFileSel.size, thumb: ntThumb || null });
-    } else if (curNote && curNote.file_path && ntFileGone) {
+    if (fs) {
+      if (ntYuk && ntYuk.f === fs) newPath = ntYuk.yol;
+      else {
+        newPath = me.id + '/' + uuid() + '.pdf';
+        const up = await sb.storage.from('notlar').upload(newPath, fs, { contentType: 'application/pdf', upsert: false });
+        if (up.error) throw up.error;
+        ntYuk = { f: fs, yol: newPath };
+      }
+      Object.assign(row, { file_path: newPath, file_name: fs.name.slice(0, 200), file_size: fs.size, thumb: (acik() ? ntThumb : th0) || null });
+    } else if (cn && cn.file_path && gone) {
       Object.assign(row, { file_path: null, file_name: null, file_size: null, thumb: null });
     }
-    const r = curNote
-      ? await yaz(sb.from('notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', curNote.id).select(NCOLS).single())
-      : await yaz(sb.from('notes').insert({ user_id: me.id, ...row }).select(NCOLS).single());
+    const guncelle = id => yaz(sb.from('notes').update({ ...row, updated_at: new Date().toISOString() }).eq('id', id).select(NCOLS).single());
+    let r = cn ? await guncelle(cn.id) : await yaz(sb.from('notes').insert({ id: nid, user_id: me.id, ...row }).select(NCOLS).single());
+    /* önceki deneme aslında ulaşmış, yalnızca yanıtı kaybolmuş */
+    if (r.error && !cn && String(r.error.code) === '23505') r = await guncelle(nid);
     if (r.error) throw r.error;
-    const old = curNote && curNote.file_path;
+    ntYuk = null;
+    const old = cn && cn.file_path;
     if (old && old !== r.data.file_path) sb.storage.from('notlar').remove([old]).catch(() => {});
-    notes = curNote ? notes.map(n => n.id === r.data.id ? r.data : n) : [r.data, ...notes];
-    $('ntScrim').classList.remove('open'); renderNotes(); saveCache(); toast(ntFileSel ? 'PDF yüklendi' : 'Kaydedildi');
+    notes = notes.some(n => n.id === r.data.id) ? notes.map(n => n.id === r.data.id ? r.data : n) : [r.data, ...notes];
+    if (acik()) $('ntScrim').classList.remove('open'); renderNotes(); saveCache(); toast(fs ? 'PDF yüklendi' : 'Kaydedildi');
   } catch (err) {
-    if (newPath) sb.storage.from('notlar').remove([newPath]).catch(() => {});
+    /* internet koptuysa kaydın ulaşıp ulaşmadığı bilinmez: dosya silinmez, tekrar denemede aynı dosya kullanılır */
+    if (newPath && !isNetErr(err)) { sb.storage.from('notlar').remove([newPath]).catch(() => {}); ntYuk = null; }
     const em = String(err && (err.message || err.error || err) || '');
-    E.textContent = /size|large|exceed/i.test(em) ? 'Dosya çok büyük (en fazla 50 MB). Google Drive bağlantısı ekleyebilirsiniz.' : /fetch|network|load failed/i.test(em) ? 'Dosya gönderilemedi. İnternetinizi kontrol edin; sorun sürerse PDF’i telefonunuza indirip oradan seçin.' : 'Kaydedilemedi: ' + em.slice(0, 160);
-  } finally { btn.disabled = false; btn.textContent = 'Kaydet'; }
+    const ht = /size|large|exceed/i.test(em) ? 'Dosya çok büyük (en fazla 50 MB). Google Drive bağlantısı ekleyebilirsiniz.' : /fetch|network|load failed/i.test(em) ? 'Dosya gönderilemedi. İnternetinizi kontrol edin; sorun sürerse PDF’i telefonunuza indirip oradan seçin.' : 'Kaydedilemedi: ' + em.slice(0, 160);
+    if (acik()) E.textContent = ht; else toast((fs ? fs.name.slice(0, 40) + ' yüklenemedi. ' : '') + ht);
+  } finally { yukleme--; btn.disabled = false; btn.textContent = 'Kaydet'; }
 });
 $('ntDel').onclick = async () => {
   if (!curNote || !sb) return;
@@ -1829,21 +1905,36 @@ const hm = d => String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).p
 const nowStamp = () => { const d = new Date(); return ymd(d) + ' ' + hm(d); };
 const markStamp = key => key.slice(0, 10) + ' ' + (key.split('-').pop() || '0000');
 const payCut = p => p.upto || (p.created_at ? (d => ymd(d) + ' ' + hm(d))(new Date(p.created_at)) : (p.paid_on || '0000-00-00') + ' 2359');
-const paysOf = k => pays.filter(p => p.sid === k).sort((a, b) => payCut(b).localeCompare(payCut(a)));
+/* en yeni ödeme başta: alınış sırasına göre. Dersi önceden ✓ yapılıp parası alınan ödemenin kesimi ileri tarihte olabilir; sonraki ödeme onun gerisine düşmesin diye kesim de hiç geri gitmez */
+const odSira = p => Date.parse(p.created_at || (p.paid_on || '1970-01-01') + 'T23:59') || 0;
+const paysOf = k => pays.filter(p => p.sid === k).sort((a, b) => odSira(b) - odSira(a) || payCut(b).localeCompare(payCut(a)));
+const sonKesim = k => paysOf(k).reduce((m, p) => payCut(p) > m ? payCut(p) : m, '');
 const legacyAdj = k => Object.entries(adj).filter(([x]) => x.startsWith(k + '|') && /^\d{4}-\d{2}$/.test(x.slice(k.length + 1))).reduce((a, [, v]) => a + v, 0);
 /* ders başı ücretle aylık ödeyenler dönemle hesaplanır; peşin ödeyenler ve sabit aylık ücretliler eskisi gibi ay ay */
 const isPeriod = k => { const f = fees[k] || {}; return !(f.pesin && f.per > 0) && !(!(f.per > 0) && f.monthly > 0); };
+/* ödeme alındıktan SONRA ✓ yapılan ama saati ödemeden önce olan dersler: o ödemede sayılmamıştı, sonraki döneme geçer (yoksa hiç sayılmaz).
+   Elle eklenmiş ders varsa önce onunla eşleşir ki aynı ders iki kez sayılmasın */
+function gecDers(k) {
+  const S = Object.entries(marks).filter(([, m]) => m.sid === k && m.status === 'done').map(([key]) => markStamp(key));
+  let on = '', gec = 0, kalan = 0, ek = (adj[k + '|p:0'] || 0) + legacyAdj(k);
+  paysOf(k).reverse().forEach(p => {
+    const c = payCut(p) > on ? payCut(p) : on, n = S.filter(x => x > on && x <= c).length;
+    gec = p.lessons == null ? 0 : Math.max(0, n + kalan + gec + Math.min(0, ek) - p.lessons - (p.left || 0));
+    on = c; kalan = p.left || 0; ek = adj[k + '|p:' + p.id] || 0;
+  });
+  return gec;
+}
 function periodOf(k) {
-  const last = paysOf(k)[0] || null, cut = last ? payCut(last) : '';
+  const last = paysOf(k)[0] || null, cut = sonKesim(k);
   const stamps = Object.entries(marks).filter(([key, m]) => m.sid === k && m.status === 'done' && markStamp(key) > cut).map(([key]) => markStamp(key)).sort();
   const dates = stamps.map(x => x.slice(0, 10));
   const pk = k + '|p:' + (last ? last.id : '0');
   const extra = (adj[pk] || 0) + (last ? 0 : legacyAdj(k));
   /* eksik ödemede ödenmeyen dersler sonraki döneme ders olarak geçer (left); tam derse denk gelmeyen para farkı rest */
-  const left = last && last.left ? last.left : 0;
-  const count = Math.max(0, dates.length + extra + left), per = (fees[k] || {}).per || 0;
+  const left = last && last.left ? last.left : 0, gec = gecDers(k);
+  const count = Math.max(0, dates.length + extra + left + gec), per = (fees[k] || {}).per || 0;
   const carry = !last ? 0 : last.rest != null ? last.rest : last.owed != null ? Math.round((last.owed - last.amount) * 100) / 100 : 0;
-  return { last, stamps, dates, marksN: dates.length, legacy: last ? 0 : legacyAdj(k), left, pk, count, carry, debt: Math.round((carry + count * per) * 100) / 100 };
+  return { last, stamps, dates, marksN: dates.length, legacy: last ? 0 : legacyAdj(k), left, gec, pk, count, carry, debt: Math.round((carry + count * per) * 100) / 100 };
 }
 /* ödeme bölüşümü: borç (owed) ve ödenen tutardan kaç ders ödendi, kaç ders sonraki döneme kaldı */
 function paySplit(owed, amt, count, per) {
@@ -1964,7 +2055,7 @@ async function saveDone(inp) {
   if (!/^\d{1,3}$/.test(v)) { E.textContent = 'Ders sayısını rakamla yazın (örn. 4).'; return; }
   E.textContent = '';
   if (sec.dataset.period) {
-    const P = periodOf(k), key = P.pk, old = adj[key] || 0, extra = n - P.marksN - P.legacy - P.left;
+    const P = periodOf(k), key = P.pk, old = adj[key] || 0, extra = n - P.marksN - P.legacy - P.left - P.gec;
     if (extra === old) return;
     if (Math.abs(extra) > 500) { E.textContent = 'Ders sayısı çok büyük.'; return; }
     const r = await dbOp({ t: 'lesson_adjust', a: 'upsert', row: { user_id: me.id, sid: k, month: key.slice(k.length + 1), extra, updated_at: new Date().toISOString() }, key });
@@ -2118,7 +2209,7 @@ function renderHome() {
   const stu = selfStu() || (me && me.user_metadata && me.user_metadata.kind === 'parent'), ilkAd = ((me && me.user_metadata && me.user_metadata.full_name) || '').trim().split(/\s+/)[0], who = stu ? (greet || ilkAd ? ' ' + (greet || ilkAd) : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
   const ti = (new Date().getDay() + 6) % 7, [d, , list] = DAYS[ti], dt = weekDate(ti);
   const now = String(h).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
-  const les = list.map(s => ({ s, v: slots[key(d, s)], m: (marks[dt + '|' + key(d, s)] || {}).status })).filter(x => x.v);
+  const les = list.map(s => ({ s, v: slots[key(d, s)], m: isaretOf(dt, key(d, s)) })).filter(x => x.v);
   const nx = les.find(x => x.s[1] > now && !x.m);
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
@@ -2281,7 +2372,7 @@ function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textC
 $('brandBtn').onclick = () => {
   if (!me) return;
   $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bPrev(); $('bE').textContent = '';
-  $('bScrim').classList.add('open'); setTimeout(() => $('bIn1').focus(), 50);
+  $('bScrim').classList.add('open'); odakla('bIn1', 'bF');
 };
 ['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
 $('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bPrev(); };
@@ -2413,15 +2504,19 @@ if ('serviceWorker' in navigator) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && swReg) try { swReg.update(); } catch (e) {} });
   /* yeni sürüm gelince sayfayı bir kez kendiliğinden yenile (kapatıp açmaya gerek kalmasın) */
   const hadCtl = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadCtl) return;
+  /* form, ders talebi, oyun, kayıt ekranı, tanıtım turu açıkken ya da dosya yüklenirken yenilenmez (yazılanlar gitmesin); iş bitip uygulamadan çıkılınca ya da geri dönülünce yenilenir */
+  let yeniVar = false;
+  const mesgul = () => yukleme > 0 || !$('talV').hidden || (!$('authV').hidden && [...$('authV').querySelectorAll('input')].some(i => /^(text|email|password|tel)$/.test(i.type) && i.value)) || document.querySelector('.scrim.open, .oyPlay, #tur') || /^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '');
+  const yenile = () => {
+    if (!yeniVar || mesgul()) return;
     /* döngüye girmesin: 15 sn içinde ikinci kez yenileme */
     let last = 0; try { last = +sessionStorage.getItem('krcUpd') || 0; } catch (e) {}
     if (Date.now() - last < 15000) return;
     try { sessionStorage.setItem('krcUpd', String(Date.now())); } catch (e) {}
-    const busy = document.querySelector('.scrim.open') || (document.activeElement && document.activeElement.tagName === 'INPUT');
-    if (!busy) location.reload(); else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); }, { once: true });
-  });
+    yeniVar = false; location.reload();
+  };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtl) return; yeniVar = true; yenile(); });
+  document.addEventListener('visibilitychange', yenile);
 }
 
 /* ---------- ders talepleri: herkes için 3 adımlı form, öğretmende gelen talepler listesi ---------- */
