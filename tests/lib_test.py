@@ -2,10 +2,12 @@ import os, pathlib as _pl
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
 
+import re
 def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+    page.route(re.compile(r'^http://local\.test/lib/(?!supabase)'), lambda r: r.fulfill(status=200, content_type='font/woff2' if '.woff2' in r.request.url else 'application/javascript', body=(root / r.request.url.split('?')[0].split('local.test/')[1]).read_bytes()))
     page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import os
@@ -89,10 +91,7 @@ with sync_playwright() as p:
     if os.environ.get('PUBN'): pg.add_init_script('window.PUBN=1')
     if os.environ.get('FUZZ'): pg.add_init_script('window.FUZZ=1')
     if os.environ.get('TOKS'): pg.add_init_script("try{if(!sessionStorage.getItem('t0')){localStorage.setItem('krcTokens',JSON.stringify(['abcd1234efgh5678']));sessionStorage.setItem('t0','1')}}catch(e){}")
-    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
-    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
-    PJ = os.environ.get('PDFJS_DIR', '')
-    if PJ: pg.route('**/pdfjs-dist@3.11.174/build/*', lambda r: r.fulfill(status=200, content_type='application/javascript', path=PJ + r.request.url.rsplit('/',1)[1]))
+    pg.route('**/lib/supabase.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     html = SITE.read_text()
     pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
@@ -501,7 +500,7 @@ with sync_playwright() as p:
             pg.click('#sProg [data-talep]'); pg.wait_for_timeout(300); pg.click('[data-tsec="0"]'); pg.wait_for_timeout(400); assert pg.is_visible('[data-kdeg]'); sigar('değiştir'); cek('o'); pg.click('[data-kdeg]'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3; pg.click('.ksK >> nth=0'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM')
             for k in range(2): pg.go_back(); pg.wait_for_timeout(300)
             assert not pg.is_visible('#talV') and pg.is_visible('#stuV')
-            assert pg.is_visible('#sSil') and pg.is_visible('#sBil'); pg.click('#sSil'); pg.wait_for_timeout(300); assert 'Hesabımı Sil' in pg.inner_text('#talV') and 'bağlantınız' in pg.inner_text('#talV'); pg.go_back(); pg.wait_for_timeout(300); assert not pg.is_visible('#talV')
+            pg.click('#sMore'); pg.wait_for_timeout(300); assert pg.is_visible('#sSil') and pg.is_visible('#sBil'); pg.click('#sSil'); pg.wait_for_timeout(300); assert 'Hesabımı Sil' in pg.inner_text('#talV') and 'bağlantınız' in pg.inner_text('#talV'); pg.go_back(); pg.wait_for_timeout(300); assert not pg.is_visible('#talV')
         else:
             pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(600)
             if rol == 'sahip': assert '1 yeni öğretmen' in pg.inner_text('#homeV [data-taller]') and pg.query_selector('#tabbar .nokta')
@@ -700,7 +699,7 @@ with sync_playwright() as p:
         cek = lambda ad: pg.screenshot(path=str(OUT / f'sik_{rol or "o"}_{ad}.png'))
         def dolas():
             pg.click('#moreB'); pg.wait_for_timeout(300); d = pg.evaluate("[...document.querySelectorAll('#mnA .ghost')].filter(e => e.offsetParent).map(e => e.innerText.trim())"); cek('menu'); pg.click('#ayarB'); pg.wait_for_timeout(200); cek('ayar')
-            assert pg.is_visible('.mnY a[href="kullanim-sartlari.html"]') and not pg.is_visible('#mnA') and pg.is_visible('#mnB') and pg.is_visible('#bakB'); pg.click('#mnG'); assert pg.is_visible('#mnA'); pg.click('#ayarB'); return d
+            assert pg.is_visible('#menuScrim .mnY a[href="kullanim-sartlari.html"]') and not pg.is_visible('#mnA') and pg.is_visible('#mnB') and pg.is_visible('#bakB'); pg.click('#mnG'); assert pg.is_visible('#mnA'); pg.click('#ayarB'); return d
         if rol == 'sahip':
             pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(900); assert '3 yeni' in pg.inner_text('[data-sikler]'); cek('ana'); dolas(); assert not pg.is_visible('#silB') and 'Gelen Bildirimler (3 yeni)' in pg.inner_text('#bilB')
             pg.click('#bilB'); pg.wait_for_timeout(400); assert pg.locator('[data-skid]').count() == 3 and '<img' in T() and not pg.evaluate('window.__x||0'); cek('liste')
@@ -749,9 +748,10 @@ with sync_playwright() as p:
     elif MODE == 'anon':
         print('anonBar', pg.is_visible('#anonBar'), 'payTab', pg.is_visible('#payTab'), 'who', pg.text_content('#who'))
         pg.screenshot(path=str(OUT / 'anon_prog.png'))
-        if os.environ['ANON'] == 'student':
-            pg.evaluate("document.querySelector('#tabbar button[data-page=\"notes\"]').click()"); pg.wait_for_timeout(200)
-            print('pageT', pg.text_content('#pageT'))
+        # e-posta ekleme: yalnız ana sayfada kart, her sekmede ⋯ menüsünde
+        for t in ('prog', 'kos', 'notes'): pg.click('#tabbar button[data-page="%s"]' % t); pg.wait_for_timeout(300); assert not pg.is_visible('#anonBar')
+        pg.click('#moreB'); pg.wait_for_timeout(300); assert pg.is_visible('#epM'); pg.click('#menuX'); pg.wait_for_timeout(200)
+        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(400); assert pg.is_visible('#anonBar')
         pg.click('#anonBar'); pg.wait_for_timeout(300); pg.fill('#anE', 'a@b.co'); pg.click('#anBtn'); pg.wait_for_timeout(300)
         print('ok', pg.text_content('#anOk')[:30])
         pg.screenshot(path=str(OUT / 'anon_sheet.png'))
@@ -805,7 +805,7 @@ with sync_playwright() as p:
         assert '?bos=ogretmen-' in l and t == 0, l
     elif MODE == 'theme':
         # gece/gündüz düğmesi: tema değişir, saklanır, yenileyince kalır; veli hesabında Ödemeler yok
-        bg = lambda: pg.evaluate("() => [document.documentElement.dataset.theme || 'auto', getComputedStyle(document.body).backgroundColor, document.querySelector('.thT .thL') && document.querySelector('.thT .thL').textContent]")
+        bg = lambda: pg.evaluate("() => [document.documentElement.dataset.theme || 'auto', getComputedStyle(document.body).backgroundColor, document.querySelector('#menuScrim .thT').getAttribute('aria-label')]")
         a = bg(); pg.evaluate("() => document.querySelector('#menuScrim .thT').click()"); pg.wait_for_timeout(300); b = bg()
         pg.reload(); pg.wait_for_timeout(1500); c = bg()
         pg.evaluate("() => document.querySelector('#menuScrim .thT').click()"); pg.wait_for_timeout(300); d = bg()

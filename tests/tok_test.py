@@ -2,10 +2,12 @@ import os, pathlib as _pl
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
 
+import re
 def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+    page.route(re.compile(r'^http://local\.test/lib/(?!supabase)'), lambda r: r.fulfill(status=200, content_type='font/woff2' if '.woff2' in r.request.url else 'application/javascript', body=(root / r.request.url.split('?')[0].split('local.test/')[1]).read_bytes()))
     page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib, json
@@ -19,8 +21,7 @@ with sync_playwright() as p:
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
     pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
-    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
+    pg.route('**/lib/supabase.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg.route('http://local.test/?**', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
     pg.route('http://local.test/', lambda r: r.fulfill(status=200, content_type='text/html', body=html))
@@ -47,13 +48,13 @@ with sync_playwright() as p:
     pg.click('.oyPlay [data-o="x"]'); pg.wait_for_timeout(300); pg.go_back(); pg.wait_for_timeout(400); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#sOyunL')
     pg.click('#sTabbar button[data-spage="prog"]'); pg.wait_for_timeout(400); assert pg.is_visible('#sProg')
     # öğrenci turu: altta düğmesi var, 4 adım
-    pg.evaluate("document.querySelector('#stuV [data-tur]').click()"); pg.wait_for_timeout(900); ad = 0
+    pg.evaluate("document.querySelector('#sMnScrim [data-tur]').click()"); pg.wait_for_timeout(900); ad = 0
     while pg.query_selector('#tur'):
         ad += 1; pg.wait_for_timeout(800); pg.screenshot(path='tok_tur%d.png' % ad); assert not pg.query_selector('#tur.yok'); pg.click('.turB .btn:not(.sec)'); pg.wait_for_timeout(200)
     print('öğrenci turu', ad); assert ad == 4
     # bad token
     pg2 = br.new_page(); pg2.on('pageerror', lambda e: errs.append(str(e)))
-    for pat,body in [('**/supabase.min.js',FAKE)]:
+    for pat,body in [('**/lib/supabase.js*',FAKE)]:
         pg2.route(pat, lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg2.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg2.route('http://local.test/?**', lambda r: r.fulfill(status=200, content_type='text/html', body=html))

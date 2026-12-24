@@ -7,6 +7,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:   # testler dört makineye bölünür; sonuç çeyrek sürede gelir
+      fail-fast: false
+      matrix:
+        parca: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -18,10 +22,12 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Testleri çalıştır
         run: python tests/run_all.py
+        env:
+          PARCA: ${{ matrix.parca }}/4
       - name: Ekran görüntüleri
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ekran-goruntuleri
+          name: ekran-goruntuleri-${{ matrix.parca }}
           path: tests/out/*.png
           retention-days: 7

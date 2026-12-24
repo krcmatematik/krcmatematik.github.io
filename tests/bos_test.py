@@ -2,10 +2,12 @@ import os, pathlib as _pl
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 _OUTD = _pl.Path(__file__).resolve().parent / 'out'; _OUTD.mkdir(exist_ok=True); os.chdir(_OUTD)
 
+import re
 def serve_assets(page):
     root = _pl.Path(__file__).resolve().parent.parent
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
+    page.route(re.compile(r'^http://local\.test/lib/(?!supabase)'), lambda r: r.fulfill(status=200, content_type='font/woff2' if '.woff2' in r.request.url else 'application/javascript', body=(root / r.request.url.split('?')[0].split('local.test/')[1]).read_bytes()))
     page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib
@@ -17,11 +19,10 @@ with sync_playwright() as p:
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
     pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
-    pg.route('**/supabase.min.js', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
-    pg.route('**/fonts.googleapis.com/**', lambda r: r.fulfill(status=200, body=''))
     pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg.route('http://local.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=html) if r.request.resource_type=='document' else r.fulfill(status=200, body=b''))
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
+    pg.route('**/lib/supabase.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
     pg.goto('http://local.test/?bos=krc-matematik'); pg.wait_for_timeout(1500)
     pg.screenshot(path='bos.png', full_page=True)
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1

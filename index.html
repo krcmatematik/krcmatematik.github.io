@@ -23,18 +23,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Ders Programı">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="preload" href="lib/poppins-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="lib/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=203"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=202">
+<link rel="stylesheet" href="app.css?v=203">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -43,6 +44,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 (function () {
   var S = document.getElementById('splash');
   if (location.search) { S.remove(); return; }
+  /* yeni sürüme geçmek için az önce kendiliğinden yenilendi: açılış ekranı ikinci kez oynamasın */
+  try { if (Date.now() - (+sessionStorage.getItem('krcUpd') || 0) < 15000) { S.remove(); return; } } catch (e) {}
   try {
     var c = JSON.parse(localStorage.getItem('krcCache') || 'null');
     if (c) {
@@ -157,11 +160,10 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <div class="htxt"><button type="button" class="brand brandBtn" id="brandBtn" title="Başlık yazısını değiştir"><b id="brA">KRC</b> <span id="brB">Matematik</span></button><h1 id="pageT">Ders Programım</h1></div>
     <button type="button" class="hmore" id="moreB" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </header>
-  <button type="button" id="anonBar" hidden>💾 Derslerinizi her cihazda görmek için <b>e-postanızı ekleyin</b></button>
   <div class="msg" id="msg" hidden></div>
   <section id="tabHome" hidden><div id="homeV"></div></section>
   <section id="tabProg" hidden>
-  <div class="phead"><div class="pr1"><h1>Ders Programım</h1></div>
+  <div class="phead"><div class="pr1"><h1 style="--w:8.7">Ders Programım</h1></div>
   <div class="pr2 bar"><div class="pinfo"><div class="sum" id="sum"></div><div class="meter"><i id="meter" style="width:0"></i></div></div><input class="search" id="q" type="search" placeholder="Ara" aria-label="Öğrenci ara"></div></div>
   <div id="todayV"></div>
   <div id="days" hidden></div>
@@ -194,23 +196,22 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   <header>
     <div class="logo" id="sLogo" role="img" aria-label="Öğretmeniniz"></div>
     <div class="htxt"><div class="brand"><b id="sA">KRC</b> <span id="sB">Matematik</span></div><h1 id="sT">Ders Programım</h1></div>
+    <button type="button" class="hmore" id="sMore" aria-label="Menü"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
   </header>
   <div class="msg" id="sMsg" hidden></div>
-  <section id="sProg" style="margin-top:22px">
+  <section id="sProg">
     <button type="button" class="tlS" data-talep><span aria-hidden="true">✏️</span> Ders Talebi Oluştur</button>
     <div id="sToday" class="tbox"></div>
     <h2 class="wk" id="sWk">Haftalık derslerim</h2>
     <div class="days" id="sDays"></div>
     <div id="sLast"></div>
   </section>
-  <section id="sKos" hidden style="margin-top:18px"><div class="kosBox" id="sKosV"></div></section>
-  <section id="sOyun" hidden style="margin-top:18px"><div class="kosBox no-math" id="sOyunL"></div></section>
-  <section id="sNotes" hidden style="margin-top:22px">
+  <section id="sKos" hidden><div class="feed" id="skFeed"><div class="post"><section class="day hpage kpage" id="sKosV"></section><div class="poster"></div></div></div></section>
+  <section id="sOyun" hidden><div class="feed" id="soFeed"><div class="post"><section class="day hpage oypage no-math"><div id="sOyunL"></div></section><div class="poster"></div></div></div></section>
+  <section id="sNotes" hidden>
     <div id="sFiles" class="nlist"></div>
     <div class="abar" id="sAbar"><button type="button" data-pa="save" aria-label="Kaydet" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg></button><button type="button" data-pa="down" aria-label="İndir"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg></button><button type="button" data-pa="share" aria-label="Paylaş"><svg viewBox="0 0 24 24"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button></div>
   </section>
-  <div class="note"><span id="sWho"></span><span class="acts2"><button type="button" class="ghost" data-tur>💡 Nasıl kullanılır?</button><button type="button" class="thT ghost" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span> <span class="thL">Gece modu</span></button><button class="ghost" id="sOut">Çıkış yap</button></span></div>
-  <div class="sAlt"><button type="button" class="lnk" id="sBil">Sorun Bildir</button><button type="button" class="lnk" id="sSil">Hesabımı Sil</button></div>
 </main>
 <main class="wrap" id="pubV" hidden>
   <div class="msg" id="pMsg" hidden></div>
@@ -233,12 +234,26 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   <section id="bosL" style="margin-top:22px"></section>
   <div class="note"><span>Ders ayırtmak için öğretmenle iletişime geçin.</span><span class="acts2"><button class="ghost" id="bosLib">📚 Kitaplık</button></span></div>
 </main>
-<div class="scrim" id="menuScrim">
+<div class="scrim mnS" id="sMnScrim">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sMnT">
+    <div class="mnH"><h3 id="sMnT">Menü</h3><button type="button" class="thT thRound" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button><button type="button" class="thRound" id="sMnX" aria-label="Kapat">✕</button></div>
+    <p id="sWho"></p>
+    <div class="menu">
+      <button type="button" class="ghost" data-tur>💡 Nasıl Kullanılır?</button>
+      <button type="button" class="ghost" id="sBil">🚩 Sorun Bildir</button>
+      <button type="button" class="ghost" id="sOut">🚪 Çıkış Yap</button>
+      <button type="button" class="ghost sil" id="sSil">🗑️ Hesabımı Sil</button>
+      <p class="mnY"><a href="kullanim-sartlari.html" target="_blank" rel="noopener">Kullanım Şartları</a><a href="gizlilik.html" target="_blank" rel="noopener">Gizlilik</a></p>
+    </div>
+  </div>
+</div>
+<div class="scrim mnS" id="menuScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mnT">
     <div class="mnH"><button type="button" class="mnG" id="mnG" aria-label="Geri" hidden>‹</button><h3 id="mnT">Menü</h3><button type="button" class="thT thRound" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button><button type="button" class="thRound" id="menuX" aria-label="Kapat">✕</button></div>
     <p id="who"></p>
     <div class="menu" id="mnA">
       <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
+      <button type="button" class="ghost hot" id="epM" hidden>💾 E-postamı Ekle</button>
       <button type="button" class="ghost" id="profB">👤 Profilim</button>
       <button type="button" class="ghost" id="talM">📩 <span>Ders Taleplerim</span></button>
       <button type="button" class="ghost" id="icB">🕒 Boş Saatlerimi Gönder</button>
@@ -403,8 +418,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=202"></script>
-<script defer src="math.js?v=202"></script>
+<script defer src="app.js?v=203"></script>
+<script defer src="math.js?v=203"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

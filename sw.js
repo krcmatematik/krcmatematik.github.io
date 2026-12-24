@@ -1,40 +1,86 @@
-const C = 'krc-ders-v202';
-const SHELL = ['./', 'index.html', 'app.css?v=202', 'app.js?v=202', 'manifest.webmanifest',
-  'oyun/oyun.css?v=202', 'oyun/oyun.js?v=202', 'oyun/motor.js?v=202', 'oyun/motor2.js?v=202', 'oyun/motor3.js?v=202', 'oyun/sekil.js?v=202', 'oyun/g5.js?v=202', 'oyun/g6.js?v=202', 'oyun/g7.js?v=202', 'oyun/g8.js?v=202', 'krc-logo.webp', 'pazar.webp', 'giris.mp3', 'icon-192.png', 'icon-512.png', 'favicon.png',
-  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.min.js'];
-self.addEventListener('install', e => {
-  self.skipWaiting();
-  e.waitUntil(caches.open(C).then(c => Promise.all(SHELL.map(u => c.add(new Request(u, { cache: 'reload' })).catch(() => c.add(u).catch(() => {}))))));
-});
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-const put = (req, res) => { if (res && (res.ok || res.type === 'opaque')) { const cp = res.clone(); caches.open(C).then(c => c.put(req, cp)); } return res; };
+/* KRC Ders Programı: çevrimdışı çalışma ve güncelleme.
+   Listelerdeki değerler dosya içeriğinin özetidir, tools/bump.sh yazar. Yeni sürümde değişmeyen dosyalar yeniden indirilmez (eski önbellekten alınır);
+   özeti tutmayan (yarım inmiş ya da ara sunucuda eski kalmış) dosya kabul edilmez: güncelleme iptal olur, eski sürüm çalışmayı sürdürür, sonra yeniden denenir. */
+const C = 'krc-ders-v203', DIS = 'krc-buyuk-1';
+const TEMEL = {
+  './': 'e396ddf683fcad57',
+  'app.css?v=203': 'fe5c41b777eb76b2',
+  'app.js?v=203': '5da829ee912cfb6b',
+  'math.js?v=203': '6b5925e8acf2f8e7',
+  'lib/supabase.js?v=203': 'fda9d67f80cce407',
+  'lib/poppins-400.woff2': 'c37539249697e521',
+  'lib/poppins-500.woff2': '4034195a97c50ff8',
+  'lib/poppins-600.woff2': 'f09739f34aeb0fd0',
+  'lib/poppins-700.woff2': '0e3b5d346d660f27',
+  'lib/poppins-800.woff2': '483eef00c1ab0855',
+  'krc-logo.webp': 'e0d528a5337ff6cb',
+  'manifest.webmanifest': 'a2048a1761a354b6'
+};
+/* sayfa açıldıktan sonra, boşta indirilenler */
+const EK = {
+  'oyun/oyun.css?v=203': '497469eba4ab8df5',
+  'oyun/oyun.js?v=203': 'daf7ab4987b1b2f4',
+  'oyun/motor.js?v=203': '55e134b4f36891d7',
+  'oyun/motor2.js?v=203': '9e5f6a4623c0607b',
+  'oyun/motor3.js?v=203': '3bd1efe84020105e',
+  'oyun/sekil.js?v=203': 'b6be96b79dcce95c',
+  'oyun/g5.js?v=203': 'b70e7f49b4f56731',
+  'oyun/g6.js?v=203': '97e56de224f63510',
+  'oyun/g7.js?v=203': '43f140ce3176b91a',
+  'oyun/g8.js?v=203': 'd128c38752ce840a',
+  'giris.mp3': 'a90ea4baa50349b1',
+  'icon-192.png': '8950b91de41a1ce9',
+  'favicon.png': 'b0031d4f5135d8ba'
+};
+const KOK = new URL('./', self.location).pathname;
+const ozet = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+const eskiler = async () => Promise.all((await caches.keys()).filter(k => /^krc-ders-/.test(k) && k !== C).map(k => caches.open(k)));
+/* içeriği aynı kalan dosya eski sürümün önbelleğinden */
+async function kopyala(c, u, h, eski) {
+  if (await c.match(u)) return true;
+  for (const k of eski) { const m = await k.match(u, { ignoreSearch: true }); if (m && m.status === 200 && await ozet(await m.clone().arrayBuffer()) === h) { await c.put(u, m); return true; } }
+  return false;
+}
+/* internetten; ara sunucu eski kopya verirse bir kez de farklı adresle dener */
+async function indir(c, u, h) {
+  for (const y of [u, u + (u.includes('?') ? '&' : '?') + 'y=' + Date.now()]) {
+    const r = await fetch(new Request(y, { cache: y === u ? 'default' : 'reload' }));   /* az önce inmiş dosya yeniden indirilmez; özeti tutmazsa tazesi alınır */
+    if (r.status === 200 && await ozet(await r.clone().arrayBuffer()) === h) { await c.put(u, r); return true; }
+  }
+  return false;
+}
+self.addEventListener('install', e => e.waitUntil((async () => {
+  const c = await caches.open(C), eski = await eskiler();
+  const s = await Promise.all(Object.entries(TEMEL).map(async ([u, h]) => await kopyala(c, u, h, eski) || indir(c, u, h)));
+  if (s.includes(false)) throw new Error('güncelleme dosyaları eksik');
+  await Promise.all(Object.entries(EK).map(([u, h]) => kopyala(c, u, h, eski)));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k !== C && k !== DIS) await caches.delete(k);
+  await self.clients.claim();
+})()));
+/* sayfa boştayken haber verir: oyunlar ve sesler de insin (internetsiz de oynansın) */
+self.addEventListener('message', e => { if (e.data === 'tamamla') e.waitUntil((async () => { const c = await caches.open(C); for (const [u, h] of Object.entries(EK)) if (!(await c.match(u))) await indir(c, u, h); })().catch(() => {})); });
+const sakla = (c, r, n) => { if (n && n.status === 200 && n.type === 'basic') c.put(r, n.clone()).catch(() => {}); return n; };
+/* uygulamanın sayfası hemen önbellekten açılır (internet beklenmez); yeni sürüm arkada iner, app.js uygun anda geçer. Öteki sayfalar (gizlilik gibi) önce internetten */
+async function sayfa(r, yol) {
+  const c = await caches.open(C);
+  if (yol === '' || yol === 'index.html') return (await c.match('./')) || fetch(r);
+  try { return sakla(c, r, await fetch(r, { cache: 'no-cache' })); } catch (x) { return (await c.match(r, { ignoreSearch: true })) || (await c.match('./')) || Response.error(); }
+}
+async function dosya(r, yol, e) {
+  const buyuk = yol.startsWith('lib/pdfjs/'), c = await caches.open(buyuk ? DIS : C), m = await c.match(r);
+  if (m && (buyuk || yol in TEMEL || yol in EK)) return m;
+  const net = fetch(m ? new Request(r, { cache: 'no-cache' }) : r).then(n => sakla(c, r, n));
+  if (m) { e.waitUntil(net.catch(() => {})); return m; }
+  return net.catch(() => Response.error());
+}
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET') return;
-  // Program verileri (Supabase) her zaman canlı gelir
-  if (u.hostname.endsWith('supabase.co')) return;
-  // Kütüphane ve yazı tipleri: önce önbellek
-  if (u.hostname === 'cdn.jsdelivr.net' || u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com') {
-    e.respondWith(caches.match(r).then(m => m || fetch(r).then(res => put(r, res))));
-    return;
-  }
-  if (u.origin !== location.origin) return;
-  // Sayfanın kendisi: önce internetten (en yeni sürüm), 3 sn'de gelmezse veya internet yoksa önbellekten
-  if (r.mode === 'navigate') {
-    e.respondWith(new Promise(res => {
-      let done = false;
-      const cached = () => caches.match(r, { ignoreSearch: true }).then(m => m || caches.match('./'));
-      const t = setTimeout(() => { if (!done) cached().then(m => { if (m && !done) { done = true; res(m); } }); }, 3000);
-      fetch(r, { cache: 'no-cache' }).then(n => { put(r, n); if (!done) { done = true; clearTimeout(t); res(n.clone()); } })
-        .catch(() => cached().then(m => { if (!done) { done = true; clearTimeout(t); res(m || Response.error()); } }));
-    }));
-    return;
-  }
-  // Sitenin diğer dosyaları: önbellekten hemen aç, arkada güncelle
-  e.respondWith(caches.match(r, { ignoreSearch: r.mode === 'navigate' }).then(m => {
-    const net = fetch(r.mode === 'navigate' ? r : new Request(r, { cache: 'no-cache' })).then(res => put(r, res)).catch(() => m || caches.match('./'));
-    return m || net;
-  }));
+  if (r.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(KOK)) return;   /* program verileri (Supabase) her zaman canlı gelir */
+  const yol = u.pathname.slice(KOK.length);
+  e.respondWith(r.mode === 'navigate' ? sayfa(r, yol) : dosya(r, yol + u.search, e));
 });
 self.addEventListener('push', e => {
   let d = {};

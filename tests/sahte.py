@@ -9,7 +9,9 @@ FAKE = r"""
   window.__net = JSON.parse(sessionStorage.getItem('NET') || '{"off":false,"kayip":0,"y401":0,"y403":""}');
   window.__ag = o => { Object.assign(window.__net, o); sessionStorage.setItem('NET', JSON.stringify(window.__net)); if ('off' in o) window.dispatchEvent(new Event(o.off ? 'offline' : 'online')); };
   Object.defineProperty(navigator, 'onLine', {get: () => !window.__net.off});
-  const user = {id:'u1', email:'test@example.com', is_anonymous:false, user_metadata:{}}, bekle = ms => new Promise(r => setTimeout(r, ms));
+  /* window.__KUL: oturumdaki kullanıcı (null: oturum yok); window.__RPC: sunucu işlevlerinin yanıtları */
+  let user = '__KUL' in window ? window.__KUL : {id:'u1', email:'test@example.com', is_anonymous:false, user_metadata:{}}, CB = null;
+  const RPC = window.__RPC || {}, bekle = ms => new Promise(r => setTimeout(r, ms));
   function q(t){
     let op = 'select', row = null, F = [], tek = 0, bas = 0, say = false;
     const calis = async () => {
@@ -38,9 +40,12 @@ FAKE = r"""
       then(ok,bad){return calis().then(ok,bad)}};
     return b;
   }
-  const res = d => Promise.resolve({data:d,error:null});
-  window.supabase = {createClient(){ return { auth: {onAuthStateChange(cb){ setTimeout(()=>cb('INITIAL_SESSION',{user}),10); return {data:{subscription:{unsubscribe(){}}}} }, getSession(){return res({session:{user}})}, signOut(){return res(null)}, refreshSession(){return res({session:{user}})}},
-    from:q, rpc(){return res(null)}, storage:{from(){return window.__depo || {}}} } }};
+  const res = d => Promise.resolve({data:d,error:null}), gec = d => bekle(10 + Math.random() * 60).then(() => ({data:d,error:null})), haber = (ev, u) => { user = u; setTimeout(() => CB && CB(ev, u ? {user:u} : null), 5); };
+  window.supabase = {createClient(){ return { auth: {onAuthStateChange(cb){ CB = cb; setTimeout(()=>cb('INITIAL_SESSION',user ? {user} : null),10); return {data:{subscription:{unsubscribe(){}}}} }, getSession(){return res({session:user ? {user} : null})}, refreshSession(){return res({session:user ? {user} : null})},
+      signOut(){haber('SIGNED_OUT', null); return res(null)}, updateUser(){return res({user})}, resetPasswordForEmail(){return res({})}, signInWithPassword(){return Promise.resolve({data:null, error:{message:'Invalid login credentials'}})},
+      signUp(o){return res({user:{id:'y1', email:o.email, user_metadata:(o.options || {}).data || {}}, session:null})}, signInAnonymously(o){ const u = {id:'u1', email:'', is_anonymous:true, user_metadata:o.options.data}; haber('SIGNED_IN', u); return res({user:u, session:{user:u}}) }},
+    from:q, rpc(n, a){ (window.__rpc = window.__rpc || []).push([n, a]); return gec(n in RPC ? RPC[n] : null) },
+    storage:{from(){return Object.assign({createSignedUrl(){return res({signedUrl:'about:blank'})}, upload(){return res({})}, remove(){return res([])}, list(){return res([])}}, window.__depo || {})}} } }};
 })();
 """
 class _Sessiz(http.server.SimpleHTTPRequestHandler):
@@ -55,7 +60,7 @@ def ac(p, url, db, saat=None, boyut=(1000, 900)):
     hata = []; pg.on('pageerror', lambda e: hata.append(str(e)[:300])); pg.cevap = True; pg.sorulan = []
     def sor(d): pg.sorulan.append(d.message); d.accept() if pg.cevap else d.dismiss()   # pg.cevap = False: “Vazgeç”
     pg.on('dialog', sor)
-    pg.route('**/*', lambda r: r.continue_() if r.request.url.startswith((url, 'data:', 'blob:')) else r.abort())
+    pg.route('**/*', lambda r: r.fulfill(status=200, content_type='application/javascript', body='') if '/lib/supabase.js' in r.request.url else r.continue_() if r.request.url.startswith((url, 'data:', 'blob:')) else r.abort())   # gerçek kitaplık yerine sahte sunucu
     if saat: pg.clock.install(time=datetime.datetime.fromisoformat(saat + '+03:00')); pg.clock.resume()
     pg.add_init_script("try{localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'u1'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'u1',role:'teacher'}));if(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % json.dumps(json.dumps(db)))
     pg.add_init_script(FAKE); pg.goto(url); pg.wait_for_selector('#appV:not([hidden])')
