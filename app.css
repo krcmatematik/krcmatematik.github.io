@@ -831,7 +831,6 @@ html[data-theme=dark]{--tlB:#17363B;--tl2:#8FD3DE;--tlS:#FF9C90}
 @media (orientation:landscape) and (max-height:540px){.tlK{max-width:680px;padding-top:8px;padding-bottom:8px}.tlBr{margin:6px 0}.tlH{display:none}.tlK .err:empty{display:none}.tlN{min-height:44px}.tlG{width:38px;height:38px}}
 
 /* ---------- Keşfet ---------- */
-#authV.picking #aKes,#authV.folding #aKes{display:none}#aKes{margin:0 0 12px}
 .ksK{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:20px;padding:13px 14px;margin-top:10px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer}.ksK:active{transform:scale(.99)}
 .ksF{flex:none;width:58px;height:58px;border-radius:50%;background:var(--tl) center/cover;color:#fff;font-size:25px;font-weight:700;display:grid;place-items:center}.ksT{flex:1;min-width:0;overflow-wrap:anywhere}.ksT b{display:block;font-size:16.5px;line-height:1.3}.ksT small{display:block;font-size:13px;line-height:1.45;color:var(--soft)}.ksT em{display:block;font-style:normal;font-size:13.5px;line-height:1.4;margin-top:3px}
 #ksL .tlS{margin-top:14px}.ksS{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.ksS .tlC{margin:0}.ksS select{width:auto;flex:1;min-width:140px;min-height:44px;padding:8px 12px;font-size:14.5px}
@@ -839,3 +838,4 @@ html[data-theme=dark]{--tlB:#17363B;--tl2:#8FD3DE;--tlS:#FF9C90}
 .ksD.onayli{color:var(--freeInk)}.ksD.bekliyor{color:var(--orD)}.ksD.red{color:var(--tlS)}.ksN{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--soft)}.tlY .ksI{margin-top:6px;font-size:16px;align-items:center}
 .tlAy .tlN+.tlN{margin-top:8px}.tlAy .tlD .tlN+.tlN{margin-top:0}.tlH{flex-wrap:wrap}.tlH .lnk{margin-left:auto;min-height:36px;color:var(--tl2)}.tlH .lnk[hidden]{display:none}
 @media (orientation:landscape) and (max-height:540px){.tlH:has(.lnk:not([hidden])){display:flex;margin:0}}
+.ksO{font-style:normal;font-size:12px;font-weight:700;color:var(--freeInk);background:var(--freeBg);border-radius:8px;padding:2px 7px;white-space:nowrap}.ksU{margin:8px 0 0;padding:10px 13px;border-radius:14px;background:var(--fill);color:var(--ink);font-size:13.5px;line-height:1.5}.hCard .tlD{margin-top:10px}div.hCard{cursor:default}div.hCard:active{transform:none}
