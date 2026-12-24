@@ -94,7 +94,7 @@ function setTab(up) {
   signUp = up;
   $('tIn').setAttribute('aria-selected', up ? 'false' : 'true');
   $('tUp').setAttribute('aria-selected', up ? 'true' : 'false');
-  $('upX').hidden = !up; $('roleX').hidden = true; asStudent = false;
+  $('upX').hidden = $('upN').hidden = !up; $('roleX').hidden = true; asStudent = false;
   $('aP').autocomplete = up ? 'new-password' : 'current-password';
   $('aBtn').textContent = up ? 'Hesabı oluştur' : 'Giriş yap';
   $('aHint').textContent = up ? 'Şifreniz en az 6 karakter olmalı. Programınızı yalnızca siz görürsünüz.' : 'Programınızı yalnızca siz görürsünüz.';
@@ -106,7 +106,7 @@ function setTab(up) {
 $('tIn').onclick = () => setTab(false);
 $('tUp').onclick = () => setTab(true);
 $('aKv').addEventListener('change', () => { $('aErr').textContent = ''; });
-['aE','aP','aP2'].forEach(id => $(id).addEventListener('input', () => { $('aErr').textContent = ''; }));
+['aN','aI','aE','aP','aP2'].forEach(id => $(id).addEventListener('input', () => { $('aErr').textContent = ''; }));
 const trErr = m => {
   m = String(m || '');
   if (/invalid login credentials/i.test(m)) return 'E-posta ya da şifre yanlış.';
@@ -123,12 +123,15 @@ $('authF').addEventListener('submit', async e => {
   if (forgot) { sendReset(); return; }
   const email = $('aE').value.trim(), pw = $('aP').value, E = $('aErr');
   if (pw.length < 6) { E.textContent = 'Şifre en az 6 karakter olmalı.'; return; }
+  const ad = $('aN').value.trim(), ig = igAd($('aI').value);
+  if (signUp && ad.length < 3) { E.textContent = 'Adınızı soyadınızı yazın.'; $('aN').focus(); return; }
+  if (signUp && !/^[A-Za-z0-9._]{1,30}$/.test(ig)) { E.textContent = 'Instagram kullanıcı adınızı yazın. Örnek: krc.matematik'; $('aI').focus(); return; }
   if (signUp && pw !== $('aP2').value) { E.textContent = 'İki şifre aynı değil.'; return; }
   if (signUp && !$('aKv').checked) { E.textContent = 'Hesap açmak için Gizlilik Politikası ve KVKK Aydınlatma Metni kutucuğunu işaretlemelisiniz.'; return; }
   $('aBtn').disabled = true;
   try {
     if (signUp) {
-      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString() };
+      let meta = { role: 'teacher', kvkk_ok: new Date().toISOString(), full_name: ad, instagram: ig };
 
       const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: meta } });
       if (error) throw error;
@@ -2398,7 +2401,7 @@ function talForm() {
     return;
   }
   const ic = [
-    () => `<h2>Nasıl bir ders istiyorsunuz?</h2><p class="tlA">Üç kısa adım, yaklaşık 1 dakika.</p>
+    () => `${b.instagram && b.ad ? `<a class="tlS tlIg" href="https://www.instagram.com/${encodeURIComponent(b.instagram)}/" target="_blank" rel="noopener">📷 Instagram’ında Gör<small>@${esc(b.instagram)}</small></a>` : ''}<h2>Nasıl bir ders istiyorsunuz?</h2><p class="tlA">Üç kısa adım, yaklaşık 1 dakika.</p>
       ${b.online && b.yuz ? `<div class="tlM" role="group" aria-label="Ders şekli"><button type="button" data-ts="mode" data-k="online" aria-pressed="${v.mode === 'online'}"><span aria-hidden="true">💻</span><b>Online</b><small>Görüntülü ders</small></button><button type="button" data-ts="mode" data-k="yuz" aria-pressed="${v.mode === 'yuz'}"><span aria-hidden="true">🏠</span><b>Yüz yüze</b><small>${sehir ? esc(sehir) : 'Evde ders'}</small></button></div>` : `<p class="tlT1">${v.mode === 'online' ? '💻 Dersler online yapılıyor.' : '🏠 Dersler yüz yüze yapılıyor' + (sehir ? ': ' + esc(sehir) : '') + '.'}</p>`}
       ${v.mode === 'online' ? tlIn('city', 'Hangi şehirden katılacaksınız?', 'maxlength="60" autocomplete="address-level1"') : ''}${v.mode === 'yuz' ? (sehir ? '' : tlIn('city', 'Hangi şehirdesiniz?', 'maxlength="60" autocomplete="address-level1"')) + tlIn('area', 'İlçe ve mahalle', 'maxlength="120" autocomplete="off"') : ''}
       <label>Öğrencinin sınıfı</label>${tlSec('grade', 'sinif', 0, 'Öğrencinin sınıfı')}<label>Hedef</label>${tlSec('goal', 'hedef', 0, 'Hedef')}`,
@@ -2552,7 +2555,9 @@ async function kesYukle() { for (let i = 0; !sb && i < 40; i++) await new Promis
 /* pencerenin içinde bir üst ekran açar; geri tuşu altındakine döner */
 function talUst(d) { const u = TAL; TAL = Object.assign(d, { ust: u, derin: u.derin, eski: u.eski }); talIt(); TAL.ciz(); }
 /* ---- veli / öğrenci: liste ---- */
-async function talepBasla() { if (!KES) await kesYukle(); if (TAL) return; if (KES && KES.length) kesfetAc(); else talepAc({}); }
+function talepBasla() { return kesfetAc(); }   /* önce her zaman öğretmen listesi */
+/* liste boşken de seçilecek bir öğretmen olsun: sitenin kendisi */
+const KES0 = { kod: '', name: 'KRC Matematik', photo: null, grades: ['5', '6', '7', '8', '9', '10', '11', '12', 'mezun'], bio: '', online: true, yuz: true, sehir: '', dogru: true, logo: true };
 async function kesfetAc(ilk) {
   talAc({ kesfet: true, q: '', mod: '', sinif: '', ciz: kesCiz }, ilk); const T = TAL; kesCiz();
   if (!(await kesYukle()) && !KES) T.hata = true; if (TAL === T) kesCiz();
@@ -2560,17 +2565,19 @@ async function kesfetAc(ilk) {
 function kesCiz() {
   const T = TAL;
   talEl.innerHTML = `<div class="tlK gn">${tlUst('Öğretmenleri Keşfet')}<div class="tlY">${T.hata && !KES ? '<div class="blank">Liste yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.</div>' : !KES ? SKEL : `
-    ${KES.length ? '<p class="tlA">Öğretmene dokunun, ders talebinizi ona gönderin.</p>' : ''}
+    <p class="tlA">Öğretmeninizi seçin, sonra ders bilgilerini yazın.</p>
     ${KES.length > 2 ? `<input class="inp" type="search" data-kq placeholder="Ad ya da şehir ara" aria-label="Ad ya da şehir ara" value="${esc(T.q)}" autocomplete="off"><div class="ksS"><div class="tlC kck" role="group" aria-label="Ders şekli">${[['', 'Hepsi'], ['online', 'Online'], ['yuz', 'Yüz yüze']].map(([k, x]) => `<button type="button" data-kmod="${k}" aria-pressed="${T.mod === k}">${x}</button>`).join('')}</div><select class="inp" data-ksin aria-label="Sınıf"><option value="">Bütün sınıflar</option>${TLP.sinif.map(([k]) => `<option value="${k}"${T.sinif === k ? ' selected' : ''}>${tlSinif(k)}</option>`).join('')}</select></div>` : ''}
     <div id="ksL"></div>`}</div></div>`;
   if (KES) kesListe();
 }
 function kesListe() {
+  if (!KES.length) { $('ksL').innerHTML = kesKart(KES0); $('ksL').querySelector('.ksF').style.backgroundImage = 'url("krc-logo.webp")'; $('ksL').querySelector('.ksF').textContent = ''; return; }
   const T = TAL, q = T.q.trim().toLocaleLowerCase('tr'), L = KES.filter(k => (!T.mod || k[T.mod] !== false) && (!T.sinif || (k.grades || []).includes(T.sinif)) && (!q || (k.name + ' ' + (k.sehir || '')).toLocaleLowerCase('tr').includes(q)));
-  $('ksL').innerHTML = (L.length ? L.map(k => `<button type="button" class="ksK" data-kesec="${esc(k.kod)}">${kesFoto(k)}<span class="ksT"><b>${esc(k.name)}${k.dogru ? ' <i class="ksO">✓ Onaylı</i>' : ''}</b><small>${esc(sinifYaz(k.grades))}</small><small>${esc(kesYer(k))}</small>${k.bio ? `<em>${esc(k.bio)}</em>` : ''}</span><span class="tlO" aria-hidden="true">›</span></button>`).join('') : `<div class="blank">${KES.length ? 'Aramanıza uyan öğretmen yok.' : 'Keşfet’te henüz öğretmen yok.'}</div>`)
-    + `<button type="button" class="tlS" data-kesec="">${KES.length ? 'Fark etmez, benim için siz seçin' : '✏️ KRC Matematik’ten ders iste'}</button>`;
+  $('ksL').innerHTML = (L.length ? L.map(kesKart).join('') : '<div class="blank">Aramanıza uyan öğretmen yok.</div>')
+    + '<button type="button" class="tlS" data-kesec="">Fark etmez, benim için siz seçin</button>';
   kesFotoKoy(L);
 }
+const kesKart = k => (`<button type="button" class="ksK" data-kesec="${esc(k.kod)}">${kesFoto(k)}<span class="ksT"><b>${esc(k.name)}${k.dogru ? ' <i class="ksO">✓ Onaylı</i>' : ''}</b><small>${esc(sinifYaz(k.grades))}</small><small>${esc(kesYer(k))}</small>${k.bio ? `<em>${esc(k.bio)}</em>` : ''}</span><span class="tlO" aria-hidden="true">›</span></button>`);
 /* ---- öğretmen: başvuru ---- */
 const KD = { bekliyor: ['✓ Keşfet’te görünüyorsunuz', 'Site yöneticisi hesabınıza bakınca adınızın yanına “Onaylı” yazılır.'], onayli: ['✓ Keşfet’te görünüyorsunuz · Onaylı', 'Veliler sizi listede bulup ders talebi gönderebilir.'], red: ['Keşfet’te görünmüyorsunuz', 'Site yöneticisi sizi listeden çıkardı.'] };
 function kesKutu() {
@@ -2580,19 +2587,19 @@ function kesKutu() {
 async function kesBenYukle() { if (isAnon()) return; let r; try { r = await sb.rpc('kesfet_benim'); } catch (e) { return; } if (!r.error) { kesBen = r.data || null; kesBenOk = true; } }
 async function kesBasYukle() { if (!kesSahip()) return false; let r; try { r = await sb.rpc('kesfet_basvurular'); } catch (e) { return false; } if (r.error || !Array.isArray(r.data)) return false; const f = JSON.stringify(r.data) !== JSON.stringify(kesBas); kesBas = r.data; return f; }
 function kesBasvuru() {
-  const b = kesBen || {}, a = talAyar || { online: true, yuz: true, sehir: '' };
+  const m = (me && me.user_metadata) || {}, b = kesBen || { name: m.full_name || m.name, instagram: m.instagram }, a = talAyar || { online: true, yuz: true, sehir: '' };
   talUst({ kesb: true, ciz: kesbCiz, v: { ister: true, name: b.name || '', instagram: b.instagram || '', grades: (b.grades || []).slice(), bio: b.bio || '', online: a.online, yuz: a.yuz, sehir: a.sehir } });
 }
 function kesbCiz() {
   const v = TAL.v;
   talEl.innerHTML = `<div class="tlK">${tlUst('Keşfet')}<div class="tlY"><label class="tlKv ksI"><input type="checkbox" data-kister${v.ister ? ' checked' : ''}><span><b>Keşfet’te görünmek istiyorum</b></span></label>
     ${v.ister ? `<label for="ks_name">Adınız soyadınız</label><input class="inp" id="ks_name" data-ks="name" maxlength="60" autocomplete="name" value="${esc(v.name)}">
-    <label for="ks_ig">Instagram hesabınız</label><input class="inp" id="ks_ig" data-ks="instagram" maxlength="80" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="kullaniciadi" value="${esc(v.instagram)}"><p class="ksN">Site yöneticisi kontrol için bakar, velilere gösterilmez.</p>
+    <label for="ks_ig">Instagram hesabınız</label><input class="inp" id="ks_ig" data-ks="instagram" maxlength="80" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="kullaniciadi" value="${esc(v.instagram)}"><p class="ksN">Veliler sizi seçince “Instagram’ında Gör” düğmesiyle sayfanıza bakabilir.</p>
     <label>Ders verdiğiniz sınıflar</label><div class="tlC" role="group" aria-label="Ders verdiğiniz sınıflar">${TLP.sinif.map(([k, t]) => `<button type="button" data-ksg="${k}" aria-pressed="${v.grades.includes(k)}">${t}</button>`).join('')}</div>
     <label>Ders şekliniz</label><div class="tlC"><button type="button" data-ksm="online" aria-pressed="${v.online}">💻 Online</button><button type="button" data-ksm="yuz" aria-pressed="${v.yuz}">🏠 Yüz yüze</button></div>
     <label for="ks_seh">Yüz yüze ders verdiğiniz şehir</label><input class="inp" id="ks_seh" data-ks="sehir" maxlength="60" autocomplete="off" value="${esc(v.sehir)}">
     <label for="ks_bio">Kendinizi kısaca tanıtın <em>(isteğe bağlı)</em></label><textarea class="inp" id="ks_bio" data-ks="bio" maxlength="200" placeholder="Örn. LGS matematik, 8 yıl deneyim">${esc(v.bio)}</textarea>
-    <p class="ksN">Adınız, profil fotoğrafınız, sınıflarınız, şehriniz ve tanıtımınız herkese açık listede görünür. İstediğiniz zaman çıkabilirsiniz.</p>` : `<p class="tlA">${kesBen ? 'Kaydedince Keşfet’ten çıkarılırsınız. Ders talebi linkiniz çalışmaya devam eder.' : 'Keşfet’te görünmezsiniz.'}</p>`}
+    <p class="ksN">Adınız, profil fotoğrafınız, Instagram hesabınız, sınıflarınız, şehriniz ve tanıtımınız herkese açık görünür. İstediğiniz zaman çıkabilirsiniz.</p>` : `<p class="tlA">${kesBen ? 'Kaydedince Keşfet’ten çıkarılırsınız. Ders talebi linkiniz çalışmaya devam eder.' : 'Keşfet’te görünmezsiniz.'}</p>`}
     </div><footer><p class="err" role="alert"></p><button type="button" class="tlN" data-ksk>${!v.ister || kesBen ? 'Kaydet' : 'Keşfet’te Görün'}</button></footer></div>`;
 }
 const igAd = x => String(x || '').trim().replace(/^https?:\/\//i, '').replace(/^(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?#].*$/, '');

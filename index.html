@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=194">
+<link rel="stylesheet" href="app.css?v=195">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -94,6 +94,13 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
             <button type="button" role="radio" id="rT" aria-selected="true" aria-checked="true">Öğretmenim</button>
             <button type="button" role="radio" id="rS" aria-selected="false" aria-checked="false">Öğrenciyim</button>
           </div>
+        </div>
+        <div id="upN" hidden>
+          <label for="aN">Adınız soyadınız</label>
+          <input class="inp" id="aN" maxlength="60" autocomplete="name">
+          <label for="aI">Instagram hesabınız</label>
+          <input class="inp" id="aI" maxlength="80" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="kullaniciadi">
+          <div class="hint" style="margin:6px 0 0">Siz Keşfet’te görünmeyi seçmedikçe kimseye gösterilmez.</div>
         </div>
         <label for="aE">E-posta</label>
         <input class="inp" id="aE" type="email" autocomplete="email" inputmode="email" required>
@@ -377,8 +384,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=194"></script>
-<script defer src="math.js?v=194"></script>
+<script defer src="app.js?v=195"></script>
+<script defer src="math.js?v=195"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>
