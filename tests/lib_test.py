@@ -27,7 +27,7 @@ NOTES = [
 FAKE = """
 (function(){
   const MODE = %s, NOTES = %s;
-  const user = {id:'u1', email: window.ANON ? '' : 'test@example.com', is_anonymous: !!window.ANON, user_metadata: window.ANON ? {kind: window.ANON} : {}};
+  const user = {id: window.SAHIP || 'u1', email: window.ANON ? '' : 'test@example.com', is_anonymous: !!window.ANON, user_metadata: window.ANON ? {kind: window.ANON} : {}};
   const res = (data) => Promise.resolve({data, error:null});
   function q(table){
     const b = {
@@ -47,7 +47,7 @@ FAKE = """
       resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }, refreshSession(){ return res({session:null}) }
     },
     from: q,
-    rpc(name, arg){ if (/^talep_/.test(name)) { (window.__tal = window.__tal || []).push([name, arg]); return res(name==='talep_bilgi' ? (arg.p_hedef.kod==='yokkod12' ? null : {brand1:'KRC',brand2:'Matematik',avatar:null,greet:'Ali',online:true,yuz:true,sehir:window.SEHIR||''}) : name==='talep_gonder' ? {ok:!window.COK, neden:window.COK?'cok':undefined} : name==='talep_durum' ? (window.__tal.some(x=>x[0]==='talep_gonder') ? [{student:'x',at:'2026-12-24',goruldu:false}] : []) : 'ab12cd34'); } if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
+    rpc(name, arg){ if (/^kesfet_/.test(name)) { (window.__kes = window.__kes || []).push([name, arg]); return res(name==='kesfet_liste' ? (window.KESL || []) : name==='kesfet_basvurular' ? (window.KESB || []) : name==='kesfet_benim' ? (window.KESM || null) : name==='kesfet_basvur' ? {ok:true, status: window.KESB ? 'onayli' : 'bekliyor'} : true); } if (/^talep_/.test(name)) { (window.__tal = window.__tal || []).push([name, arg]); return res(name==='talep_bilgi' ? (arg.p_hedef.kod==='yokkod12' ? null : {brand1:'KRC',brand2:'Matematik',avatar:null,greet:'Ali',online:true,yuz:true,sehir:window.SEHIR||''}) : name==='talep_gonder' ? {ok:!window.COK, neden:window.COK?'cok':undefined} : name==='talep_durum' ? (window.__tal.some(x=>x[0]==='talep_gonder') ? [{student:'x',at:'2026-12-24',goruldu:false}] : []) : 'ab12cd34'); } if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
     storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(){ return res({}) }, remove(){ return res({}) } } } }
   } } };
 })();
@@ -69,6 +69,12 @@ with sync_playwright() as p:
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if MODE == 'tel': pg.add_init_script('window.TELF=1')
     if os.environ.get('ROL') == 'ogrenci': pg.add_init_script('window.OGRENCI=1')
+    if MODE == 'kesfet':
+        o = lambda kod, ad, g, **k: dict({'kod': kod, 'name': ad, 'photo': None, 'grades': g, 'bio': '', 'online': True, 'yuz': True, 'sehir': ''}, **k); r = os.environ.get('ROL')
+        L = [o('kod11111', 'Birinci Örnek', ['5', '6', '7', '8'], bio='LGS matematik, birebir ders <img src=x onerror=window.__x=1>', sehir='Örnekşehir'), o('kod22222', 'İkinci Örnek', ['9', '10', 'mezun'], yuz=False), o('kod33333', 'Üçüncü Örnek', ['8'], sehir='Deneme')]
+        pg.add_init_script('window.KESL=%s' % json.dumps(L[:1] if r == 'tek' else L))
+        if r in ('giris', 'tek'): pg.add_init_script('window.NOUSER=1')
+        if r == 'sahip': pg.add_init_script("window.SAHIP='c1a87efe-072a-45b0-b15c-2feb9743ba22';window.KESB=%s" % json.dumps([o(None, 'Örnek Öğretmen', ['7', '8'], id='b1', instagram='ornek.hoca', status='bekliyor', at='2026-12-24T09:00:00Z', sehir='Örnekşehir', bio='<img src=x onerror=window.__x=1> LGS'), o(None, 'Diğer Örnek', ['5'], id='b2', instagram='diger_hoca', status='onayli', at='2026-12-20T09:00:00Z')]))
     if MODE == 'talep':
         T = lambda i, ad, st, **k: dict({'id': f't{i}', 'created_at': '2026-12-24T09:00:00Z', 'status': st, 'mode': 'online', 'city': 'Ankara', 'area': '', 'grade': '8', 'goal': 'lgs', 'student': ad, 'school': 'Atatürk Ortaokulu', 'score': 65, 'reasons': ['temel', 'sinav'], 'note': '', 'parent': 'Örnek Veli', 'phone': '0500 123 45 67', 'days': ['cmt', 'paz'], 'times': ['ogle']}, **k)
         pg.add_init_script('window.TALEP=%s' % json.dumps([T(1, 'Deniz Örnek', 'yeni'), T(2, 'Umut Örnek', 'yeni', mode='yuz', city='', area='Örnek Mahallesi', grade='6', goal='okul', score=None, reasons=['not'], note='<img src=x onerror=window.__x=1> Akşam arayın.'), T(3, 'Ece Örnek', 'basladi', grade='mezun', goal='yks', days=[], times=[])]))
@@ -363,7 +369,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel', 'talep') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel', 'talep', 'kesfet') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -413,7 +419,7 @@ with sync_playwright() as p:
         def ileri(): pg.click('#talV [data-tn]'); pg.wait_for_timeout(150)
         def sec(ad, k): pg.click(f'#talV [data-ts="{ad}"][data-k="{k}"]')
         def sigar(ad):
-            d = pg.evaluate("() => { const K = document.querySelector('.tlK').getBoundingClientRect(), y = document.querySelector('.tlY'), f = document.querySelector('.tlK footer'); return [y.scrollWidth <= y.clientWidth + 1, K.bottom <= innerHeight + 1, !f || f.getBoundingClientRect().bottom <= innerHeight, [...document.querySelectorAll('#talV button, #talV a.tlN')].filter(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 34).map(b => b.textContent)]; }")
+            d = pg.evaluate("() => { const K = document.querySelector('.tlK').getBoundingClientRect(), y = document.querySelector('.tlY'), f = document.querySelector('.tlK footer'); return [y.scrollWidth <= y.clientWidth + 1, K.bottom <= innerHeight + 1, !f || f.getBoundingClientRect().bottom <= innerHeight, [...document.querySelectorAll('#talV button, #talV a.tlN')].filter(b => !b.hidden && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 34)).map(b => b.textContent)]; }")
             assert d[:3] == [True] * 3 and not d[3], (ad, d)
         def doldur(yuz=False, ek=''):
             sec('mode', 'yuz' if yuz else 'online'); ileri(); assert 'yazın' in E()
@@ -450,6 +456,42 @@ with sync_playwright() as p:
             pg.click('#talV summary'); pg.wait_for_timeout(150); pg.click('[data-tay="online"]'); pg.fill('#talSeh', 'Örnekşehir'); sigar('ayar'); cek('t2'); pg.click('[data-tkay]'); pg.wait_for_timeout(300)
             u = [x[1] for x in pg.evaluate('window.__ups') if x[0] == 'programs' and 'ders_yuz' in x[1]][-1]; assert u['ders_online'] is False and u['ders_yuz'] is True and u['ders_sehir'] == 'Örnekşehir' and 'Yüz yüze (Örnekşehir)' in pg.inner_text('#talV summary'), u
             pg.on('dialog', lambda d: d.accept()); pg.click('.tlKt >> nth=2 >> [data-tsil]'); pg.wait_for_timeout(300); assert pg.locator('.tlKt').count() == 2
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(400); assert not pg.is_visible('#talV') and pg.is_visible('#homeV')
+    elif MODE == 'kesfet':
+        # Keşfet: liste, süzme, öğretmen seçip talep; öğretmenin başvurusu; sahibin onayı
+        png = os.environ.get('TALPNG'); rol = os.environ.get('ROL', '')
+        def cek(n):
+            if png: pg.wait_for_timeout(200); pg.screenshot(path=png + n + '.png')
+        def sigar(ad):
+            d = pg.evaluate("() => { const K = document.querySelector('.tlK').getBoundingClientRect(), y = document.querySelector('.tlY'), f = document.querySelector('.tlK footer'); return [y.scrollWidth <= y.clientWidth + 1, K.bottom <= innerHeight + 1, !f || f.getBoundingClientRect().bottom <= innerHeight, [...document.querySelectorAll('#talV button, #talV a.tlN')].filter(b => !b.hidden && (b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 34)).map(b => b.textContent)]; }")
+            assert d[:3] == [True] * 3 and not d[3], (ad, d)
+        kes = lambda: pg.evaluate('window.__kes'); T = lambda: pg.inner_text('#talV')
+        if rol == 'giris':
+            assert pg.is_visible('#aKes') and pg.is_visible('#aTal'); cek('0'); pg.click('#aKes'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('1')
+            assert '5–8. sınıf' in T() and '9, 10. sınıf, mezun' in T()
+            pg.fill('[data-kq]', 'örnekşehir'); assert pg.locator('.ksK').count() == 1; pg.fill('[data-kq]', ''); pg.click('[data-kmod="yuz"]'); assert pg.locator('.ksK').count() == 2; pg.click('[data-kmod=""]'); pg.select_option('[data-ksin]', '9'); assert pg.locator('.ksK').count() == 1; pg.select_option('[data-ksin]', '')
+            pg.click('.ksK >> nth=1'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM') and pg.evaluate("window.__tal.pop()[1].p_hedef.kod") == 'kod22222'; cek('2')
+            pg.go_back(); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3, 'geri tuşu listeye dönmedi'; pg.go_back(); pg.wait_for_timeout(300); assert not pg.is_visible('#talV') and pg.is_visible('#aKes')
+            pg.click('#aTal'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3, 'ders talebi önce öğretmen sormalı'; pg.click('#ksL .tlS'); pg.wait_for_timeout(300); assert pg.evaluate("JSON.stringify(window.__tal.pop()[1].p_hedef)") == '{}'
+        elif rol == 'tek':
+            pg.click('#aTal'); pg.wait_for_timeout(400); assert pg.is_visible('#talV .tlM') and not pg.is_visible('[data-kdeg]'), 'tek öğretmende doğrudan form'
+        elif rol == 'ogrenci':
+            pg.click('#sProg [data-talep]'); pg.wait_for_timeout(300); pg.click('[data-tsec="0"]'); pg.wait_for_timeout(400); assert pg.is_visible('[data-kdeg]'); sigar('değiştir'); cek('o'); pg.click('[data-kdeg]'); pg.wait_for_timeout(300); assert pg.locator('.ksK').count() == 3; pg.click('.ksK >> nth=0'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM')
+            for k in range(2): pg.go_back(); pg.wait_for_timeout(300)
+            assert not pg.is_visible('#talV') and pg.is_visible('#stuV')
+        else:
+            pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(600)
+            if rol == 'sahip': assert '1 yeni öğretmen başvurusu' in pg.inner_text('#homeV [data-taller]') and pg.query_selector('#tabbar .nokta')
+            cek(rol + 'h'); pg.click('#homeV [data-taller]'); pg.wait_for_timeout(600); sigar('kutu'); cek(rol + 'l')
+            if rol == 'sahip':
+                pg.click('[data-kesv]'); pg.wait_for_timeout(300); assert pg.locator('[data-kid]').count() == 2 and pg.get_attribute('[data-kid] a >> nth=0', 'href') == 'https://www.instagram.com/ornek.hoca/' and pg.evaluate('window.__x === undefined'); sigar('başvurular'); cek('sv')
+                pg.click('[data-kid] >> nth=0 >> [data-kkar="onayli"]'); pg.wait_for_timeout(300); assert kes()[-1] == ['kesfet_karar', {'p_id': 'b1', 'p_durum': 'onayli'}] and not pg.query_selector('#talV header .tlR'); pg.on('dialog', lambda d: d.accept()); pg.click('[data-kid] >> nth=0 >> [data-kkar="red"]'); pg.wait_for_timeout(300); assert kes()[-1][1]['p_durum'] == 'red'
+                pg.click('[data-tg]'); pg.wait_for_timeout(300); assert pg.is_visible('.tlL')
+            else:
+                assert not pg.query_selector('[data-kesv]'), 'başvurular başka öğretmene göründü'; pg.click('[data-kesb]'); pg.wait_for_timeout(200); K = lambda: (pg.click('[data-ksk]'), pg.wait_for_timeout(250)); E = lambda: pg.inner_text('#talV .err')
+                K(); assert 'Adınızı' in E(); pg.fill('#ks_name', 'Örnek Öğretmen'); K(); assert 'Instagram' in E(); pg.fill('#ks_ig', 'https://www.instagram.com/ornek.hoca/?hl=tr'); K(); assert 'sınıf' in E(); pg.click('[data-ksg="7"]'); pg.click('[data-ksg="8"]'); K(); assert 'şehri' in E(); pg.fill('#ks_seh', 'Örnekşehir'); pg.fill('#ks_bio', 'LGS matematik'); sigar('başvuru'); cek('b'); K(); pg.wait_for_timeout(300)
+                b = [x[1]['p'] for x in kes() if x[0] == 'kesfet_basvur']; assert b == [{'name': 'Örnek Öğretmen', 'instagram': 'ornek.hoca', 'grades': ['7', '8'], 'bio': 'LGS matematik'}], b
+                assert 'Onay bekliyor' in T() and pg.is_visible('.tlL'); cek('bs'); pg.click('[data-kesb]'); pg.wait_for_timeout(200); assert pg.input_value('#ks_ig') == 'ornek.hoca'; pg.uncheck('[data-kister]'); pg.wait_for_timeout(100); K(); pg.wait_for_timeout(300); assert kes()[-1][0] == 'kesfet_cik' and 'görünmek istiyorum' in T()
             pg.keyboard.press('Escape'); pg.wait_for_timeout(400); assert not pg.is_visible('#talV') and pg.is_visible('#homeV')
     elif MODE == 'tel':
         # öğrenci telefonu: numara biçimi, forma yazma, kutudaki simge, Ara / WhatsApp penceresi (veritabanına giden satır __ups'ta)
