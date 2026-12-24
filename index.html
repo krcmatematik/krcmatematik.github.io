@@ -23,7 +23,7 @@ window.addEventListener('error',function(e){window.__errs.push((e.message||'hata
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=191">
+<link rel="stylesheet" href="app.css?v=192">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -70,6 +70,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
         <div class="pick2"><button type="button" class="btn sec" data-kind="teacher">👩‍🏫 Öğretmenim</button><button type="button" class="btn sec" data-kind="student">🎒 Öğrenci / Veli</button></div>
       </div>
       <div class="err" id="aStartE" role="alert"></div>
+      <button type="button" class="tlB" id="aTal"><span class="tlI" aria-hidden="true">✏️</span><span class="tlT"><b>Özel ders talebi</b><small>Online ya da yüz yüze ders</small></span><span class="tlO" aria-hidden="true">›</span></button>
       <div class="aTiles">
         <button type="button" class="aTile" id="aLib"><span class="aIc" aria-hidden="true">📚</span><b>Kitaplık</b><small>Ders notları ve yazılıya hazırlık</small></button>
         <button type="button" class="aTile oy" id="aOyun"><span class="aIc" aria-hidden="true">🎮</span><b>Oyunlarım</b><small>5, 6, 7 ve 8. sınıf matematik oyunları</small></button>
@@ -178,6 +179,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   </header>
   <div class="msg" id="sMsg" hidden></div>
   <section id="sProg" style="margin-top:22px">
+    <button type="button" class="tlS" data-talep><span aria-hidden="true">✏️</span> Ders talebi oluştur</button>
     <div id="sToday" class="tbox"></div>
     <h2 class="wk" id="sWk">Haftalık derslerim</h2>
     <div class="days" id="sDays"></div>
@@ -218,6 +220,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <p id="who"></p>
     <div class="menu">
       <button class="ghost" id="profB">👤 Profilim</button>
+      <button type="button" class="ghost" id="talM">📩 <span>Ders taleplerim</span></button>
       <button type="button" class="ghost" data-tur>💡 Nasıl kullanılır?</button>
       <button class="ghost" id="bakB">💾 Verilerimi indir (yedek)</button>
       <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
@@ -237,6 +240,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <button type="button" class="ghost" id="profX" style="width:100%;text-align:center;margin-top:12px">Kapat</button>
   </div>
 </div>
+<div class="tal" id="talV" role="dialog" aria-modal="true" aria-labelledby="talT" hidden></div>
 <div class="scrim" id="telScrim">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="telT">
     <h3 id="telT"></h3><p id="telN" class="telN"></p>
@@ -373,8 +377,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=191"></script>
-<script defer src="math.js?v=191"></script>
+<script defer src="app.js?v=192"></script>
+<script defer src="math.js?v=192"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

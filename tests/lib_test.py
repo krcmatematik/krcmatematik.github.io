@@ -35,8 +35,8 @@ FAKE = """
       select(){return b}, eq(){return b}, order(){return b}, in(){return b}, limit(){return b}, neq(){return b}, gte(){return b}, in(){return b}, is(){return b},
       insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ (window.__ups = window.__ups || []).push([table, row]); /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
       single(){ return res(b._ins ? Object.assign({id:'new'+Date.now(), created_at:new Date().toISOString()}, b._ins) : null) },
-      maybeSingle(){ if (table==='profiles') return res(MODE==='student' ? {role:'student'} : null); return res(null) },
-      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2',phone:window.TELF ? '0500 000 00 00' : ''})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
+      maybeSingle(){ if (table==='profiles') return res((MODE==='student'||window.OGRENCI) ? {role:'student'} : null); return res(null) },
+      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='lesson_requests' ? (window.TALEP || []) : table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Mira','Rüzgar','Öznur','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2',phone:window.TELF ? '0500 000 00 00' : ''})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Mira','Rüzgar','Öznur','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
     };
     return b;
   }
@@ -47,7 +47,7 @@ FAKE = """
       resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(){ return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }, refreshSession(){ return res({session:null}) }
     },
     from: q,
-    rpc(name){ if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
+    rpc(name, arg){ if (/^talep_/.test(name)) { (window.__tal = window.__tal || []).push([name, arg]); return res(name==='talep_bilgi' ? (arg.p_hedef.kod==='yokkod12' ? null : {brand1:'KRC',brand2:'Matematik',avatar:null,greet:'Ali',online:true,yuz:true,sehir:window.SEHIR||''}) : name==='talep_gonder' ? {ok:!window.COK, neden:window.COK?'cok':undefined} : name==='talep_durum' ? (window.__tal.some(x=>x[0]==='talep_gonder') ? [{student:'x',at:'2026-12-24',goruldu:false}] : []) : 'ab12cd34'); } if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
     storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(){ return res({}) }, remove(){ return res({}) } } } }
   } } };
 })();
@@ -68,6 +68,11 @@ with sync_playwright() as p:
     if MODE != 'tur': pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")   # tanıtım turu öteki testlerin üstünü örtmesin
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if MODE == 'tel': pg.add_init_script('window.TELF=1')
+    if os.environ.get('ROL') == 'ogrenci': pg.add_init_script('window.OGRENCI=1')
+    if MODE == 'talep':
+        T = lambda i, ad, st, **k: dict({'id': f't{i}', 'created_at': '2026-12-24T09:00:00Z', 'status': st, 'mode': 'online', 'city': 'Ankara', 'area': '', 'grade': '8', 'goal': 'lgs', 'student': ad, 'school': 'Atatürk Ortaokulu', 'score': 65, 'reasons': ['temel', 'sinav'], 'note': '', 'parent': 'Örnek Veli', 'phone': '0500 123 45 67', 'days': ['cmt', 'paz'], 'times': ['ogle']}, **k)
+        pg.add_init_script('window.TALEP=%s' % json.dumps([T(1, 'Deniz Örnek', 'yeni'), T(2, 'Umut Örnek', 'yeni', mode='yuz', city='', area='Örnek Mahallesi', grade='6', goal='okul', score=None, reasons=['not'], note='<img src=x onerror=window.__x=1> Akşam arayın.'), T(3, 'Ece Örnek', 'basladi', grade='mezun', goal='yks', days=[], times=[])]))
+        if os.environ.get('ROL') in ('link', 'giris'): pg.add_init_script('window.NOUSER=1')
     if os.environ.get('ANON'): pg.add_init_script('window.ANON=%s' % json.dumps(os.environ['ANON']))
     if os.environ.get('NOUSER'): pg.add_init_script('window.NOUSER=1')
     if os.environ.get('EMPTY'): pg.add_init_script('window.EMPTY=1')
@@ -86,7 +91,9 @@ with sync_playwright() as p:
     pg.route('http://local.test/*.mp3', lambda r: r.fulfill(status=200, body=b''))
     pg.route('http://local.test/manifest.webmanifest', lambda r: r.fulfill(status=200, body='{}'))
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
-    pg.goto('http://local.test/')
+    YOL = 'http://local.test/' + ('?ders=ab12cd34' if os.environ.get('ROL') == 'link' else '')
+    if YOL[-1] != '/': pg.route(YOL, lambda r: r.fulfill(status=200, content_type='text/html', body=html))
+    pg.goto(YOL)
     pg.wait_for_timeout(1500)
     # açılış animasyonu: dokununca hemen geçilir
     if pg.locator('#splash').count(): pg.locator('#splash').click(); pg.wait_for_timeout(600)
@@ -356,7 +363,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         pg.click('#homeV [data-go="pay"]'); pg.wait_for_timeout(300); assert pg.is_visible('#tabPay')
-    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel') and pg.is_visible('#tabbar button[data-page="prog"]'):
+    elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel', 'talep') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(300)
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
@@ -397,6 +404,53 @@ with sync_playwright() as p:
         swipe(150, 390, 200)
         print('url after:', pg.url)
         print('after right:', pg.evaluate("document.getElementById('pageT').textContent"))
+    elif MODE == 'talep':
+        # ders talebi: giriş sayfasındaki kutu ve ?ders linki, 3 adımlı form, öğretmenin listesi, öğrenci düğmesi
+        png = os.environ.get('TALPNG'); rol = os.environ.get('ROL', '')
+        def cek(n):
+            if png: pg.wait_for_timeout(150); pg.screenshot(path=png + n + '.png')
+        def E(): return pg.inner_text('#talV .err')
+        def ileri(): pg.click('#talV [data-tn]'); pg.wait_for_timeout(150)
+        def sec(ad, k): pg.click(f'#talV [data-ts="{ad}"][data-k="{k}"]')
+        def sigar(ad):
+            d = pg.evaluate("() => { const K = document.querySelector('.tlK').getBoundingClientRect(), y = document.querySelector('.tlY'), f = document.querySelector('.tlK footer'); return [y.scrollWidth <= y.clientWidth + 1, K.bottom <= innerHeight + 1, !f || f.getBoundingClientRect().bottom <= innerHeight, [...document.querySelectorAll('#talV button, #talV a.tlN')].filter(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().height < 34).map(b => b.textContent)]; }")
+            assert d[:3] == [True] * 3 and not d[3], (ad, d)
+        def doldur(yuz=False, ek=''):
+            sec('mode', 'yuz' if yuz else 'online'); ileri(); assert 'yazın' in E()
+            pg.fill('#tl_city', 'Örnekşehir' if yuz else 'Ankara')
+            if yuz: pg.fill('#tl_area', 'Örnek Mahallesi')
+            ileri(); assert 'sınıfını' in E(); sec('grade', '8'); sec('goal', 'lgs'); sigar('adım 1'); cek(ek + '1'); ileri()
+            pg.fill('#tl_student', 'Deniz <b>Örnek</b>'); pg.fill('#tl_school', 'Atatürk Ortaokulu'); pg.fill('#tl_score', '165'); sec('reasons', 'temel'); ileri(); assert '100' in E()
+            pg.fill('#tl_score', '65'); sec('reasons', 'temel'); ileri(); assert 'Neden' in E(); sec('reasons', 'temel'); sec('reasons', 'sinav'); sigar('adım 2'); cek(ek + '2'); ileri()
+            pg.fill('#tl_parent', 'Örnek Veli'); pg.fill('#tl_phone', '0500 12'); ileri(); assert 'Telefon' in E(); pg.fill('#tl_phone', '+90 500 123 45 67'); ileri(); assert 'onay' in E()
+            sec('days', 'cmt'); sec('times', 'ogle'); pg.check('#talV [data-tonay]'); sigar('adım 3'); cek(ek + '3')
+        gon = lambda: [x[1] for x in pg.evaluate('window.__tal') if x[0] == 'talep_gonder']
+        if rol == 'link':
+            assert pg.is_visible('#talV') and 'KRC Matematik' in pg.inner_text('.tlH') and pg.evaluate("window.__tal[0][1].p_hedef.kod") == 'ab12cd34', 'linkle form açılmadı'
+            doldur(); pg.click('#talV [data-tg]'); pg.wait_for_timeout(300); assert pg.input_value('#tl_student') == 'Deniz <b>Örnek</b>', 'geri dönünce bilgi silindi'
+            ileri(); assert pg.is_checked('#talV [data-tonay]'); ileri(); pg.wait_for_timeout(300); assert 'Talebiniz ulaştı' in pg.inner_text('#talV') and '<b>Örnek</b>' in pg.inner_text('.tlOz'); sigar('son'); cek('4')
+            g = gon(); assert len(g) == 1 and g[0]['p_hedef'] == {'kod': 'ab12cd34'} and [g[0]['p'][k] for k in ('phone', 'reasons', 'days', 'times', 'score', 'mode', 'city', 'area')] == ['0500 123 45 67', ['temel', 'sinav'], ['cmt'], ['ogle'], '65', 'online', 'Ankara', ''], g
+            pg.click('#talV [data-tson]'); pg.wait_for_timeout(600); assert not pg.is_visible('#talV') and pg.is_visible('#aTal') and 'ders' not in pg.url, pg.url
+        elif rol == 'giris':
+            assert pg.is_visible('#aTal'); cek('0'); pg.click('#aStart'); assert not pg.is_visible('#aTal'); pg.click('#aPickBk'); pg.wait_for_timeout(300); pg.click('#aTal'); pg.wait_for_timeout(300); doldur(True, 'y')
+            pg.evaluate('window.COK = 1'); ileri(); pg.wait_for_timeout(200); assert 'yarın' in E()
+            for k in range(3): assert pg.is_visible('#talV'); pg.go_back(); pg.wait_for_timeout(300)
+            assert not pg.is_visible('#talV') and pg.is_visible('#aTal') and not pg.evaluate("document.getElementById('authV').inert"), 'geri tuşu'
+        elif rol == 'ogrenci':
+            assert pg.is_visible('#sProg [data-talep]'); cek('o0'); pg.click('#sProg [data-talep]'); pg.wait_for_timeout(300); cek('o1'); pg.click('[data-tsec="1"]'); pg.wait_for_timeout(300)
+            doldur(ek='o'); ileri(); pg.wait_for_timeout(300); assert gon()[0]['p_hedef'] == {'ogretmen': 't2'}; pg.click('#talV [data-tson]'); pg.wait_for_timeout(600); assert not pg.is_visible('#talV') and pg.is_visible('#stuV') and 'iletildi' in pg.inner_text('#sProg .tlS')
+        elif rol == 'veli':
+            pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(500); assert pg.is_visible('#homeV [data-talep]') and not pg.query_selector('#homeV [data-taller]') and not pg.query_selector('#tabbar .nokta'); cek('v0')
+            pg.click('#homeV [data-talep]'); pg.wait_for_timeout(300); assert pg.is_visible('#talV .tlM')
+        else:
+            pg.click('#tabbar button[data-page="home"]'); pg.wait_for_timeout(600); k = '#homeV [data-taller]'; assert '2 yeni' in pg.inner_text(k) and pg.query_selector('#tabbar .nokta') and pg.evaluate("document.querySelector('#hFeed .hCard').hasAttribute('data-taller')"); cek('t0'); pg.click(k); pg.wait_for_timeout(500)
+            assert 'krcmatematik.github.io/?ders=ab12cd34' in pg.inner_text('#talV .tlL') and pg.locator('.tlKt').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('t1')
+            assert pg.get_attribute('.tlKt a.tlN >> nth=0', 'href') == 'tel:+905001234567' and pg.get_attribute('.tlKt a.ys >> nth=0', 'href').startswith('https://wa.me/905001234567?text=')
+            pg.click('.tlKt >> nth=0 >> [data-tdur="arandi"]'); pg.wait_for_timeout(200); assert '1 yeni' in pg.inner_text('#talV header'); pg.click('[data-tsuz="arandi"]'); pg.wait_for_timeout(150); assert pg.locator('.tlKt').count() == 1; pg.click('[data-tsuz="hepsi"]')
+            pg.click('#talV summary'); pg.wait_for_timeout(150); pg.click('[data-tay="online"]'); pg.fill('#talSeh', 'Örnekşehir'); sigar('ayar'); cek('t2'); pg.click('[data-tkay]'); pg.wait_for_timeout(300)
+            u = [x[1] for x in pg.evaluate('window.__ups') if x[0] == 'programs' and 'ders_yuz' in x[1]][-1]; assert u['ders_online'] is False and u['ders_yuz'] is True and u['ders_sehir'] == 'Örnekşehir' and 'Yüz yüze (Örnekşehir)' in pg.inner_text('#talV summary'), u
+            pg.on('dialog', lambda d: d.accept()); pg.click('.tlKt >> nth=2 >> [data-tsil]'); pg.wait_for_timeout(300); assert pg.locator('.tlKt').count() == 2
+            pg.keyboard.press('Escape'); pg.wait_for_timeout(400); assert not pg.is_visible('#talV') and pg.is_visible('#homeV')
     elif MODE == 'tel':
         # öğrenci telefonu: numara biçimi, forma yazma, kutudaki simge, Ara / WhatsApp penceresi (veritabanına giden satır __ups'ta)
         src = SITE.parent.joinpath('app.js').read_text(encoding='utf-8'); a = src.index('function telYaz'); fn = src[a:src.index('\n}\n', a) + 2]; g = '0500 123 45 67'

@@ -216,7 +216,7 @@ try { applyTheme(localStorage.getItem(THEMEK)); } catch (e) { thLabels(); }
 const selfStu = () => !!(me && me.user_metadata && me.user_metadata.kind === 'student');
 /* öğrenci ve veli hesaplarında Ödemeler sekmesi yok */
 const noPay = () => selfStu() || !!(me && me.user_metadata && me.user_metadata.kind === 'parent');
-function anonUI() { $('anonBar').hidden = !isAnon(); $('payTab').hidden = noPay(); $('tabbar').classList.toggle('two', noPay()); if (noPay() && page === 'pay') showPage('prog'); }
+function anonUI() { $('anonBar').hidden = !isAnon(); $('payTab').hidden = noPay(); $('tabbar').classList.toggle('two', noPay()); talRozet(); if (noPay() && page === 'pay') showPage('prog'); }
 $('anonBar').onclick = () => { $('anErr').textContent = ''; $('anOk').hidden = true; $('anBtn').hidden = false; $('anNo').textContent = 'Vazgeç'; $('anonSh').hidden = false; setTimeout(() => { try { $('anE').focus(); } catch (e) {} }, 50); };
 $('anNo').onclick = () => { $('anonSh').hidden = true; };
 $('anonSh').onclick = e => { if (e.target === $('anonSh')) $('anonSh').hidden = true; };
@@ -286,6 +286,7 @@ async function loadAll(quiet) {
     const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
     if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
     if (!myCode) ensureCode();
+    talYukle();
   } catch (err) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
   } finally { loading = false; }
@@ -1588,7 +1589,7 @@ async function loadStudent(quiet) {
   if (uiMode !== 'student') return;
   if (r.error) { if (!quiet) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); return; }
   if (!r.data) { showClaim(); return; }
-  stuData = r.data; sMsg(''); saveStu(); renderStudent();
+  stuData = r.data; sMsg(''); saveStu(); renderStudent(); talDurum();
 }
 function renderStudent() {
   const d = stuData || {};
@@ -2031,13 +2032,14 @@ function renderHome() {
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok, iyi dinlenmeler.`;
   const title = `<div class="phead"><div class="pr1"><h1 class="hHi">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo">${esc(homeDate())} · ${sub}</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
-  let html = '';
+  let html = !ogrVeli() && talYeni() ? talKart() : '';
   html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
   if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;
   else if (les.length) html += `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>`;
   if (les.length) html += `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>`;
   else html += `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`;
   html += `</button>`;
+  if (ogrVeli()) html += talKart();
   try { /* Koş: sınava kalan günler + sayaç (süre tmTick ile canlı güncellenir) */
     const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
     html += `<button type="button" class="hCard" data-go="kos"><span class="hH">🏃 Koş <span>Koş'a git ›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`;
@@ -2055,6 +2057,7 @@ function renderHome() {
   html += `<button type="button" class="hCard" data-go="notes"><span class="hH">📚 Kitaplık <span>Kitaplığa git ›</span></span>`;
   html += fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`;
   html += `</button>`;
+  if (!ogrVeli() && !talYeni()) html += talKart();
   const keep = $('hFeed') && $('hFeed').firstElementChild && $('hFeed').firstElementChild.querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage">${html}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
   const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
@@ -2328,6 +2331,200 @@ if ('serviceWorker' in navigator) {
   });
 }
 
+/* ---------- ders talepleri: herkes için 3 adımlı form, öğretmende gelen talepler listesi ---------- */
+const DERS_PARAM = (() => { try { const q = new URLSearchParams(location.search); return q.has('ders') ? (q.get('ders') || '').trim().toLowerCase() : null; } catch (e) { return null; } })();
+const TLP = {
+  sinif: [['5', '5'], ['6', '6'], ['7', '7'], ['8', '8'], ['9', '9'], ['10', '10'], ['11', '11'], ['12', '12'], ['mezun', 'Mezun']],
+  hedef: [['okul', 'Okul dersleri'], ['lgs', 'LGS'], ['yks', 'YKS']], neden: [['temel', 'Temeli eksik'], ['not', 'Notu düşük'], ['sinav', 'Sınava hazırlık'], ['ileri', 'Daha ileri gitmek']],
+  gun: [['pzt', 'Pzt'], ['sal', 'Sal'], ['car', 'Çar'], ['per', 'Per'], ['cum', 'Cum'], ['cmt', 'Cmt'], ['paz', 'Paz']], saat: [['sabah', 'Sabah'], ['ogle', 'Öğleden sonra'], ['aksam', 'Akşam']],
+  durum: [['yeni', 'Yeni'], ['arandi', 'Arandı'], ['basladi', 'Başladı'], ['olmadi', 'Olmadı']]
+};
+const tlAd = (l, k) => (TLP[l].find(x => x[0] === k) || ['', ''])[1], tlSinif = g => g === 'mezun' ? 'Mezun' : g + '. sınıf';
+const ogrVeli = () => noPay(), talOgr = () => uiMode === 'teacher' && !ogrVeli();
+const marka = b => (bTxt(b.brand1, 'KRC') + ' ' + bTxt(b.brand2, 'Matematik')).trim();
+let TAL = null, talepler = [], talAyar = null, talKod = '', talDurumT = '';
+const talEl = $('talV');
+const talAlt = v => ['authV', 'appV', 'stuV', 'pubV', 'oynV', 'bosV', 'tabbar', 'sTabbar'].forEach(i => { $(i).inert = v; });
+/* pencere aç / kapat; telefonun geri tuşu bir önceki adıma döner. Linkle doğrudan açılınca ilk adım geçmişe eklenmez */
+function talAc(d, ilk) { TAL = Object.assign({ derin: 0, eski: document.activeElement }, d); talEl.hidden = false; talAlt(true); document.body.classList.add('talOn'); if (!ilk) talIt(); }
+function talIt() { if (!TAL) return; try { history.pushState({ tal: 1 }, ''); TAL.derin++; } catch (e) {} }
+function talKapat() {
+  if (!TAL) return; const e = TAL.eski; TAL = null; talEl.hidden = true; talEl.innerHTML = ''; talAlt(false); document.body.classList.remove('talOn');
+  if (/[?&]ders\b/.test(location.search)) try { history.replaceState(null, '', location.pathname); } catch (x) {}
+  try { e && e.focus({ preventScroll: true }); } catch (x) {}
+  if (uiMode === 'teacher' && page === 'home') renderHome();
+}
+function talSon() { if (!TAL) return; const n = TAL.derin; talKapat(); if (n > 0) try { history.go(-n); } catch (e) {} }
+function talGeri() { if (!TAL) return; if (TAL.derin > 0) { try { history.back(); return; } catch (e) {} } talGeriYap(); }
+function talGeriYap() { if (!TAL) return; TAL.derin = Math.max(0, TAL.derin - 1); if (TAL.form && !TAL.bitti && TAL.adim > 1) { TAL.adim--; talForm(); } else talKapat(); }
+addEventListener('popstate', () => { if (TAL) talGeriYap(); else if (/[?&]ders\b/.test(location.search)) try { history.replaceState(null, '', location.pathname); } catch (e) {} });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && TAL) { e.preventDefault(); talGeri(); } });
+const tlUst = (ad, sag) => `<header class="tp"><button type="button" class="tlG" data-tg aria-label="Geri">‹</button><b id="talT">${ad}</b>${sag || ''}</header>`;
+/* ---- form ---- */
+async function talepAc(hedef, ilk) {
+  const s = uiMode === 'student' && stuData ? stuData : null;
+  talAc({ form: true, adim: 1, hedef: hedef || {}, v: { mode: '', city: '', area: '', grade: '', goal: '', student: s && s.name ? s.name : '', school: '', score: '', reasons: [], note: '', parent: '', phone: '', days: [], times: [], onay: false }, bilgi: null }, ilk);
+  const T = TAL; talForm();
+  let r = null; for (let i = 0; !sb && i < 40; i++) await new Promise(ok => setTimeout(ok, 150));
+  try { r = sb ? await sb.rpc('talep_bilgi', { p_hedef: T.hedef }) : { error: 1 }; } catch (e) { r = { error: e }; }
+  if (TAL !== T) return;
+  if (r.error) T.hata = 'Form yüklenemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+  else if (!r.data) T.hata = 'Bu ders talebi bağlantısı geçerli değil. Öğretmeninizden yeni bağlantı isteyin.';
+  else { T.bilgi = r.data; if (!(r.data.online && r.data.yuz)) T.v.mode = r.data.yuz ? 'yuz' : 'online'; }
+  talForm();
+}
+/* öğrencinin birden çok öğretmeni varsa önce hangisi olduğu sorulur */
+function talepOgrenci() {
+  const L = stuData && Array.isArray(stuData.teachers) ? stuData.teachers : [], H = t => t._tok ? { token: t._tok } : t.teacher_id ? { ogretmen: t.teacher_id } : {};
+  if (L.length < 2) { talepAc(L[0] ? H(L[0]) : {}); return; }
+  talAc({ sec: L.map(H) });
+  talEl.innerHTML = `<div class="tlK">${tlUst('Ders talebi')}<div class="tlY"><h2>Hangi öğretmenden?</h2>${L.map((t, i) => `<button type="button" class="tlS" data-tsec="${i}">${esc(marka(t))}</button>`).join('')}</div></div>`;
+}
+const tlSec = (ad, l, cok, et) => { const v = TAL.v[ad]; return `<div class="tlC" role="group" aria-label="${et}">${TLP[l].map(([k, t]) => `<button type="button" data-ts="${ad}" data-k="${k}"${cok ? ' data-cok' : ''} aria-pressed="${cok ? v.includes(k) : v === k}">${t}</button>`).join('')}</div>`; };
+const tlIn = (ad, l, x) => `<label for="tl_${ad}">${l}</label><input class="inp" id="tl_${ad}" data-ti="${ad}" value="${esc(TAL.v[ad])}" ${x || ''}>`;
+function talForm() {
+  const T = TAL, v = T.v, b = T.bilgi, sehir = b && b.sehir;
+  if (T.hata) { talEl.innerHTML = `<div class="tlK">${tlUst('Özel ders talebi')}<div class="tlY"><div class="blank">${esc(T.hata)}</div></div><footer><button type="button" class="tlN" data-tson>Kapat</button></footer></div>`; return; }
+  if (!b) { talEl.innerHTML = `<div class="tlK">${tlUst('Özel ders talebi')}<div class="tlY">${SKEL}</div></div>`; return; }
+  const kim = b.greet ? esc(b.greet) + ' Hoca' : esc(marka(b));
+  if (T.bitti) {
+    talEl.innerHTML = `<div class="tlK">${tlUst('Özel ders talebi')}<div class="tlY tlOk"><div class="tlTik" aria-hidden="true">✓</div><h2>Talebiniz ulaştı</h2><p class="tlA">${kim} en kısa sürede sizi arayacak.</p><div class="tlOz"><b>${tlSinif(v.grade)} · ${tlAd('hedef', v.goal)} · ${v.mode === 'online' ? 'Online' : 'Yüz yüze'}</b><br>${esc(v.student)}</div></div><footer>${uiMode ? '' : '<button type="button" class="tlN" data-toyun>🎮 Oyunlara göz at</button>'}<button type="button" class="tlN${uiMode ? '' : ' iki'}" data-tson>Kapat</button></footer></div>`;
+    return;
+  }
+  const ic = [
+    () => `<h2>Nasıl bir ders istiyorsunuz?</h2><p class="tlA">Üç kısa adım, yaklaşık 1 dakika.</p>
+      ${b.online && b.yuz ? `<div class="tlM" role="group" aria-label="Ders şekli"><button type="button" data-ts="mode" data-k="online" aria-pressed="${v.mode === 'online'}"><span aria-hidden="true">💻</span><b>Online</b><small>Görüntülü ders</small></button><button type="button" data-ts="mode" data-k="yuz" aria-pressed="${v.mode === 'yuz'}"><span aria-hidden="true">🏠</span><b>Yüz yüze</b><small>${sehir ? esc(sehir) : 'Evde ders'}</small></button></div>` : `<p class="tlT1">${v.mode === 'online' ? '💻 Dersler online yapılıyor.' : '🏠 Dersler yüz yüze yapılıyor' + (sehir ? ': ' + esc(sehir) : '') + '.'}</p>`}
+      ${v.mode === 'online' ? tlIn('city', 'Hangi şehirden katılacaksınız?', 'maxlength="60" autocomplete="address-level1"') : ''}${v.mode === 'yuz' ? (sehir ? '' : tlIn('city', 'Hangi şehirdesiniz?', 'maxlength="60" autocomplete="address-level1"')) + tlIn('area', 'İlçe ve mahalle', 'maxlength="120" autocomplete="off"') : ''}
+      <label>Öğrencinin sınıfı</label>${tlSec('grade', 'sinif', 0, 'Öğrencinin sınıfı')}<label>Hedef</label>${tlSec('goal', 'hedef', 0, 'Hedef')}`,
+    () => `<h2>Öğrenciyi tanıyalım</h2><p class="tlA">Dersi ona göre planlayalım.</p>${tlIn('student', 'Öğrencinin adı soyadı', 'maxlength="60" autocomplete="off"')}${tlIn('school', 'Okulu', 'maxlength="80" autocomplete="off"')}${tlIn('score', 'Son matematik yazılı notu <em>(isteğe bağlı)</em>', 'inputmode="numeric" maxlength="3" autocomplete="off"')}
+      <label>Neden ders almak istiyorsunuz?</label>${tlSec('reasons', 'neden', 1, 'Neden ders almak istiyorsunuz?')}<textarea class="inp" data-ti="note" maxlength="500" aria-label="Eklemek istedikleriniz" placeholder="Eklemek istedikleriniz…">${esc(v.note)}</textarea>`,
+    () => `<h2>Size nasıl ulaşalım?</h2><p class="tlA">Bilgileri yalnızca ${kim} görür.</p>${tlIn('parent', 'Velinin adı soyadı', 'maxlength="60" autocomplete="name"')}${tlIn('phone', 'Telefon', 'type="tel" inputmode="tel" maxlength="24" autocomplete="tel" placeholder="05XX XXX XX XX"')}
+      <label>Uygun günler <em>(isteğe bağlı)</em></label>${tlSec('days', 'gun', 1, 'Uygun günler')}<label>Uygun saatler <em>(isteğe bağlı)</em></label>${tlSec('times', 'saat', 1, 'Uygun saatler')}
+      <label class="tlKv"><input type="checkbox" data-tonay${v.onay ? ' checked' : ''}><span>Öğrencinin velisiyim ya da 18 yaşından büyüğüm. <a href="gizlilik.html" target="_blank" rel="noopener">Aydınlatma metnini</a> okudum, bilgilerin ders talebi için kullanılmasını kabul ediyorum.</span></label>`
+  ][T.adim - 1]();
+  talEl.innerHTML = `<div class="tlK">${tlUst('Özel ders talebi', `<span class="tlS3" aria-label="Adım ${T.adim}, toplam 3">${T.adim} / 3</span>`)}<div class="tlBr"><i style="width:${T.adim / 3 * 100}%"></i></div><div class="tlH"><span></span>${esc(marka(b))}</div><div class="tlY">${ic}</div><footer><p class="err" role="alert"></p><button type="button" class="tlN" data-tn>${T.adim < 3 ? 'Devam' : 'Talebi gönder'}</button></footer></div>`;
+  if (okPic(b.avatar)) talEl.querySelector('.tlH span').style.backgroundImage = 'url("' + b.avatar + '")';
+}
+/* eksik ya da yanlış ilk alan: [mesaj, alan] */
+function talEksik(a) {
+  const v = TAL.v, b = TAL.bilgi, k = x => String(x).trim().length < 2;
+  if (a === 1) {
+    if (!v.mode) return ['Online ya da yüz yüze seçin.'];
+    if (k(v.city) && (v.mode === 'online' || !b.sehir)) return ['Şehrinizi yazın.', 'city'];
+    if (v.mode === 'yuz' && k(v.area)) return ['İlçe ve mahallenizi yazın.', 'area'];
+    if (!v.grade) return ['Öğrencinin sınıfını seçin.']; if (!v.goal) return ['Hedefi seçin.'];
+  }
+  if (a === 2) {
+    if (k(v.student)) return ['Öğrencinin adını soyadını yazın.', 'student']; if (k(v.school)) return ['Öğrencinin okulunu yazın.', 'school'];
+    const n = String(v.score).trim(); if (n && !(/^\d{1,3}$/.test(n) && +n <= 100)) return ['Yazılı notu 0 ile 100 arasında olmalı.', 'score'];
+    if (!v.reasons.length && k(v.note)) return ['Neden ders almak istediğinizi seçin.'];
+  }
+  if (a === 3) { if (k(v.parent)) return ['Velinin adını soyadını yazın.', 'parent']; if (!telYaz(v.phone)) return ['Telefon numarasını kontrol edin. Örnek: 05XX XXX XX XX', 'phone']; if (!v.onay) return ['Göndermek için onay kutusunu işaretleyin.']; }
+  return null;
+}
+async function talIleri() {
+  const T = TAL; if (!T || !T.bilgi || T.bitti) return; const x = talEksik(T.adim), E = () => talEl.querySelector('.err');
+  if (x) { E().textContent = x[0]; const i = x[1] && $('tl_' + x[1]); if (i) i.focus(); return; }
+  if (T.adim < 3) { T.adim++; talIt(); talForm(); return; }
+  if (T.gidiyor) return; T.gidiyor = true; const B = talEl.querySelector('[data-tn]'); B.disabled = true; B.textContent = 'Gönderiliyor…';
+  const v = T.v, yuz = v.mode === 'yuz'; let r;
+  try { r = await sb.rpc('talep_gonder', { p_hedef: T.hedef, p: { mode: v.mode, city: yuz && T.bilgi.sehir ? T.bilgi.sehir : v.city.trim(), area: yuz ? v.area.trim() : '', grade: v.grade, goal: v.goal, student: v.student.trim(), school: v.school.trim(), score: String(v.score).trim(), reasons: v.reasons, note: v.note.trim(), parent: v.parent.trim(), phone: telYaz(v.phone), days: v.days, times: v.times, onay: true } }); } catch (e) { r = { error: e }; }
+  T.gidiyor = false; if (TAL !== T) return;
+  if (!r.error && r.data && r.data.ok) { T.bitti = true; buzz(); talForm(); const s = talEl.querySelector('[data-tson]'); if (s) s.focus(); talDurum(); return; }
+  const n = r.data && r.data.neden, B2 = talEl.querySelector('[data-tn]'); if (B2) { B2.disabled = false; B2.textContent = T.adim < 3 ? 'Devam' : 'Talebi gönder'; }
+  if (E()) E().textContent = n === 'cok' ? 'Bugün çok sayıda talep gönderildi. Lütfen yarın tekrar deneyin.' : n === 'link' ? 'Bu bağlantı artık geçerli değil. Öğretmeninizden yeni bağlantı isteyin.' : n === 'bilgi' ? 'Bilgilerden biri kabul edilmedi. Alanları kontrol edip tekrar deneyin.' : 'Gönderilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.';
+}
+/* gönderen, uygulamada talebinin görülüp görülmediğini görür */
+async function talDurum() {
+  if (!sb || !me || tokenMode || !(uiMode === 'student' || ogrVeli())) return;
+  let r; try { r = await sb.rpc('talep_durum'); } catch (e) { return; }
+  const d = !r.error && Array.isArray(r.data) && r.data[0], y = d ? (d.goruldu ? '✓ Öğretmen talebinizi gördü.' : '✓ Talebiniz iletildi, öğretmen sizi arayacak.') : '';
+  if (y === talDurumT) return; talDurumT = y;
+  if (uiMode === 'teacher' && page === 'home' && !TAL) renderHome();
+  const b = document.querySelector('#sProg .tlS'); if (b) b.innerHTML = '<span aria-hidden="true">✏️</span> Ders talebi oluştur' + (y ? `<small>${esc(y)}</small>` : '');
+}
+/* ---- öğretmen: gelen talepler ---- */
+const talYeni = () => talepler.filter(t => t.status === 'yeni').length;
+function talRozet() {
+  const n = talOgr() ? talYeni() : 0, b = document.querySelector('#tabbar [data-page="home"]');
+  b.classList.toggle('nokta', n > 0); if (n) b.setAttribute('aria-label', `Ana Sayfa, ${n} yeni ders talebi`); else b.removeAttribute('aria-label');
+  $('talM').querySelector('span').textContent = ogrVeli() ? 'Ders talebi oluştur' : 'Ders taleplerim' + (n ? ` (${n} yeni)` : '');
+}
+async function talYukle() {
+  if (!sb || !me || uiMode !== 'teacher') return; if (ogrVeli()) { talRozet(); talDurum(); return; }
+  let r; try { r = await sb.from('lesson_requests').select('id,created_at,status,mode,city,area,grade,goal,student,school,score,reasons,note,parent,phone,days,times').order('created_at', { ascending: false }).limit(200); } catch (e) { return; }
+  if (r.error || !talOgr()) return; const s = JSON.stringify(r.data || []); if (s === talYukle.s) { talRozet(); return; }
+  talYukle.s = s; talepler = r.data || []; talRozet();
+  if (TAL && TAL.liste) { if (!/^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || '')) talListeKal(); } else if (page === 'home' && !TAL) renderHome();
+}
+function talKart() {
+  if (ogrVeli()) return `<button type="button" class="hCard" data-talep><span class="hH">✏️ Ders talebi oluştur <span>Başla ›</span></span><span class="hEmpty">${esc(talDurumT || 'Online ya da yüz yüze matematik dersi isteyin.')}</span></button>`;
+  const n = talYeni(), y = talepler.filter(t => t.status === 'yeni').slice(0, 2);
+  return `<button type="button" class="hCard${n ? ' talY' : ''}" data-taller><span class="hH">📩 Ders taleplerim ${n ? `<i class="tlR">${n} yeni</i>` : ''}<span>Aç ›</span></span><span class="hEmpty">${n ? (hide ? 'Bilgiler gizli.' : y.map(t => `${esc(t.student)} · ${tlSinif(t.grade)}`).join('<br>') + (n > 2 ? `<br>ve ${n - 2} talep daha` : '')) : talepler.length ? 'Yeni talep yok.' : 'Linkinizi paylaşın, ders isteyenler buraya düşsün.'}</span></button>`;
+}
+const talLink = () => 'https://krcmatematik.github.io/?ders' + (me && me.id === OWNER_ID ? '' : '=' + talKod);
+async function talepListe() {
+  talAc({ liste: true }); talListe();
+  const T = TAL; let a; try { a = await sb.from('programs').select('ders_online,ders_yuz,ders_sehir,talep_kod').maybeSingle(); } catch (e) { a = { error: e }; }
+  if (!a.error) { const d = a.data || {}; talAyar = { online: d.ders_online !== false, yuz: d.ders_yuz !== false, sehir: d.ders_sehir || '' }; talKod = d.talep_kod || ''; }
+  if (!isAnon() && !talKod && me && me.id !== OWNER_ID) { try { const k = await sb.rpc('talep_kodum'); if (!k.error && k.data) talKod = k.data; } catch (e) {} }
+  if (TAL === T) talListeKal(); talYukle();
+}
+function talListe() {
+  const n = talYeni(), A = talAyar, f = TAL.suz || 'hepsi', L = talepler.filter(t => f === 'hepsi' || t.status === f), hazir = me && (me.id === OWNER_ID || talKod);
+  const kart = t => {
+    const wa = telUlus(t.phone), yer = t.mode === 'online' ? 'Online' + (t.city ? ', ' + t.city : '') : 'Yüz yüze' + (t.area || t.city ? ', ' + [t.area, t.city].filter(Boolean).join(', ') : ''), ne = (t.reasons || []).map(x => tlAd('neden', x)).filter(Boolean).join(', '), za = [(t.days || []).map(x => tlAd('gun', x)).join(', '), (t.times || []).map(x => tlAd('saat', x).toLocaleLowerCase('tr')).join(', ')].filter(Boolean).join(' · ');
+    return `<article class="tlKt" data-tid="${esc(t.id)}"><h3>${esc(t.student)}${t.status === 'yeni' ? '<i class="tlR">Yeni</i>' : ''}</h3><p class="tlO1">${tlSinif(t.grade)} · ${tlAd('hedef', t.goal)} · ${esc(yer)}</p><p>${esc(t.school)} · Son yazılı: <b>${t.score == null ? 'belirtilmedi' : +t.score}</b>${ne ? '<br>Neden: ' + esc(ne) : ''}${t.note ? '<br>“' + esc(t.note) + '”' : ''}${za ? '<br>Uygun: ' + esc(za) : ''}<br>Veli: <b>${esc(t.parent)}</b> · ${esc(t.phone)}<br><small>${esc(fmtDT(t.created_at))}</small></p>
+      <div class="tlD"><a class="tlN" href="tel:+${wa}">📞 Ara</a><a class="tlN ys" href="https://wa.me/${wa}?text=${encodeURIComponent('Merhaba, ' + t.student + ' için ders talebinizi aldım.')}" target="_blank" rel="noopener">WhatsApp</a></div>
+      <div class="tlC kck" role="group" aria-label="Durum">${TLP.durum.map(([k, x]) => `<button type="button" data-tdur="${k}" aria-pressed="${t.status === k}">${x}</button>`).join('')}<button type="button" class="tlSil" data-tsil aria-label="Talebi sil">Sil</button></div></article>`;
+  };
+  talEl.innerHTML = `<div class="tlK gn">${tlUst('Ders taleplerim', n ? `<i class="tlR">${n} yeni</i>` : '')}<div class="tlY">
+    ${isAnon() ? '<div class="tlAy"><b>Talep almak için hesabınız olmalı</b><p>Misafir hesapta paylaşılacak link verilmez. E-posta ekleyince linkiniz burada görünür.</p></div>' : `<div class="tlAy"><b>Ders talebi linkim</b><p class="tlL">${hazir ? esc(talLink().replace('https://', '')) : 'Hazırlanıyor…'}</p><div class="tlD"><button type="button" class="tlN" data-tpay${hazir ? '' : ' disabled'}>Linkimi paylaş</button><button type="button" class="tlN iki" data-tkop${hazir ? '' : ' disabled'}>Kopyala</button></div>
+      ${A ? `<details${TAL.ayar ? ' open' : ''}><summary>Ders şeklim: ${[A.online && 'Online', A.yuz && 'Yüz yüze' + (A.sehir ? ' (' + esc(A.sehir) + ')' : '')].filter(Boolean).join(', ')}</summary><div class="tlC"><button type="button" data-tay="online" aria-pressed="${A.online}">💻 Online</button><button type="button" data-tay="yuz" aria-pressed="${A.yuz}">🏠 Yüz yüze</button></div><label for="talSeh">Yüz yüze ders verdiğim şehir</label><input class="inp" id="talSeh" maxlength="60" value="${esc(A.sehir)}" placeholder="Boş bırakırsanız veliye sorulur"><button type="button" class="tlN" data-tkay>Kaydet</button></details>` : ''}</div>`}
+    ${hide ? hiddenBox() : `${talepler.length ? `<div class="tlC kck" role="group" aria-label="Süz">${[['hepsi', 'Hepsi']].concat(TLP.durum).map(([k, x]) => `<button type="button" data-tsuz="${k}" aria-pressed="${f === k}">${x}</button>`).join('')}</div>` : ''}${L.length ? L.map(kart).join('') : `<div class="blank">${talepler.length ? 'Bu durumda talep yok.' : 'Henüz ders talebi yok. Linkinizi paylaşınca gelenler burada görünür.'}</div>`}`}</div></div>`;
+}
+function talListeKal() { if (!TAL || !TAL.liste) return; const y = talEl.querySelector('.tlY'), s = y ? y.scrollTop : 0; talListe(); talEl.querySelector('.tlY').scrollTop = s; }
+async function talIsaret(t, st) {
+  const eski = t.status; if (eski === st) return; t.status = st; talYukle.s = ''; talListeKal(); talRozet();
+  let r; try { r = await sb.from('lesson_requests').update({ status: st }).eq('id', t.id); } catch (e) { r = { error: e }; }
+  if (r.error) { t.status = eski; talListeKal(); talRozet(); toast('Kaydedilemedi, tekrar deneyin.'); }
+}
+talEl.addEventListener('input', e => { const i = e.target.closest('[data-ti]'); if (i && TAL && TAL.form) { TAL.v[i.dataset.ti] = i.value; const E = talEl.querySelector('.err'); if (E) E.textContent = ''; } });
+talEl.addEventListener('change', e => { if (e.target.matches('[data-tonay]') && TAL) { TAL.v.onay = e.target.checked; talEl.querySelector('.err').textContent = ''; } });
+talEl.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('input[data-ti]')) { e.preventDefault(); talIleri(); } });
+talEl.addEventListener('toggle', e => { if (TAL && e.target.tagName === 'DETAILS') TAL.ayar = e.target.open; }, true);
+talEl.addEventListener('click', async e => {
+  const b = e.target.closest('button,a'); if (!b || !TAL) return; const D = b.dataset;
+  if ('tg' in D) { talGeri(); return; } if ('tson' in D) { talSon(); return; }
+  if ('toyun' in D) { talKapat(); openOyunPub(); return; }
+  if ('tn' in D) { talIleri(); return; }
+  if (D.tsec) { const h = TAL.sec[+D.tsec], n = TAL.derin; talKapat(); talepAc(h, true); if (TAL) TAL.derin = n; return; }
+  if (D.ts) {
+    const v = TAL.v; buzz(); const E = talEl.querySelector('.err'); if (E) E.textContent = '';
+    if ('cok' in D) { const L = v[D.ts], i = L.indexOf(D.k); if (i < 0) L.push(D.k); else L.splice(i, 1); b.setAttribute('aria-pressed', i < 0); return; }
+    v[D.ts] = D.k; if (D.ts !== 'mode') { b.parentElement.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', x === b)); return; }
+    const y = talEl.querySelector('.tlY').scrollTop; talForm(); talEl.querySelector('.tlY').scrollTop = y; const q = talEl.querySelector(`[data-ts="mode"][data-k="${D.k}"]`); if (q) q.focus(); return;
+  }
+  if (!TAL.liste) return;
+  const kt = b.closest('[data-tid]'), t = kt && talepler.find(x => x.id === kt.dataset.tid);
+  if (D.tsuz) { TAL.suz = D.tsuz; talListeKal(); return; }
+  if (D.tdur && t) { buzz(); talIsaret(t, D.tdur); return; }
+  if ('tsil' in D && t) {
+    if (!confirm(t.student + ' için gelen talep kalıcı olarak silinsin mi? Bu işlem geri alınamaz.')) return;
+    const r = await sb.from('lesson_requests').delete().eq('id', t.id); if (r.error) { toast('Silinemedi, tekrar deneyin.'); return; }
+    talepler = talepler.filter(x => x !== t); talYukle.s = ''; talListeKal(); talRozet(); toast('Talep silindi'); return;
+  }
+  if ('tpay' in D || 'tkop' in D) { const l = talLink(); if ('tpay' in D && navigator.share) { try { await navigator.share({ title: 'Özel ders talebi', text: 'Matematik özel dersi için talep formu:', url: l }); } catch (x) {} return; } try { await navigator.clipboard.writeText(l); toast('Link kopyalandı'); } catch (x) { toast(l); } return; }
+  if (D.tay) { const o = D.tay === 'online' ? 'yuz' : 'online'; if (talAyar[D.tay] && !talAyar[o]) { toast('En az biri seçili olmalı.'); return; } talAyar[D.tay] = !talAyar[D.tay]; b.setAttribute('aria-pressed', talAyar[D.tay]); return; }
+  if ('tkay' in D) {
+    talAyar.sehir = $('talSeh').value.trim(); b.disabled = true; let r; try { r = await sb.from('programs').upsert({ user_id: me.id, ders_online: talAyar.online, ders_yuz: talAyar.yuz, ders_sehir: talAyar.sehir, updated_at: new Date().toISOString() }); } catch (x) { r = { error: x }; }
+    if (r.error) { b.disabled = false; toast('Kaydedilemedi, tekrar deneyin.'); return; } if (TAL) TAL.ayar = false; talListeKal(); toast('Kaydedildi');
+  }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-talep],[data-taller]'); if (!b) return; if ('taller' in b.dataset) talepListe(); else if (uiMode === 'student') talepOgrenci(); else talepAc({}); });
+$('aTal').onclick = () => talepAc({});
+$('talM').onclick = () => { $('menuScrim').classList.remove('open'); if (ogrVeli()) talepAc({}); else talepListe(); };
+
 /* ---------- start ---------- */
 setTab(false);
 const cached = readCache(), stuCached = readStu();
@@ -2347,6 +2544,7 @@ let started = false;
 function start() {
   if (started) return; started = true;
   if (OYN_PARAM && !tokenMode) openOyunPub();
+  if (DERS_PARAM !== null) talepAc(DERS_PARAM ? { kod: DERS_PARAM } : {}, true);
   if (!window.supabase) { if (!uiMode) showAuth('Sayfa yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); else showMsg('İnternete bağlanılamadı; gösterilen program son kaydedilen hali.'); return; }
   sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: recovering, flowType: 'implicit', storageKey: TK, lock: (name, timeout, fn) => fn() } });
   if (!me) { $('authBox').hidden = true; }
@@ -2371,7 +2569,7 @@ function start() {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
         if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }
       }
-      else { const wasOut = userOut; userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; stuData = null; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {}
+      else { const wasOut = userOut; userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; stuData = null; talepler = []; talYukle.s = ''; talAyar = null; talKod = ''; talDurumT = ''; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {}
         /* boş misafir hesabı sunucuda silindiyse (veri girilmeden 3 gün açılmayınca) aynı türde yeni misafir hesabı sessizce açılır */
         let k = null; try { k = wasOut ? null : localStorage.getItem(GK); if (wasOut) localStorage.removeItem(GK); } catch (e) {}
         if (k) { sb.auth.signInAnonymously({ options: { data: { role: 'teacher', kind: k, kvkk_ok: new Date().toISOString() } } }).then(r => { if (r.error) showAuth(); }).catch(() => showAuth()); }
