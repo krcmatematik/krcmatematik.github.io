@@ -28,14 +28,14 @@
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=206"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=207"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=206">
+<link rel="stylesheet" href="app.css?v=207">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -54,6 +54,14 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
       if (typeof c.avatar === 'string' && /^(https:|data:image\/)/.test(c.avatar)) document.getElementById('spLg').style.backgroundImage = 'url("' + c.avatar.replace(/"/g, '') + '")';
     }
   } catch (e) {}
+  document.querySelector('meta[name="theme-color"]').content = '#000000'; /* üst şerit de açılış ekranıyla aynı renkte olsun */
+  /* Android'de kurulu uygulamada telefon önce simgeyi tam ortada gösterir: açılış aynı yerden, aynı görüntüyle sürer */
+  try {
+    if (/Android/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches) {
+      var R = S.querySelector('.spRing'), fk = screen.height - innerHeight, orta = fk >= 0 && fk < 110 ? screen.height / 2 - Math.min(fk, 28) : innerHeight / 2;
+      S.style.setProperty('--kurY', orta + 'px'); S.style.setProperty('--kur', (orta - R.offsetTop - R.offsetHeight / 2) + 'px'); S.classList.add('kur');
+    }
+  } catch (e) {}
   /* turuncu kısım (KRC) bir anda "hışt" diye kayarak gelir, ikinci kısmın harfleri tek tek gelir (M, a, t, ...) */
   var A = document.getElementById('spA'); A.classList.add('swoosh'); A.style.animationDelay = '1.1s';
   var B = document.getElementById('spB'), txt = B.textContent, t = 1.75; B.textContent = '';
@@ -64,7 +72,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   B.classList.add('chalk');
   /* giriş sesi: Matematik yazılırken tebeşir sesi (tarayıcı izin verirse çalar) */
   var snd = null; try { snd = new Audio('giris.mp3'); snd.preload = 'auto'; setTimeout(function () { if (S.classList.contains('out')) return; var pr = snd.play(); if (pr && pr.catch) pr.catch(function () {}); }, 1650); } catch (e) {}
-  var bye = function () { if (S.classList.contains('out')) return; S.classList.add('out'); if (snd) { var v = snd; var f = setInterval(function () { v.volume = Math.max(0, v.volume - 0.15); if (!v.volume) { v.pause(); clearInterval(f); } }, 40); } setTimeout(function () { S.remove(); }, 450); };
+  var bye = function () { if (S.classList.contains('out')) return; S.classList.add('out'); if (snd) { var v = snd; var f = setInterval(function () { v.volume = Math.max(0, v.volume - 0.15); if (!v.volume) { v.pause(); clearInterval(f); } }, 40); } setTimeout(function () { S.remove(); if (window.thLabels) thLabels(); }, 450); };
   S.addEventListener('click', bye); /* dokununca hemen geçilsin */
   setTimeout(bye, 6600);
 })();
@@ -418,8 +426,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=206"></script>
-<script defer src="math.js?v=206"></script>
+<script defer src="app.js?v=207"></script>
+<script defer src="math.js?v=207"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

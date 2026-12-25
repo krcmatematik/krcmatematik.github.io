@@ -209,7 +209,7 @@ const curDark = () => { const t = document.documentElement.dataset.theme; return
 function thLabels() {
   const d = curDark(), lbl = d ? 'Gündüz modu' : 'Gece modu';
   document.querySelectorAll('.thT').forEach(b => { b.setAttribute('aria-label', lbl); b.title = lbl; const i = b.querySelector('.thI'); if (i) i.textContent = d ? '☀️' : '🌙'; const l = b.querySelector('.thL'); if (l) l.textContent = lbl; });
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = d ? '#0A0806' : '#E3913B';
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = $('splash') ? '#000000' : d ? '#0A0806' : '#E3913B';
 }
 function applyTheme(t) {
   const h = document.documentElement;
@@ -2305,7 +2305,7 @@ $('pyF').addEventListener('submit', async e => {
 /* ---------- açılış ekranı ---------- */
 function hideSplash() {
   const S = $('splash'); if (!S || S.classList.contains('out')) return;
-  setTimeout(() => { S.classList.add('out'); setTimeout(() => S.remove(), 450); }, Math.max(0, 6000 - performance.now()));
+  setTimeout(() => { S.classList.add('out'); setTimeout(() => { S.remove(); thLabels(); }, 450); }, Math.max(0, 6000 - performance.now()));
 }
 
 /* ---------- ana sayfa ---------- */
