@@ -32,7 +32,7 @@ BOZ = [
     ('libfeed', '8. sınıf dosyaları Lise rafına gidiyor', 'app.js', "return { k: g <= 8 ? 'o' : 'l', s: String(g), f: t };", "return { k: g <= 7 ? 'o' : 'l', s: String(g), f: t };"),
     ('tabs', 'eski sekmenin sayfası açık kalıyor', 'app.js', '$(id).hidden = k !== p);', "$(id).hidden = k !== p && !(k === 'pay' && window.__pay++)); window.__pay = window.__pay || 0;"),
     ('tabs', 'yan düğmeler her dönüşte biraz kayıyor', 'app.js', "b.style.bottom = y !== null ? y + 'px' : '';", "b.style.bottom = y !== null ? y + (window.__k = (window.__k || 0) + 2) + 'px' : '';"),
-    ('tabs', 'Programım’a dönünce bakılan gün unutuluyor', 'app.js', "  $('appV').classList.toggle('reels', p === 'prog');", "  $('appV').classList.toggle('reels', p === 'prog'); if (p === 'prog' && $('tFeed')) requestAnimationFrame(() => feedJump($('tFeed'), $('tFeed').children[1].offsetTop - $('tFeed').offsetTop));"),
+    ('tabs', 'Programım’a dönünce bakılan gün unutuluyor', 'app.js', '  git(); requestAnimationFrame(git);\n}\nconst LOOPF', '  feedSize(id); requestAnimationFrame(() => { const f = $(id); if (f && f.children[1]) feedJump(f, f.children[1].offsetTop - f.offsetTop); });\n}\nconst LOOPF'),
     ('swipe', 'yana kaydırma sekme değiştirmiyor', 'app.js', 'if (Math.abs(dx) < 70 ||', 'if (1 ||'),
     ('swipe', 'yana kaydırma ters yöne gidiyor', 'app.js', 'const dir = dx < 0 ? 1 : -1;', 'const dir = dx < 0 ? -1 : 1;'),
     ('swipe', 'dikey kaydırırken de sekme değişiyor', 'app.js', 'if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;', 'if (Math.abs(dx) < 70) return;'),
@@ -45,6 +45,7 @@ BOZ = [
     ('tbar', 'Kaydet düğmesi dosyayı saklamıyor', 'app.js', 'if (i >= 0) s.splice(i, 1); else s.push(id);', 'if (i >= 0) s.splice(i, 1);'),
     ('tbar', 'Düzenle düğmesi başka dosyayı açıyor', 'app.js', "toast((n.teacher || 'Başka bir öğretmen') + ' paylaştı; bu dosyayı düzenleyemezsiniz.'); return; } openNote(n); return; }", "return; } openNote(C.list()[C.list().length - 1]); return; }"),
     ('fgrid', 'kapaklar telefonda saklanmıyor', 'app.js', 'localStorage.setItem(THK, JSON.stringify(o)); return;', "localStorage.setItem(THK, '{}'); return;"),
+    ('homepage', 'eski tarayıcıda Ana Sayfa başlıkları sola yapışıyor', 'app.css', 'button{align-items:normal}', 'button{align-items:flex-start}'),
     ('fgrid', 'kapaklar program verisinin içine yazılıyor', 'app.js', 'notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees,', 'notes, fees,'),
 ]
 def kos(kopya, test):
@@ -52,7 +53,7 @@ def kos(kopya, test):
     h = [x.strip() for x in c.splitlines() if re.match(r'\s*(AssertionError|playwright\._impl\._errors\.\w+|\w*Error)\b', x)] or re.findall(r'errors: (\[.+\])', c)
     return r.returncode == 0, (h[-1] if h else c.strip()[-200:]).replace('AssertionError: ', '')
 if __name__ == '__main__':
-    B = [b for b in BOZ if not sys.argv[1:] or b[0] in sys.argv[1:]]; kotu = []
+    B = [b for b in BOZ if (not sys.argv[1:] or b[0] in sys.argv[1:]) and (KOK / b[2]).exists()]; kotu = []   # rls: yapı dosyası yalnız geliştirme bilgisayarında
     with tempfile.TemporaryDirectory() as t:
         K = pathlib.Path(t) / 'site'; shutil.copytree(KOK, K, ignore=shutil.ignore_patterns('.git', 'out', '__pycache__'))
         for test in dict.fromkeys(b[0] for b in B):

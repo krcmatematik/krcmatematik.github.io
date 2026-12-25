@@ -12,6 +12,8 @@
 @media (prefers-color-scheme:dark){html:not([data-theme=light]){--bg:#16110C;--card:#211A13;--ink:#F6EEE4;--soft:#B5A898;--or:#E3913B;--orD:#F2B062;--fill:#5C3D1B;--empty:#2A231C;--line:#3A3027;--freeBg:#16382A;--freeInk:#8BE3AE;--k1:#fff;--k2:#4A1F1A;--k3:#FF9C90;--k4:#F4F1EA;--k5:rgba(244,241,234,.35);--k6:rgba(244,241,234,.2);--mb:rgba(12,9,6,.42);--mbY:#7BE0A3;--mbN:#FF9C90}}
 html[data-theme=dark]{--bg:#16110C;--card:#211A13;--ink:#F6EEE4;--soft:#B5A898;--or:#E3913B;--orD:#F2B062;--fill:#5C3D1B;--empty:#2A231C;--line:#3A3027;--freeBg:#16382A;--freeInk:#8BE3AE;--k1:#fff;--k2:#4A1F1A;--k3:#FF9C90;--k4:#F4F1EA;--k5:rgba(244,241,234,.35);--k6:rgba(244,241,234,.2);--mb:rgba(12,9,6,.42);--mbY:#7BE0A3;--mbN:#FF9C90}
 *{box-sizing:border-box;min-width:0}
+/* eski tarayıcılarda düğmenin içi sola yapışıyordu (yeni sürümlerdeki gibi enine yayılsın) */
+button{align-items:normal}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,"Poppins Yedek",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -600,6 +602,8 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
   .pr2 .search{height:36px}
   .phead+.sbars,.phead~#todayV>.sbars,.phead~.nlist>.sbars,.phead~.plist>.sbars{margin-top:2px;margin-bottom:6px}
 }
+/* küçük telefon yan çevrilince başlık, bilgi ve arama tek satıra sığsın: bilgi iki satıra iner, arama daralır */
+@media (max-height:520px) and (orientation:landscape) and (max-width:720px){.pr2 .pinfo,.pr2 .pinfo .sum{white-space:normal;font-size:12px;line-height:1.25}.pr2 .search{flex:0 1 92px;min-width:84px}.phead .hHi{font-size:19px}#tabProg .pr2{padding-right:0}}
 /* yatay telefon: sekmeler solda alt alta durur, kutuya yer kalır */
 @media (max-height:520px) and (orientation:landscape){
   body .tabbar{top:0;bottom:0;left:0;right:auto;transform:none;box-sizing:border-box;width:calc(74px + env(safe-area-inset-left));display:flex;flex-direction:column;justify-content:center;gap:2px;border:0;border-right:1px solid var(--glassB);border-radius:0;box-shadow:none;padding:4px 4px 4px calc(4px + env(safe-area-inset-left))}

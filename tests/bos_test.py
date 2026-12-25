@@ -11,21 +11,26 @@ def serve_assets(page):
     page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib
+from bekle import ZAMAN, dur
 from playwright.sync_api import sync_playwright
 html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
 FAKE = """(function(){const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%7];window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n,a){if(n==='free_slots')return Promise.resolve({data:a.p_code==='krc-matematik'?{brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30','18:40-19:20'],cmt:['10:00-10:40','10:50-11:30']},taken:[D+'-1750','cmt-1000']}:null});return Promise.resolve({data:null})},storage:{from(){return{}}}}}};})();"""
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
-    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]; pg.add_init_script(ZAMAN)
     pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg.route('http://local.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=html) if r.request.resource_type=='document' else r.fulfill(status=200, body=b''))
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.route('**/lib/supabase.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
-    pg.goto('http://local.test/?bos=krc-matematik'); pg.wait_for_timeout(1500)
-    pg.screenshot(path='bos.png', full_page=True)
+    pg.goto('http://local.test/?bos=krc-matematik'); pg.wait_for_selector('#bosL .slot', state='attached')
+    if pg.locator('#splash').count(): pg.locator('#splash').click()
+    pg.wait_for_selector('#splash', state='detached'); dur(pg); pg.screenshot(path='bos.png', full_page=True)
+    # yalnız boş saatler görünür; dolu saat ve öğrenci adı yok
+    print('boş saatler', pg.eval_on_selector_all('#bosL .slot', 'e => e.map(x => x.textContent)')); assert pg.is_visible('#bosV') and not pg.is_visible('#authV') and pg.locator('#bosL .slot').count() > 0 and pg.eval_on_selector_all('#bosL .slot', "e => e.every(x => /Boş/.test(x.textContent))")
+    pg.goto('http://local.test/?bos=yanlis-kod'); pg.wait_for_selector('#bosL .blank', state='attached'); assert 'geçerli değil' in pg.text_content('#bosL')
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
-    pg.goto('http://local.test/'); pg.wait_for_timeout(1000)
+    pg.goto('http://local.test/'); pg.wait_for_selector('#authV:not([hidden])'); pg.wait_for_selector('#aLib')
     print('login ok', pg.is_visible('#aLib'), errs)
     br.close()

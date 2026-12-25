@@ -1,6 +1,7 @@
 """Örnek hesaplar: misafir öğretmen (boş / dolu), kayıtlı öğretmen, misafir öğrenci ve veli, öğretmene bağlı öğrenci, öğrenci bağlantısı, hesapsız ziyaretçi.
 Telefon ve tablet öykünmesiyle açılır; sunucu sahtedir (sahte.py). Adlar uydurmadır."""
 import datetime, json, os, re
+from bekle import ZAMAN, dur, olsun
 from sahte import FAKE, sunucu
 G7 = ['pzt', 'sal', 'car', 'per', 'cum', 'cmt', 'paz']
 SAAT = {g: ['16:30-17:20', '17:30-18:20', '19:00-20:00'] for g in G7[:5]}; SAAT.update(cmt=['10:00-10:50', '11:00-11:50', '13:30-14:20', '15:30-16:20'], paz=[])
@@ -45,6 +46,7 @@ def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek=
     pg.clock.install(time=datetime.datetime.fromisoformat(saat + '+03:00')); pg.clock.resume(); u = K['kul']
     pg.add_init_script("window.__KUL=%s;window.__RPC=%s;try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));%sif(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % (json.dumps(u), json.dumps(dict(RPC, **K.get('rpc', {}))),
         "localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'%s'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'%s',role:'%s'}));" % (u['id'], u['id'], K['rol']) if u else '', json.dumps(json.dumps(K['db'] if db is None else db))))
-    pg.add_init_script(FAKE); ek and pg.add_init_script(ek)
-    pg.goto(_url + K.get('yol', '')); pg.wait_for_timeout(500); pg.evaluate("(() => { const s = document.getElementById('splash'); if (s) s.click(); })()"); pg.wait_for_timeout(900)
+    pg.add_init_script(ZAMAN); pg.add_init_script(FAKE); ek and pg.add_init_script(ek)
+    pg.goto(_url + K.get('yol', '')); olsun(pg, "() => ['appV', 'stuV', 'authV', 'pubV', 'oynV'].some(i => !document.getElementById(i).hidden) && !window.__isle", 'uygulamanın açılması')
+    pg.evaluate("(() => { const s = document.getElementById('splash'); if (s) s.click(); })()"); olsun(pg, "() => !document.getElementById('splash') && !window.__isle", 'açılış ekranının kapanması'); dur(pg)
     return br, pg, hata

@@ -3,7 +3,7 @@ rastgele ders ekleme, saat değiştirme, silme, işaretleme ve yenileme yapar; e
 Kullanım: python3 tests/veri_test.py [tohum] [adım]"""
 import random, sys
 from playwright.sync_api import sync_playwright
-from sahte import ac as oturum, sunucu
+from sahte import ac as oturum, dur, sakin, sekme, sunucu
 TOHUM = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 ADIM = int(sys.argv[2]) if len(sys.argv) > 2 else 60
 GUN = ['pzt', 'sal', 'car', 'per', 'cum', 'cmt', 'paz']
@@ -15,7 +15,7 @@ def main():
         br, pg, hata = oturum(p, sunucu(), {'programs': [{'user_id': 'u1', 'hours': {g: ['-'.join(x) for x in v] for g, v in saat.items()}, 'invite_code': 'x-y-z', 'greet_name': 'Ali'}]})
         J = pg.evaluate
         def ac():
-            pg.wait_for_function("document.querySelector('#tFeed .slot') || document.querySelector('#appV:not([hidden])')"); J("document.querySelector('#tabbar button[data-page=prog]').click()"); pg.wait_for_timeout(250)
+            pg.wait_for_function("document.querySelector('#tFeed .slot') || document.querySelector('#appV:not([hidden])')"); sekme(pg, 'prog')
         def hafta(g): return J("i => { const n = new Date(); n.setHours(12,0,0,0); n.setDate(n.getDate() - ((n.getDay() + 6) %% 7) + i); return n.getFullYear() + '-' + String(n.getMonth()+1).padStart(2,'0') + '-' + String(n.getDate()).padStart(2,'0'); }".replace('%%', '%'), GUN.index(g))
         k = lambda g, s: g + '-' + s.replace(':', '')
         def ekran(): return J("(() => { const o = {}; document.querySelectorAll('#tFeed .post:not(.clone) .slot').forEach(s => { const n = s.querySelector('.nm'); o[s.dataset.k] = s.classList.contains('f') ? n.textContent.trim() : ''; }); return o; })()")
@@ -30,7 +30,7 @@ def main():
             assert im == bi, (TOHUM, adim, 'EKRANDAKİ İŞARET', {a: (bi.get(a), im.get(a)) for a in set(bi) | set(im) if bi.get(a) != im.get(a)}, isaret, gecmis[-6:])
             e = ekran(); assert e == bek, (TOHUM, adim, 'EKRAN', {a: (bek.get(a), e.get(a)) for a in set(bek) | set(e) if bek.get(a) != e.get(a)}, gecmis[-6:])
             if sunucu:
-                pg.wait_for_function("!JSON.parse(localStorage.getItem('krcQueue') || '[]').length", timeout=30000); pg.wait_for_timeout(150)
+                pg.wait_for_function("!JSON.parse(localStorage.getItem('krcQueue') || '[]').length", timeout=30000); sakin(pg)
                 D = J("JSON.parse(localStorage.getItem('FAKEDB'))"); s = {r['k']: r['name'] for r in D.get('slots', [])}; assert s == ders, (TOHUM, adim, 'SUNUCU', s, ders, gecmis[-6:])
                 m = {r['d'] + '|' + r['k']: (r['status'], r['name']) for r in D.get('lesson_marks', [])}; assert m == isaret, (TOHUM, adim, 'İŞARET', m, isaret, gecmis[-6:])
                 h = {g: sorted(v) for g, v in D['programs'][0]['hours'].items()}; assert h == {g: sorted('-'.join(x) for x in saat[g]) for g in GUN}, (TOHUM, adim, 'SAAT', h)
@@ -82,11 +82,11 @@ def main():
             elif is_ == 'yenile': pg.wait_for_timeout(30); pg.reload(); ac()
             pg.wait_for_timeout(R.choice([0, 0, 20, 120, 350])); denetle(i, False)
             if i % 12 == 11:
-                J("window.__ag({off: false, kayip: 0, y401: 0})"); denetle(i, True); J("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(500); denetle(i, True)
-        J("window.__ag({off: false, kayip: 0, y401: 0})"); denetle('son', True); pg.reload(); ac(); pg.wait_for_timeout(500); denetle('yeniden açılış', True)
+                J("window.__ag({off: false, kayip: 0, y401: 0})"); denetle(i, True); J("document.dispatchEvent(new Event('visibilitychange'))"); sakin(pg); denetle(i, True)
+        J("window.__ag({off: false, kayip: 0, y401: 0})"); denetle('son', True); pg.reload(); ac(); sakin(pg); denetle('yeniden açılış', True)
         # başka güne bakarken gizle / göster, işaretle: ekran bugüne atlamasın
-        gun = J("() => { const f = document.querySelector('#tFeed'), p = [...f.children].filter(x => !x.classList.contains('clone')), h = p[2]; f.style.scrollBehavior = 'auto'; f.scrollTop = h.offsetTop - f.offsetTop; return h.dataset.day; }"); pg.wait_for_timeout(400)
+        gun = J("() => { const f = document.querySelector('#tFeed'), p = [...f.children].filter(x => !x.classList.contains('clone')), h = p[2]; f.style.scrollBehavior = 'auto'; f.scrollTop = h.offsetTop - f.offsetTop; return h.dataset.day; }"); dur(pg)
         gor = "() => { const f = document.querySelector('#tFeed'); return [...f.children].sort((a, b) => Math.abs(a.offsetTop - f.offsetTop - f.scrollTop) - Math.abs(b.offsetTop - f.offsetTop - f.scrollTop))[0].dataset.day; }"
-        for x in range(3): J("document.querySelector('#hideB').click()"); pg.wait_for_timeout(300); assert J(gor) == gun, 'gizleyince gün değişti'
+        for x in range(3): J("document.querySelector('#hideB').click()"); dur(pg); assert J(gor) == gun, 'gizleyince gün değişti'
         assert not hata, hata; print('errors: []'); print('veri ok tohum', TOHUM, 'adım', ADIM, 'ders', len(ders), 'işaret', len(isaret)); br.close()
 main()

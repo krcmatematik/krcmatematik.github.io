@@ -47,27 +47,27 @@ with sync_playwright() as p:
     onb = "async () => { const o = {}; for (const k of await caches.keys()) o[k] = (await (await caches.open(k)).keys()).map(q => q.url.replace(location.origin + '/', '')); return o; }"
     kontrol = "!!navigator.serviceWorker.controller"
     # 2) ilk ziyaret
-    pg.goto(URL); pg.wait_for_function(kontrol, timeout=25000); v0 = surum(pg); pg.wait_for_timeout(500); o = pg.evaluate(onb)
+    pg.goto(URL); pg.wait_for_function(kontrol, timeout=25000); v0 = surum(pg); o = bekle(lambda: (lambda o: list(o) == ['krc-ders-v%d' % v0] and o)(pg.evaluate(onb)), 'ilk önbellek')
     denetle('ilk kurulum', list(o) == ['krc-ders-v%d' % v0] and all(any(u.startswith(x) for u in o['krc-ders-v%d' % v0]) for x in ('app.js', 'app.css', 'lib/supabase.js', 'lib/poppins-700')), list(o)); denetle('başka siteye bağlanmıyor', not dis, dis[:3])
     onb_say = lambda: sum(bool(re.search(r'oyun/|giris|icon-192|favicon', u)) for v in pg.evaluate(onb).values() for u in v); bekle(lambda: onb_say() == 13, 'oyunlar'); denetle('oyunlar sonradan indi', True)
     # 3) ikinci açılış internet beklemez
-    istek.clear(); pg.reload(); pg.wait_for_timeout(1500); denetle('açılışta sitenin dosyaları önbellekten geldi', not yolda(), yolda())
+    istek.clear(); pg.reload(); pg.wait_for_load_state('networkidle'); denetle('açılışta sitenin dosyaları önbellekten geldi', not yolda(), yolda())
     # 4) yeni sürüm: yalnız değişen dosyalar iner, sayfa kendiliğinden bir kez yenilenir, açılış ekranı ikinci kez oynamaz, sekme korunur
-    yayinla(['app.js']); istek.clear(); yuk = []; pg.on('load', lambda: yuk.append(1)); pg.goto(URL); bekle(lambda: surum(pg) == v0 + 1, 'yeni sürüm'); pg.wait_for_timeout(1500)
+    yayinla(['app.js']); istek.clear(); yuk = []; pg.on('load', lambda: yuk.append(1)); pg.goto(URL); bekle(lambda: surum(pg) == v0 + 1, 'yeni sürüm'); pg.wait_for_timeout(1500)   # süre gerekli: ikinci kez yenilenmediği ancak böyle görülür
     inen = sorted({x.split('?')[0] for x in yolda()}); denetle('güncellemede yalnız değişenler indi', inen == ['', 'app.js'], inen); denetle('bir kez yenilendi', len(yuk) == 2, len(yuk)); denetle('açılış ekranı tekrar etmedi', not pg.query_selector('#splash'))
     o = pg.evaluate(onb); denetle('eski sürüm silindi, oyunlar taşındı', list(o) == ['krc-ders-v%d' % (v0 + 1)] and sum('oyun/' in u for u in list(o.values())[0]) == 10, list(o))
     # 5) kullanılırken gelen sürüm: dokunulmuşsa beklenir, uygulamadan çıkınca geçilir
-    yayinla(['app.css']); pg.evaluate("sessionStorage.removeItem('krcUpd'); window.__im = 1"); pg.mouse.click(5, 5); bekle(lambda: list(pg.evaluate(onb)) == ['krc-ders-v%d' % (v0 + 2)], 'kurulum', guncel=True); pg.wait_for_timeout(1500)
-    denetle('kullanırken yenilenmedi', pg.evaluate('window.__im === 1')); pg.evaluate("Object.defineProperty(document, 'hidden', {get: () => true, configurable: true}); setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 0)"); bekle(lambda: pg.evaluate('window.__im === undefined'), 'yenilenme', 8); pg.wait_for_timeout(800); denetle('uygulamadan çıkınca yeni sürüme geçti', surum(pg) == v0 + 2, surum(pg))
+    yayinla(['app.css']); pg.evaluate("sessionStorage.removeItem('krcUpd'); window.__im = 1"); pg.mouse.click(5, 5); bekle(lambda: list(pg.evaluate(onb)) == ['krc-ders-v%d' % (v0 + 2)], 'kurulum', guncel=True); pg.wait_for_timeout(1500)   # süre gerekli: “yenilenmedi” denetimi
+    denetle('kullanırken yenilenmedi', pg.evaluate('window.__im === 1')); pg.evaluate("Object.defineProperty(document, 'hidden', {get: () => true, configurable: true}); setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 0)"); bekle(lambda: pg.evaluate('window.__im === undefined'), 'yenilenme', 8); bekle(lambda: surum(pg) == v0 + 2, 'uygulamadan çıkınca yeni sürüm', 8); denetle('uygulamadan çıkınca yeni sürüme geçti', True)
     # 6) form açıkken ve kayıt ekranında yazılmış bilgi varken yenilenmez
     for ad, js in (('ders talebi açıkken', "document.getElementById('talV').hidden = false"), ('kayıt bilgisi yazılıyken', "document.getElementById('talV').hidden = true; document.getElementById('authV').querySelector('input[type=email]').value = 'ornek@example.com'")):
         yayinla(['math.js']); pg.evaluate("sessionStorage.removeItem('krcUpd'); window.__im = 1; " + js); once = pg.evaluate("caches.keys().then(k => k.join())"); bekle(lambda: (lambda k: k != once and ',' not in k)(pg.evaluate("caches.keys().then(k => k.join())")), 'kurulum', guncel=True); pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(1200); denetle(ad + ' yenilenmedi', pg.evaluate('window.__im === 1'))
     # 7) ara sunucu eski/yarım dosya verirse güncelleme iptal olur, eski sürüm internetsiz de çalışır; düzelince güncelleme gelir
-    pg.goto(URL); pg.wait_for_timeout(1500); v = surum(pg); yayinla(['app.js']); bozuk['app.js'] = b'/* yarim dosya'; pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update().catch(() => {}))"); pg.wait_for_timeout(2500)
-    ctx.set_offline(True); pg.reload(); pg.wait_for_timeout(1200); denetle('bozuk güncellemede eski sürüm internetsiz açıldı', surum(pg) == v and pg.evaluate("!!document.getElementById('authV') && !document.getElementById('authV').hidden"), surum(pg))
+    pg.goto(URL); pg.wait_for_load_state('networkidle'); v = surum(pg); istek.clear(); yayinla(['app.js']); bozuk['app.js'] = b'/* yarim dosya'; pg.evaluate("navigator.serviceWorker.getRegistration().then(r => r.update().catch(() => {}))"); bekle(lambda: sum(x.startswith('app.js') for x in istek) >= 2 and pg.evaluate("navigator.serviceWorker.getRegistration().then(r => !r.installing && !r.waiting)"), 'bozuk güncellemenin reddedilmesi')
+    ctx.set_offline(True); pg.reload(); pg.wait_for_selector('#authV:not([hidden])'); denetle('bozuk güncellemede eski sürüm internetsiz açıldı', surum(pg) == v and pg.evaluate("!!document.getElementById('authV') && !document.getElementById('authV').hidden"), surum(pg))
     ctx.set_offline(False); bozuk.clear(); pg.reload(); bekle(lambda: surum(pg) == v + 1, 'düzelen sürüm'); denetle('dosya düzelince güncellendi', True)
     # 8) internetsiz: sayfa, oyunlar; bağlantılı sayfalar da aynı uygulamayı açar
-    pg.wait_for_timeout(1000); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == 100, n)
+    bekle(lambda: onb_say() == 13, 'oyunların yeni sürüme taşınması'); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == 100, n)
     denetle('sayfa hatası yok', not hata, hata[:3]); b.close()
 srv.shutdown(); shutil.rmtree(SITE.parent, ignore_errors=True)
 print('errors:', kotu); sys.exit(1 if kotu else 0)

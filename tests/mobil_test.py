@@ -6,6 +6,7 @@ python3 tests/mobil_test.py goruntu rol:boyut[:koyu] …           bütün sekme
 import io, os, pathlib, random, sys
 from playwright.sync_api import sync_playwright
 import roller
+from bekle import DUR, dur
 OUT = pathlib.Path(__file__).resolve().parent / 'out'; OUT.mkdir(exist_ok=True)
 # ekranda gerçekten dokunulabilen öğeler
 HEDEF = r"""() => { const iw = innerWidth, ih = innerHeight, out = [];
@@ -36,6 +37,9 @@ def sur(cdp, pg, x0, y0, x1, y1, adim=8):
     cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
 def maymun(p, rol, boyut, tohum=1, adim=25):
     rn = random.Random(tohum); br, pg, hata = roller.ac(p, rol, boyut, koyu=tohum % 2 == 1); W, H = roller.BOYUT[boyut]; cdp = pg.context.new_cdp_session(pg); iz = []; kotu = {}; taban = pg.evaluate('history.length')
+    def durul():   # ekran durulsun; uygulamadan çıkıldıysa bunu bak() söyler
+        try: pg.evaluate(DUR)
+        except Exception: pass
     def bak():
         try: return pg.evaluate(KONTROL, [W, H])
         except Exception as e: return ['uygulamadan çıkıldı ' + pg.url + ' ' + str(e)[:60]]
@@ -55,7 +59,7 @@ def maymun(p, rol, boyut, tohum=1, adim=25):
             elif a == 'klavye': pg.set_viewport_size({'width': W, 'height': int(H * .55)}); pg.wait_for_timeout(400); pg.set_viewport_size({'width': W, 'height': H})
             elif a == 'gizlen': pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))")
         except Exception as e: hata.append('adım yapılamadı ' + a + ' ' + str(e)[:160])
-        iz.append(ad); pg.wait_for_timeout(650); P = bak()
+        iz.append(ad); durul(); P = bak()
         for bekle in (700, 1600):   # sürmekte olan geçişler sayılmaz
             if P: pg.wait_for_timeout(bekle); P = bak()
         for x in P + hata:
@@ -68,7 +72,7 @@ def kaydir(p):
     for rol, boyut, ad, hazir in [('misafir_ogretmen', 'tel', s, [T('#tabbar [data-page=%s]' % s)]) for s in ('home', 'prog', 'kos', 'oyun', 'notes', 'pay')] + [('bagli_ogrenci', 'tab', s, [T('#sTabbar [data-spage=%s]' % s)]) for s in ('prog', 'notes', 'kos', 'oyun')] + [
             ('misafir_ogretmen', 'tel', 'oyun oynarken', oy + [T('.oyLv')]), ('misafir_ogretmen', 'tab', 'menü', [T('#moreB')]), ('misafir_ogretmen', 'tel', 'saatler', [T('#tabbar [data-page=prog]'), T('#todayV [data-act=hours]')]), ('ziyaretci', 'tel', 'giriş', []), ('kitaplik', 'tel', 'kitaplık', []), ('oyunlar', 'tab', 'oyunlar', []), ('ziyaretci', 'tel', 'talep', [T('#aTal')])]:
         br, pg, hata = roller.ac(p, rol, boyut); cdp = pg.context.new_cdp_session(pg); w, h = roller.BOYUT[boyut]
-        for f in hazir: pg.evaluate(f); pg.wait_for_timeout(700)
+        for f in hazir: pg.evaluate(f); pg.wait_for_function('() => !window.__isle'); dur(pg)
         for y in (.25, .55):
             for yon in (1, 1, -1):
                 if pg.url.startswith('http'): x = w * (.3 if yon > 0 else .7); sur(cdp, pg, x, h * y, x + yon * w * .5, h * y + 6); pg.wait_for_timeout(500)
@@ -81,14 +85,14 @@ def ad(p):
     for boyut in ('kucuk', 'tel', 'buyuk', 'yatay', 'tab', 'tabyatay'):
         for kac in (2, 3, 4):
             H = {g: ['%02d:00-%02d:50' % (9 + i, 9 + i) for i in range(kac)] for g in roller.G7}; D = {'programs': [roller.prog(hours=H)], 'students': [roller.ogr(a) for a in AD], 'slots': [roller.S('%s-%02d00' % (g, 9 + j), AD[(i * kac + j) % len(AD)], note='8. sınıf') for i, g in enumerate(roller.G7) for j in range(kac)]}
-            br, pg, hata = roller.ac(p, 'kayitli_ogretmen', boyut, db=D); pg.evaluate("document.querySelector('#tabbar [data-page=prog]').click()"); pg.wait_for_timeout(500); b = pg.evaluate(J); br.close()
+            br, pg, hata = roller.ac(p, 'kayitli_ogretmen', boyut, db=D); pg.evaluate("document.querySelector('#tabbar [data-page=prog]').click()"); dur(pg); b = pg.evaluate(J); br.close()
             if b or hata: kotu.append((boyut, kac, b[:4], hata[:2]))
     print('adlar', 'OK' if not kotu else kotu); return kotu
 def goruntu(p, rol, boyut, koyu=''):
     from PIL import Image
     br, pg, hata = roller.ac(p, rol, boyut, bool(koyu)); K = []; cek = lambda: K.append(Image.open(io.BytesIO(pg.screenshot())).convert('RGB'))
     T = pg.evaluate("[...document.querySelectorAll('#tabbar button, #sTabbar button')].filter(b => b.offsetParent).map(b => b.dataset.page ? '#tabbar [data-page=' + b.dataset.page + ']' : '#sTabbar [data-spage=' + b.dataset.spage + ']')")
-    for t in T: pg.evaluate("s => document.querySelector(s).click()", t); pg.wait_for_timeout(900); cek()
+    for t in T: pg.evaluate("s => document.querySelector(s).click()", t); dur(pg); cek()
     if not T: cek()
     C = Image.new('RGB', (sum(i.width + 8 for i in K), max(i.height for i in K)), (255, 0, 255)); x = 0
     for i in K: C.paste(i, (x, 0)); x += i.width + 8

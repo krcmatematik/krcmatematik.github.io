@@ -460,6 +460,11 @@ const feedObs = {};
 document.addEventListener('animationend', e => { if (/^pgIn/.test(e.animationName)) placeBars(); });
 /* aşağı-yukarı döngü: son kutudan sonra ilk kutu, sanki devamıymış gibi altta görünür (kopyası); oraya gelince fark ettirmeden gerçeğine geçilir */
 function feedJump(f, top) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = top; f.style.scrollBehavior = sb0; }
+/* sekme açılınca en son bakılan gün / sayfa yerinde olsun: eski tarayıcılar (2022 ve öncesi) gizlenen kutunun yerini kaybedip başka günden açıyordu */
+function feedAc(id) {
+  const g = feedPos[id], git = () => { feedSize(id); const f = $(id); if (!f || !f.clientHeight || g == null) return; const p = [...f.children].find(c => !c.classList.contains('clone') && +c.dataset.day === g), y = p && p.offsetTop - f.offsetTop; if (p && Math.abs(y - f.scrollTop) > 2) { feedJump(f, y); feedMark(id, g); } };
+  git(); requestAnimationFrame(git);
+}
 const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
 function feedLoop(id) {
   const f = $(id); if (!f || !LOOPF.includes(id)) return;
@@ -1050,7 +1055,7 @@ function showPage(p) {
   /* yandan kayarak gelme: bölüm göründükten sonra başlatılır, ilk karede de kaymış yerden başlar (kıvırtma yok) */
   if (slide && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const sec = $(PAGES[p][0]); sec.querySelectorAll(':scope :is(.feed,.lhead,.ctitle,.bar,.hTop,.sbars)').forEach(el => { if (!el.offsetParent || !el.animate) return; (el._pgA || { cancel() {} }).cancel(); el._pgA = el.animate([{ transform: 'translateX(' + slide + 'px)' }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.8,.2,1)' }); el._pgA.finished.then(placeBars, () => {}); }); }
   /* üst boşluk (hizalama) değişince kutu yüksekliğini de yeniden hesapla: ana sayfa dahil */
-  feedSize(PFEED[p]); requestAnimationFrame(() => feedSize(PFEED[p]));
+  feedAc(PFEED[p]);
   document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
   document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
@@ -1796,7 +1801,7 @@ function showSPage(p) {
   $('sT').textContent = SPAGES[p][1];
   if (p === 'kos') renderKos();
   if (p === 'oyun') renderOyun();
-  document.body.classList.add('appOn'); feedSize(SFEED[p]); requestAnimationFrame(() => feedSize(SFEED[p]));
+  document.body.classList.add('appOn'); feedAc(SFEED[p]);
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }

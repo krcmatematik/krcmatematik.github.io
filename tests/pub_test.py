@@ -11,39 +11,39 @@ def serve_assets(page):
     page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type='text/css' if p.suffix == '.css' else 'application/javascript', body=p.read_text()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib
+from bekle import ZAMAN, dur, olsun
 from playwright.sync_api import sync_playwright
 html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
 FAKE = """window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n){if(n==='public_library')return Promise.resolve({data:[{id:'1',body:'Üslü ifadeler özet',created_at:'2026-12-10T10:00:00Z',file_path:'u/a.pdf',file_name:'Üslü.pdf',file_size:2000000,grade:8,topic:'Üslü İfadeler',teacher:'KRC Matematik'},{id:'2',body:'TYT problemler video',created_at:'2026-12-11T10:00:00Z',link_url:'https://drive.google.com/x',grade:12,topic:'Problemler',teacher:'KRC Matematik'}]});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};"""
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
-    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]
+    pg = br.new_page(viewport={'width':390,'height':844}); errs=[]; pg.add_init_script(ZAMAN)
     pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.route('**/sw.js', lambda r: r.fulfill(status=404, body=''))
     pg.route('http://local.test/**', lambda r: r.fulfill(status=200, content_type='text/html', body=html) if r.request.resource_type=='document' else r.fulfill(status=200, body=b''))
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.route('**/lib/supabase.js*', lambda r: r.fulfill(status=200, content_type='application/javascript', body=FAKE))
-    pg.goto('http://local.test/'); pg.wait_for_timeout(1200)
-    pg.screenshot(path='pub_login.png', full_page=True)
-    pg.click('#aLib'); pg.wait_for_timeout(600)
+    pg.goto('http://local.test/'); pg.wait_for_selector('#aLib', state='attached')
+    if pg.locator('#splash').count(): pg.locator('#splash').click()
+    pg.wait_for_selector('#splash', state='detached'); dur(pg); pg.screenshot(path='pub_login.png', full_page=True)
+    pg.click('#aLib'); pg.wait_for_selector('#pubL .ncard', state='attached'); dur(pg); assert '?kitaplik' in pg.url and pg.is_visible('#pubV') and not pg.is_visible('#authV'), pg.url
     pg.screenshot(path='pub_lib.png', full_page=False)
-    print('url', pg.url)
-    pg.click('#pubBack'); pg.wait_for_timeout(300)
-    print('back to auth', pg.is_visible('#authV'))
+    pg.click('#pubBack'); pg.wait_for_selector('#authV:not([hidden])'); assert not pg.is_visible('#pubV')
     # girişten hesapsız Oyunlarım: liste, oyun, geri tuşu oyundan çıkarır, sonra girişe döner
     pg.click('#aOyun'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); assert 'oyunlar' in pg.url
-    pg.evaluate("document.querySelector('#oynL .oyCard').click()"); pg.wait_for_timeout(300); pg.click('.oyLv[data-lv="0"]'); pg.wait_for_timeout(400); assert pg.evaluate("KRCOyun._t.scr") == 'play'
-    pg.go_back(); pg.wait_for_timeout(400); assert pg.is_visible('#oynV')
+    pg.evaluate("document.querySelector('#oynL .oyCard').click()"); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play'", 'oyunun başlaması'); dur(pg)
+    pg.go_back(); dur(pg); assert pg.is_visible('#oynV')
     for _ in range(3):
-        if pg.query_selector('.oyPlay'): pg.go_back(); pg.wait_for_timeout(400)
+        if pg.query_selector('.oyPlay'): pg.go_back(); dur(pg)
     assert pg.is_visible('#oynL') and not pg.query_selector('.oyPlay') and not pg.is_visible('#authV')
-    pg.go_back(); pg.wait_for_timeout(400); assert pg.is_visible('#authV') and 'oyunlar' not in pg.url
-    pg.click('#aOyun'); pg.wait_for_timeout(500); assert pg.query_selector('#oynL .oyCard'); pg.click('#oynBack'); pg.wait_for_timeout(300); assert pg.is_visible('#authV')
-    pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); pg.click('#oynBack'); pg.wait_for_timeout(300); assert pg.is_visible('#authV')
+    pg.go_back(); pg.wait_for_selector('#authV:not([hidden])'); assert 'oyunlar' not in pg.url
+    pg.click('#aOyun'); pg.wait_for_selector('#oynL .oyCard'); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
+    pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
-    pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(1200)
+    pg.goto('http://local.test/?kitaplik'); pg.wait_for_selector('#pubV:not([hidden])')
     for g, b in (('?fbclid=PAT01_x&utm_source=ig', ''), ('?fbclid=a&oyunlar', '?oyunlar'), ('?kitaplik&igsh=abc', '?kitaplik')):
-        pg.goto('http://local.test/' + g); pg.wait_for_timeout(700); assert pg.evaluate('location.search') == b, (g, pg.url)
-    pg.goto('http://local.test/?kitaplik'); pg.wait_for_timeout(900)
+        pg.goto('http://local.test/' + g); olsun(pg, 'b => location.search === b', g + ' adresinin sadeleşmesi', b)
+    pg.goto('http://local.test/?kitaplik'); pg.wait_for_selector('#pubL .ncard', state='attached'); dur(pg)
     print('direct pub', pg.is_visible('#pubV'), errs)
     br.close()
