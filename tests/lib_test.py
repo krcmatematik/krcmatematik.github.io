@@ -973,6 +973,13 @@ with sync_playwright() as p:
         pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
         pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); pg.wait_for_selector('#splash', state='detached'); dur()
         pg.click('#tabbar button[data-page="home"]'); dur(); esit('yeniden açılınca', kutu(), ['bugun', 'pay', 'oyun', 'kos'])
+        # her kutunun belirgin çerçevesi var, aralarında boşluk var, sıralar baştan sona dolu (yanı boş kutu yok), yazılar kutudan taşmıyor: telefon, dik ve yatay tablet
+        YER = "() => { const K = [...document.querySelectorAll('#hFeed .hCard')], P = document.querySelector('#hFeed .hpage').getBoundingClientRect(), kotu = [], S = {}; K.forEach(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), a = e.dataset.ev || 'talep'; (S[Math.round(r.top)] = S[Math.round(r.top)] || []).push(r); if (parseFloat(c.borderTopWidth) < 1.5 || parseFloat(c.borderLeftWidth) < 1.5) kotu.push('çerçevesi yok ' + a); e.querySelectorAll('b,small,.n,.hEmpty,.hH').forEach(x => { if (!x.offsetParent) return; const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); if (q.right > r.right - 4 || q.left < r.left + 4 || q.bottom > r.bottom - 2) kotu.push('taşıyor ' + a + ' ' + x.textContent.trim().slice(0, 20)); }); }); const T = Object.keys(S).map(Number).sort((a, b) => a - b); T.forEach((t, i) => { const s = S[t]; if (Math.abs(s[0].left - P.left) > 2 || Math.abs(s[s.length - 1].right - P.right) > 2) kotu.push('sıra dolmuyor ' + i); s.forEach((r, j) => { if (j && r.left - s[j - 1].right < 8) kotu.push('yan yana yapışık'); }); if (i && t - Math.max(...S[T[i - 1]].map(r => r.bottom)) < 8) kotu.push('alt alta yapışık'); }); return [T.map(t => S[t].length).join('-'), kotu]; }"
+        for ne, w, h, bek in (('küçük telefon', 320, 548, '1-2-2-1'), ('telefon', 390, 844, '1-2-2-1'), ('dik tablet', 800, 1280, '1-2-2-1'), ('yatay tablet', 1340, 800, '1-3-2')):
+            pg.set_viewport_size({'width': w, 'height': h}); dur()
+            for tema in ('light', 'dark'): pg.emulate_media(color_scheme=tema); [pg.evaluate(bekle.KUTU, k) for k in ('talep', 'notes') if k not in kutu()]; dur(); r = pg.evaluate(YER); print(ne, tema, r); esit(ne + ' kutuları', r, ['1-' * pg.locator('#hFeed .hCard:not([class*="k-"])').count() + bek, []])   # başta varsa bildirim kutuları
+            pg.screenshot(path=str(OUT / ('kutu_%d.png' % w)))
+        pg.set_viewport_size({'width': 390, 'height': 844}); pg.emulate_media(color_scheme='light'); dur()
         # hepsi kaldırılabilir; o zaman da eklemenin yolu görünür
         pg.click('[data-evac]'); dur()
         for k in sira(): pg.click('[data-evsil=%s]' % k); dur()

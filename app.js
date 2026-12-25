@@ -2371,6 +2371,7 @@ function evCiz() {
     const k = b.dataset.evt, i = EV.o.indexOf(k), j = i + yon; if (j < 0 || j >= EV.o.length) return; EV.o.splice(i, 1); EV.o.splice(j, 0, k); evYaz(); evCiz(); const n = document.querySelector(`[data-evt="${k}"]`); if (n) n.focus({ preventScroll: true });
   });
 }
+const evYatay = matchMedia('(min-width:900px) and (max-height:860px)'); if (evYatay.addEventListener) evYatay.addEventListener('change', () => { if (me) renderHome(); });
 function renderHome() {
   const box = $('homeV'); if (!box) return;
   if (EV) { if (!EV.s) evCiz(); return; }
@@ -2407,8 +2408,15 @@ function renderHome() {
   };
   /* yeni talep yukarıda zaten gösteriliyorsa ikinci kez yazılmaz; çalışan sayaç, kutusu kaldırılmış olsa da görünür */
   const sec = evSira(), ust = !ogrVeli() && (talYeni() || kesBekleyen());
-  html += sec.concat(KT.run && !sec.includes('kos') ? ['kos'] : []).filter(k => k !== 'talep' || !ust).map(k => { try { return K[k](); } catch (e) { return ''; } }).join('');
+  html += sec.concat(KT.run && !sec.includes('kos') ? ['kos'] : []).filter(k => k !== 'talep' || !ust).map(k => { try { return [k, K[k]()]; } catch (e) { return [k, '']; } }).filter(x => x[1])
+    /* Bugün enine, ötekiler ikişer ikişer yan yana (yatay tablette tek sırada 2, 3 ya da 4 kutu); eşi olmayan kutu da enine uzar, yanında boşluk kalmaz */
+    .map(([k, h], i, a) => {
+      let b = i, s = i; while (b && a[b - 1][0] !== 'bugun') b--; while (a[s + 1] && a[s + 1][0] !== 'bugun') s++;
+      const n = s - b + 1, y = k === 'bugun' ? 1 : evYatay.matches ? (n < 5 ? n : i - b < 3 ? 3 : 2) : (i - b) % 2 || i < s ? 2 : 1;
+      return h.replace('class="hCard', `class="hCard k-${k}${y > 1 ? ' yari y' + y : ''}`);
+    }).join('');
   html += `<button type="button" class="evD" data-evac>${sec.length ? 'Kutuları Düzenle' : '+ Kutu Ekle'}</button>`;
+  html = html.replace(/<span class="hH">(\S+) /g, '<span class="hH"><i class="kI" aria-hidden="true">$1</i> ');   /* başlıktaki simge renkli karede durur */
   const keep = $('hFeed') && $('hFeed').firstElementChild && $('hFeed').firstElementChild.querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage">${html}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
   const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;

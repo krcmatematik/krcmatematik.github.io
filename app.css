@@ -517,9 +517,7 @@ body.appOn #appV{padding-bottom:0}
 #hFeed .hpage,
 :is(#kFeed,#skFeed) .hpage,
 :is(#oFeed,#soFeed) .hpage{background:var(--card);border-radius:22px;padding:6px 16px;box-shadow:0 2px 0 var(--line);display:block}
-#hFeed .hCard,
 :is(#kFeed,#skFeed) .hCard{background:none;box-shadow:none;border-radius:0;padding:14px 0;margin:0;border-bottom:1px solid var(--line)}
-#hFeed .hCard:nth-last-child(2),
 :is(#kFeed,#skFeed) .hCard:last-child{border-bottom:0}
 #hFeed .hFiles>span,
 :is(#kFeed,#skFeed) .hFiles>span{aspect-ratio:auto;height:clamp(90px,16vh,150px)}
@@ -531,13 +529,9 @@ body.appOn #appV{padding-bottom:0}
 #hFeed .hpage,
 /* ana sayfa kutusu: içerik kutuyu doldursun (diğer sekmelerdeki kutular gibi dolu görünsün) */
 :is(#kFeed,#skFeed) .hpage{display:flex;flex-direction:column}
-#hFeed .hCard,
 :is(#kFeed,#skFeed) .hCard{flex:1 1 auto;display:flex;flex-direction:column;justify-content:center}
-#hFeed .hCard:nth-last-child(2),
 :is(#kFeed,#skFeed) .hCard:last-child{flex-grow:2}
-#hFeed .hCard:nth-last-child(2) .hFiles,
 :is(#kFeed,#skFeed) .hCard:last-child .hFiles{flex:1;min-height:60px}
-#hFeed .hCard:nth-last-child(2) .hFiles>span,
 :is(#kFeed,#skFeed) .hCard:last-child .hFiles>span{height:auto;max-height:260px}
 @media (min-width:700px){
   #hFeed .hH,
@@ -766,21 +760,9 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 @media (max-width:440px){.tabbar button{font-size:12px;letter-spacing:-.2px}}
 /* Ana sayfa Koş kartı: LGS · YKS · sayaç */
 .hTwo.hKos{grid-template-columns:repeat(3,minmax(0,1fr))}.hKos b{font-variant-numeric:tabular-nums;white-space:nowrap}
-/* geniş ekran: ana sayfa kartları 2 sütun (Bugün | Koş, Bu ay | Kitaplık) – hepsi kaydırmadan görünsün */
-@media (min-width:900px){
-  #hFeed .hpage{display:grid!important;grid-template-columns:1fr 1fr;column-gap:22px;align-content:stretch}
-  #hFeed .hCard{border-bottom:1px solid var(--line)!important;justify-content:flex-start}   /* yan yana kartların başlıkları aynı hizada */
-  #hFeed .hCard:nth-last-child(-n+3):nth-child(odd),#hFeed .hCard:nth-last-child(-n+3):nth-child(odd)~.hCard{border-bottom:0!important}
-  #hFeed .hCard:nth-last-child(2):nth-child(odd){grid-column:1/-1}
-  /* misafirin “kaydedin” kartı tek satır, iki sütun boyunca */
-  #hFeed #anonBar{grid-column:1/-1;flex-direction:row;align-items:center;gap:14px;padding:10px 0}#anonBar .hH{display:contents}#anonBar .hEmpty{flex:1;order:1}#anonBar .hH span{order:2}
-}
-@media (min-width:900px){#hFeed .evD{grid-column:1/-1;margin:2px auto}}
 /* yatay tablet: ana sayfanın bütün kartları kaydırmadan görünsün */
 @media (min-width:900px) and (max-height:860px){
   #appV.wrap{padding-top:16px}
-  #hFeed .hCard{padding:10px 0}#hFeed .hH{margin-bottom:7px}#hFeed .hNext{padding:9px 14px}#hFeed .hTwo>span{padding:7px 12px}#hFeed .hTwo b{font-size:22px}#hFeed .hChips{margin-top:7px}
-  #hFeed .hFiles>span,#hFeed .hCard:nth-last-child(2) .hFiles>span{height:clamp(58px,10vh,96px)}
 }
 /* Oyunlarım sekmesi (oyunların kendi görünümü oyun/oyun.css'te) */
 .tabbar{grid-template-columns:repeat(5,1fr)}.tabbar.two{grid-template-columns:repeat(4,1fr)}#sTabbar{grid-template-columns:repeat(4,1fr)}
@@ -873,6 +855,28 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 @media (max-height:460px) and (min-width:700px){.klG:is(.uz,.uc) b{font-size:14px}.kl small{font-size:12.5px}.kl small span{display:none}.klS{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px}.klB h3{font-size:13px}.klB:first-child .klG{margin-top:20px}}
 @media (max-width:360px){.kl small span{display:none}}@media (max-height:600px) and (max-width:699px){.lpage.k-home{padding:8px 12px!important}.klS{gap:5px}.kl{min-height:40px;padding:2px}.klG{gap:6px}.klB h3{font-size:12.5px;margin-bottom:2px}}
 @media (max-width:340px){.klG.uz .kl{padding-left:2px;padding-right:2px}.klG.uz b{font-size:12px}.klG.uc b{font-size:11.5px;letter-spacing:-.4px}.kl small{font-size:11.5px}}
+
+/* Ana Sayfa kutuları: her biri kendi renginde çerçeveli ayrı kart; Bugün büyük, ötekiler (.yari) yan yana */
+:root{--kz:rgba(255,253,247,.88)}
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--kz:rgba(40,31,23,.92)}}
+html[data-theme=dark]{--kz:rgba(40,31,23,.92)}
+#hFeed .hpage:not(.evP){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:12px;padding:0 0 16px;background:none;border:0;box-shadow:none;isolation:auto;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+#hFeed .hCard{--kc:227,145,59;grid-column:1/-1;box-sizing:border-box;min-width:0;display:flex;flex-direction:column;margin:0;padding:14px;background:var(--kz);border:2px solid rgba(var(--kc),.85);border-radius:22px;box-shadow:0 10px 20px -14px rgba(90,55,15,.45)}
+#hFeed .k-pay{--kc:47,158,107}#hFeed :is(.k-talep,.talY){--kc:35,126,138}#hFeed .k-kos{--kc:214,96,74}#hFeed .k-oyun{--kc:122,99,199}#hFeed .k-notes{--kc:62,120,196}
+#hFeed .hH{justify-content:flex-start;gap:10px;font-size:16px;line-height:1.3}#hFeed .hH>span{margin-left:auto;white-space:nowrap}
+.kI{flex:none;width:34px;height:34px;border-radius:11px;background:rgba(var(--kc),.22);display:grid;place-items:center;font-style:normal;font-size:18px;line-height:1}
+#hFeed .hFiles>span{height:clamp(72px,12vh,130px)}
+#hFeed .yari{grid-column:auto;min-height:clamp(118px,15.5vh,190px)}#hFeed .yari .hH{gap:8px;font-size:15px}#hFeed .yari .hH>span{display:none}
+#hFeed .yari .hEmpty{font-size:13px;line-height:1.45}
+#hFeed .yari .hTwo{flex:1;grid-template-columns:1fr;align-content:space-evenly;gap:3px}#hFeed .yari .hTwo>span{display:flex;align-items:baseline;justify-content:space-between;gap:6px;padding:0;background:none}#hFeed .yari .hTwo b{font-size:18px;line-height:1.3;white-space:nowrap}#hFeed .yari .hKos small:last-child{display:none}
+#hFeed .yari .hOy{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 9px;padding:0;background:none}#hFeed .yari .hOy i{width:38px;height:38px;font-size:20px}#hFeed .yari .hOy .n{font-size:14px;line-height:1.25}#hFeed .yari .hOy small{display:none}#hFeed .yari .hOy em{grid-column:1/-1}
+#hFeed .yari .hFiles{flex:1;width:100%;gap:8px}#hFeed .yari .hFiles>span{flex:1 1 0;min-width:0;height:auto;min-height:58px;padding:4px}#hFeed .yari .hFiles i{font-size:11.5px;-webkit-line-clamp:1}#hFeed .yari .hFiles>span:nth-child(n+3){display:none}
+#hFeed .evD{grid-column:1/-1;justify-self:center;margin:0;padding:6px 16px}
+@media (max-width:359px){#hFeed .hpage:not(.evP){gap:9px}#hFeed .hCard{padding:11px}#hFeed .yari .hH{font-size:13.5px;gap:6px}#hFeed .yari .kI{width:28px;height:28px;font-size:15px;border-radius:9px}#hFeed .yari .hTwo b{font-size:15.5px}}
+@media (min-width:700px){#hFeed .hpage:not(.evP){gap:16px}#hFeed .hCard{padding:18px 20px;border-radius:26px}#hFeed .hH{font-size:19px;gap:12px}.kI{width:42px;height:42px;font-size:23px;border-radius:13px}#hFeed .yari .hH{font-size:18px;gap:11px}#hFeed .yari .hEmpty{font-size:15px}#hFeed .yari .hTwo small{font-size:14.5px}#hFeed .yari .hTwo b{font-size:24px}#hFeed .yari .hOy .n{font-size:17px}#hFeed .yari .hOy small{display:block}}
+/* yatay tablet ve bilgisayar: kutular tek sırada, kaydırmadan görünür */
+@media (min-width:900px) and (max-height:860px){#hFeed .hpage:not(.evP){grid-template-columns:repeat(12,minmax(0,1fr));gap:14px}#hFeed .hCard{padding:14px 18px}#hFeed .y2{grid-column:span 6}#hFeed .y3{grid-column:span 4}#hFeed .y4{grid-column:span 3}
+  #hFeed :is(.y3,.y4){padding:14px}#hFeed :is(.y3,.y4) .hH{font-size:16px;gap:9px}#hFeed :is(.y3,.y4) .kI{width:34px;height:34px;font-size:18px;border-radius:11px}#hFeed :is(.y3,.y4) .hEmpty{font-size:13.5px}#hFeed :is(.y3,.y4) .hTwo small{font-size:13px}#hFeed :is(.y3,.y4) .hTwo b{font-size:20px}#hFeed .y4 .hOy small{display:none}#hFeed :is(.y3,.y4) .hOy .n{font-size:15px}}
 
 /* Ana Sayfa kutuları: basılı tutunca düzenleme */
 #hFeed .hCard{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

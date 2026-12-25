@@ -32,6 +32,7 @@ BOZ = [
     ('home', 'telefonun geri tuşu klasörü kapatmıyor', 'app.js', "{ if (klPop()) return;", '{'),
     ('yaz', '+ açık klasöre eklemiyor', 'app.js', "openNote(null, k === 'yaz' || k.includes('|') ? k : '')", 'openNote(null)'),
     ('duzen', 'basılı tutunca düzenleme açılmıyor', 'app.js', 'yut = true; evAc();', 'yut = true;'),
+    ('duzen', 'kutuların çerçevesi yok', 'app.css', 'border:2px solid rgba(var(--kc),.85)', 'border:0'),
     ('duzen', 'sıralama saklanmıyor', 'app.js', "{ EV.o = o; evYaz(); }", '{ EV.o = o; }'),
     ('kos', 'kutusu kaldırılınca çalışan sayaç görünmüyor', 'app.js', "KT.run && !sec.includes('kos') ? ['kos'] : []", '[]'),
     ('libfeed', '8. sınıf dosyaları Lise rafına gidiyor', 'app.js', "return { k: g <= 8 ? 'o' : 'l', s: String(g), f: t };", "return { k: g <= 7 ? 'o' : 'l', s: String(g), f: t };"),
