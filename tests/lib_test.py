@@ -283,7 +283,7 @@ with sync_playwright() as p:
           const cut = new Set(); (sec ? [sec, tb, document.getElementById('appV')] : []).forEach(root => root && [...root.querySelectorAll('*')].forEach(e => { if (!vis(e)) return; const t = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()); if (!t) return; const o = getComputedStyle(e); if (e.clientWidth < 20) return; const r0 = R(e); if (r0.bottom < 0 || r0.top > ih) return;
             if (e.scrollWidth > e.clientWidth + 1 && o.textOverflow !== 'ellipsis' && (o.overflow !== 'visible' || o.overflowX !== 'visible')) cut.add(e.textContent.trim().slice(0, 24));
             /* üst öğe kesiyor mu (… iç bloklarda çalışmaz) */
-            for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const ao = getComputedStyle(a); if (ao.overflowX !== 'visible' || ao.overflow !== 'visible') { const ar = R(a); if (r0.left + e.scrollWidth > ar.right + 2 && !(o.textOverflow === 'ellipsis' && o.overflow !== 'visible')) cut.add(e.textContent.trim().slice(0, 24) + ' (üst kesiyor)'); break; } } }));
+            for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const ao = getComputedStyle(a); if (ao.overflowX !== 'visible' || ao.overflow !== 'visible') { const ar = R(a); if ((e.ownerSVGElement ? r0.right : r0.left + e.scrollWidth) > ar.right + 2 && !(o.textOverflow === 'ellipsis' && o.overflow !== 'visible')) cut.add(e.textContent.trim().slice(0, 24) + ' (üst kesiyor)'); break; } } }));
           [...document.querySelectorAll('#appV input[placeholder]')].filter(vis).forEach(i => { const c = document.createElement('canvas').getContext('2d'); const o = getComputedStyle(i); c.font = o.fontWeight + ' ' + o.fontSize + ' ' + o.fontFamily; const need = c.measureText(i.placeholder).width + parseFloat(o.paddingLeft) + parseFloat(o.paddingRight); if (need > i.clientWidth + 1) cut.add('arama: ' + i.placeholder); });
           if (cut.size) P.push('kesik yazı ' + [...cut].slice(0, 4).join(' | '));
           return P;
@@ -403,7 +403,7 @@ with sync_playwright() as p:
         print(pg.evaluate("[...(function(){let a=[],e=document.getElementById('tFeed');while(e){const c=getComputedStyle(e);a.push([e.id||e.className,Math.round(e.getBoundingClientRect().left),Math.round(e.getBoundingClientRect().width),c.marginLeft,c.marginRight,c.paddingLeft,c.paddingRight,c.display]);e=e.parentElement}return a})()]"))
     elif MODE == 'widths':
         js = "s => { const e = document.querySelector(s); if (!e || !e.offsetParent) return null; const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width), Math.round(r.height)]; }"
-        for pgname, sels in [('home', ['.hCard', 'header']), ('prog', ['#tFeed > .post:not(.clone) .day', '#tFeed', 'header']), ('notes', ['#nFeed > .post:not(.clone) > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
+        for pgname, sels in [('home', ['.gA', 'header']), ('prog', ['#tFeed > .post:not(.clone) .day', '#tFeed', 'header']), ('notes', ['#nFeed > .post:not(.clone) > *', '#nFeed', '.lhead']), ('pay', ['#payFeed .ppage', '#payFeed', '.ctitle'])]:
             pg.click('#tabbar button[data-page="%s"]' % pgname); pg.wait_for_timeout(500)
             print(pgname, [(sl, pg.evaluate(js, sl)) for sl in sels + ['#moreB']])
             pg.screenshot(path=str(OUT / ('w_' + pgname + '.png')))
@@ -412,7 +412,7 @@ with sync_playwright() as p:
         t = pg.text_content('#homeV'); print('home:', t[:120])
         assert 'Hocam' in t and pg.is_visible('#tabHome') and not pg.locator('#splash').count()
         # her bölümün başlığı kutuya yayılır, “… git ›” yazısı sağ kenardadır (eski Chrome ve Safari'de düğmenin içi sola yapışıyordu)
-        esit('sola yapışan başlıklar', pg.eval_on_selector_all('#hFeed .hCard .hH', "e => e.filter(h => { const c = h.closest('.hCard').getBoundingClientRect(), r = h.getBoundingClientRect(); return h.offsetParent && c.width - r.width > 40; }).map(h => h.textContent)"), [])
+        esit('sola yapışan başlıklar', pg.eval_on_selector_all('#hFeed .hCard:not(.kesS) .hH', "e => e.filter(h => { const c = h.closest('.hCard').getBoundingClientRect(), r = h.getBoundingClientRect(); return h.offsetParent && c.width - r.width > 40; }).map(h => h.textContent)"), [])
         pg.click('#homeV [data-go="pay"]'); dur(); assert pg.is_visible('#tabPay')
     elif MODE not in ('widths', 'dbgw', 'noscroll', 'loop', 'barpos', 'homefit', 'morepos', 'hidden', 'sweep', 'blink', 'wiggle', 'stab', 'loopwheel', 'pubnotes', 'authback', 'payreset', 'paypesin', 'invcode', 'theme', 'parentpay', 'kos', 'oyun', 'tur', 'isaret', 'tel', 'talep', 'kesfet', 'duzen') and pg.is_visible('#tabbar button[data-page="prog"]'):
         pg.click('#tabbar button[data-page="prog"]'); dur()
@@ -559,7 +559,8 @@ with sync_playwright() as p:
         else:
             pg.click('#tabbar button[data-page="home"]'); dur()
             if rol == 'sahip': assert '1 yeni öğretmen' in pg.inner_text('#homeV [data-taller]') and pg.query_selector('#tabbar .nokta')
-            cek(rol + 'h'); assert pg.is_visible('[data-kesgit]')
+            cek(rol + 'h'); rol == 'sahip' and (pg.click('[data-gbn]'), dur())   # iki bildirim: ikincisi düğmeyle gelir
+            assert pg.is_visible('[data-kesgit]')
             if rol != 'sahip':
                 pg.click('[data-kesgit]'); dur(); assert pg.is_visible('#ks_name'); pg.keyboard.press('Escape'); dur(); pg.keyboard.press('Escape'); dur(); assert not pg.is_visible('#talV'); pg.click('[data-kesgec]'); dur(); assert not pg.query_selector('[data-kesgit]')
             pg.click('#homeV [data-taller]'); dur(); sigar('kutu'); cek(rol + 'l')
@@ -795,7 +796,7 @@ with sync_playwright() as p:
         temiz('klasörlerden sonra'); esit('açılan zararlı adres', [u for u in pg.evaluate('window.__ac || []') if 'javascript' in u.lower()], []); pg.screenshot(path=str(OUT / 'fuzz2.png'))
         # Ödemeler ve Ana Sayfa
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_selector('#payFeed > .post:not(.clone)'); esit('ödeme kutuları', sorted(pg.eval_on_selector_all('#payFeed > .post:not(.clone) .ph > b', 'e => e.map(x => x.textContent)')), sorted([KOTU, UZUN, EMO, 'Ela'])); temiz('Ödemeler')   # Ela: ücreti kayıtlı, dersi olmayan öğrenci
-        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_selector('#hFeed .day'); assert KOTU in pg.text_content('#hFeed'); temiz('Ana Sayfa'); print('fuzz ok')
+        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_selector('#hFeed .day'); assert KOTU in pg.get_attribute('#hFeed .gO', 'aria-label') and KOTU[:12] in pg.text_content('#hFeed .g2'), pg.text_content('#hFeed .g2'); temiz('Ana Sayfa'); print('fuzz ok')
     elif MODE == 'sikayet':
         # sade menü, şikâyet / sorun bildirme, gelen bildirimler, hesap silme
         rol = os.environ.get('ROL', ''); T = lambda: pg.inner_text('#talV'); son = lambda ad: [x[1] for x in pg.evaluate('window.__sik || []') if x[0] == ad]
@@ -955,9 +956,9 @@ with sync_playwright() as p:
     elif MODE == 'duzen':
         # Ana Sayfa kutuları: basılı tutunca düzenleme; kaldırma, ekleme, sürükleyerek ve oklarla sıralama; seçim hesaba gider, yeniden açılınca durur
         import time as _t; cdp = pg.context.new_cdp_session(pg); dok = lambda tur, x=None, y=None: cdp.send('Input.dispatchTouchEvent', {'type': tur, 'touchPoints': [] if x is None else [{'x': x, 'y': y}]})
-        kutu = lambda: pg.eval_on_selector_all('#hFeed .hCard', "e => e.map(x => x.dataset.ev || ('talep' in x.dataset || 'taller' in x.dataset ? 'talep' : '?')).filter(x => x !== '?')"); sira = lambda: pg.eval_on_selector_all('.evL li', 'e => e.map(x => x.dataset.k)')
+        kutu = lambda: pg.eval_on_selector_all('#hFeed .gA, #hFeed .gH', 'e => e.map(x => x.dataset.ev)'); sira = lambda: pg.eval_on_selector_all('.evL li', 'e => e.map(x => x.dataset.k)')
         pg.click('#tabbar button[data-page="home"]'); dur(); esit('başta', kutu(), ['bugun', 'pay', 'talep'])
-        r = pg.locator('#hFeed [data-ev=bugun]').bounding_box(); x, y = r['x'] + 40, r['y'] + 20
+        r = pg.locator('#hFeed [data-ev=bugun]').bounding_box(); x, y = r['x'] + r['width'] / 2, r['y'] + r['height'] * .6
         dok('touchStart', x, y); dok('touchEnd'); dur(); assert pg.is_visible('#tabProg'), 'kısa dokunma sayfayı açmadı'; pg.click('#tabbar button[data-page="home"]'); dur()
         dok('touchStart', x, y); [(dok('touchMove', x, y + i * 6), _t.sleep(.08)) for i in range(1, 9)]; dok('touchEnd'); dur(); assert not pg.query_selector('.evL'), 'kaydırırken düzenleme açıldı'
         dok('touchStart', x, y); pg.wait_for_selector('.evL'); dok('touchEnd'); dur(); assert pg.is_visible('.evL') and pg.is_visible('#tabHome'), 'parmak kalkınca düzenleme kapandı'; esit('düzenlemede', sira(), ['bugun', 'pay', 'talep']); pg.screenshot(path=str(OUT / 'duzen1.png'))
@@ -965,25 +966,22 @@ with sync_playwright() as p:
             r = pg.locator('[data-evt=%s]' % k).bounding_box(); x, y = r['x'] + 22, r['y'] + 22; dok('touchStart', x, y)
             for i in range(1, 11): dok('touchMove', x, y + dy * i / 10); _t.sleep(.03)
             t = pg.evaluate("() => { const r = document.querySelector('.tut').getBoundingClientRect(); return r.top + r.height / 2; }"); assert abs(t - y - dy) <= 3, ('satır parmağı izlemiyor', t, y + dy); dok('touchEnd'); dur(); pg.wait_for_timeout(500)   # hızlı sürüklemeden hemen sonraki dokunmayı Chrome saymaz
-        sur('bugun', 62); esit('bir aşağı', sira(), ['pay', 'bugun', 'talep']); sur('pay', 210); esit('en alta', sira(), ['bugun', 'talep', 'pay']); sur('pay', -260); esit('en üste', sira(), ['pay', 'bugun', 'talep'])
-        pg.focus('[data-evt=pay]'); pg.keyboard.press('ArrowDown'); dur(); esit('ok tuşuyla', sira(), ['bugun', 'pay', 'talep']); esit('odak', pg.evaluate('document.activeElement.dataset.evt'), 'pay')
-        pg.click('[data-evsil=talep]'); dur(); pg.click('[data-evekle=oyun]'); dur(); pg.click('[data-evekle=kos]'); dur(); pg.click('[data-evbit]'); dur(); esit('bitince', kutu(), ['bugun', 'pay', 'oyun', 'kos']); pg.screenshot(path=str(OUT / 'duzen2.png'))
+        # iletki hep en üsttedir, tutamağı yoktur; halkalar onun üstüne çıkamaz
+        assert not pg.query_selector('[data-evt=bugun]'); pg.click('[data-evekle=oyun]'); dur(); esit('eklenen', sira(), ['bugun', 'pay', 'talep', 'oyun'])
+        sur('pay', 62); esit('bir aşağı', sira(), ['bugun', 'talep', 'pay', 'oyun']); esit('sürükleyince saklanan', pg.evaluate('JSON.parse(localStorage.krcEv).o'), ['bugun', 'talep', 'pay', 'oyun']); sur('talep', 210); esit('en alta', sira(), ['bugun', 'pay', 'oyun', 'talep']); sur('talep', -260); esit('en üste', sira(), ['bugun', 'talep', 'pay', 'oyun'])
+        pg.focus('[data-evt=talep]'); pg.keyboard.press('ArrowUp'); dur(); esit('iletkinin üstüne çıkmaz', sira(), ['bugun', 'talep', 'pay', 'oyun']); pg.keyboard.press('ArrowDown'); dur(); esit('ok tuşuyla', sira(), ['bugun', 'pay', 'talep', 'oyun']); esit('odak', pg.evaluate('document.activeElement.dataset.evt'), 'talep')
+        pg.click('[data-evsil=talep]'); dur(); pg.click('[data-evekle=kos]'); dur(); pg.click('[data-evbit]'); dur(); esit('bitince', kutu(), ['bugun', 'pay', 'oyun', 'kos']); pg.screenshot(path=str(OUT / 'duzen2.png'))
         esit('telefonda saklanan', pg.evaluate("JSON.parse(localStorage.krcEv).o"), ['bugun', 'pay', 'oyun', 'kos'])
         esit('hesaba giden', pg.evaluate('window.__hg').pop()['ev']['o'], ['bugun', 'pay', 'oyun', 'kos'])
         pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
         pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); pg.wait_for_selector('#splash', state='detached'); dur()
         pg.click('#tabbar button[data-page="home"]'); dur(); esit('yeniden açılınca', kutu(), ['bugun', 'pay', 'oyun', 'kos'])
-        # her kutunun belirgin çerçevesi var, aralarında boşluk var, sıralar baştan sona dolu (yanı boş kutu yok), yazılar kutudan taşmıyor: telefon, dik ve yatay tablet
-        YER = "() => { const K = [...document.querySelectorAll('#hFeed .hCard')], P = document.querySelector('#hFeed .hpage').getBoundingClientRect(), kotu = [], S = {}; K.forEach(e => { const r = e.getBoundingClientRect(), c = getComputedStyle(e), a = e.dataset.ev || 'talep'; (S[Math.round(r.top)] = S[Math.round(r.top)] || []).push(r); if (parseFloat(c.borderTopWidth) < 1.5 || parseFloat(c.borderLeftWidth) < 1.5) kotu.push('çerçevesi yok ' + a); e.querySelectorAll('b,small,.n,.hEmpty,.hH').forEach(x => { if (!x.offsetParent) return; const g = document.createRange(); g.selectNodeContents(x); const q = g.getBoundingClientRect(); if (q.right > r.right - 4 || q.left < r.left + 4 || q.bottom > r.bottom - 2) kotu.push('taşıyor ' + a + ' ' + x.textContent.trim().slice(0, 20)); }); }); const T = Object.keys(S).map(Number).sort((a, b) => a - b); T.forEach((t, i) => { const s = S[t]; if (Math.abs(s[0].left - P.left) > 2 || Math.abs(s[s.length - 1].right - P.right) > 2) kotu.push('sıra dolmuyor ' + i); s.forEach((r, j) => { if (j && r.left - s[j - 1].right < 8) kotu.push('yan yana yapışık'); }); if (i && t - Math.max(...S[T[i - 1]].map(r => r.bottom)) < 8) kotu.push('alt alta yapışık'); }); return [T.map(t => S[t].length).join('-'), kotu]; }"
-        for ne, w, h, bek in (('küçük telefon', 320, 548, '1-2-2-1'), ('telefon', 390, 844, '1-2-2-1'), ('dik tablet', 800, 1280, '1-2-2-1'), ('yatay tablet', 1340, 800, '1-3-2')):
-            pg.set_viewport_size({'width': w, 'height': h}); dur()
-            for tema in ('light', 'dark'): pg.emulate_media(color_scheme=tema); [pg.evaluate(bekle.KUTU, k) for k in ('talep', 'notes') if k not in kutu()]; dur(); r = pg.evaluate(YER); print(ne, tema, r); esit(ne + ' kutuları', r, ['1-' * pg.locator('#hFeed .hCard:not([class*="k-"])').count() + bek, []])   # başta varsa bildirim kutuları
-            pg.screenshot(path=str(OUT / ('kutu_%d.png' % w)))
-        pg.set_viewport_size({'width': 390, 'height': 844}); pg.emulate_media(color_scheme='light'); dur()
+        # iletki kaldırılıp yeniden eklenince yine en üste gelir (ekranlara sığması: iletki_test.py)
+        pg.click('[data-evac]'); dur(); pg.click('[data-evsil=bugun]'); dur(); pg.click('[data-evekle=bugun]'); dur(); pg.click('[data-evbit]'); dur(); esit('iletki yine üstte', kutu(), ['bugun', 'pay', 'oyun', 'kos'])
         # hepsi kaldırılabilir; o zaman da eklemenin yolu görünür
         pg.click('[data-evac]'); dur()
         for k in sira(): pg.click('[data-evsil=%s]' % k); dur()
-        pg.click('[data-evbit]'); dur(); esit('hepsi kaldırılınca', [kutu(), pg.text_content('[data-evac]')], [[], '+ Kutu Ekle']); print('duzen ok')
+        pg.click('[data-evbit]'); dur(); esit('hepsi kaldırılınca', [kutu(), pg.is_visible('.gG [data-evac]') and pg.text_content('.gG [data-evac]')], [[], '+ Ana Sayfaya Ekle']); print('duzen ok')
     elif MODE == 'isaret':
         # ✓ kutunun sol altında, ✕ sağ altında ve kutudan taşmıyor; renkler eski tarayıcıda da çalışsın diye light-dark() yok
         for f in ('app.css', 'oyun/oyun.css'): assert 'light-dark(' not in (SITE.parent / f).read_text().replace('light-dark() bilmeyen', ''), f

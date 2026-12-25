@@ -571,6 +571,7 @@ function feedSize(id) {
   }
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
   if (id === 'kFeed' || id === 'skFeed') kOlc();
+  if (id === 'hFeed') gunOlc();
   placeBars();
 }
 /* çok dersli günler: kutu reels sayfasına sığana kadar yazıları küçült */
@@ -1096,7 +1097,7 @@ function showPage(p) {
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { feedSize(PFEED[p]); placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p === 'kos' ? 'home' : p); } catch (e) {}
-  if (p !== 'home') EV = null;
+  if (p !== 'home') { EV = null; gunSec = ''; }
   if (p === 'home') renderHome();
   if (p === 'kos') renderKos();
   if (p === 'oyun') renderOyun();
@@ -2314,14 +2315,14 @@ $('pyF').addEventListener('submit', async e => {
 /* ---------- açılış ekranı ---------- */
 function hideSplash() {
   const S = $('splash'); if (!S || S.classList.contains('out')) return;
-  setTimeout(() => { S.classList.add('out'); setTimeout(() => { S.remove(); thLabels(); }, 450); }, Math.max(0, 6000 - performance.now()));
+  setTimeout(() => { S.classList.add('out'); if (page === 'home' && !$('appV').hidden) try { renderHome(); } catch (e) {} setTimeout(() => { S.remove(); thLabels(); }, 450); }, Math.max(0, 6000 - performance.now()));
 }
 
 /* ---------- ana sayfa ---------- */
 const TRM = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 function homeDate() { const n = new Date(); return n.getDate() + ' ' + TRM[n.getMonth()] + ' ' + ALL[(n.getDay() + 6) % 7][1]; }
-/* Ana Sayfa kutularının seçimi ve sırası: telefonda ve hesapta saklanır, öteki cihazlara hesapla gelir (yeni olan geçerli) */
-const EVK = 'krcEv', EV_AD = { bugun: ['🗓️', 'Bugün'], pay: ['💳', 'Bu Ay'], talep: ['📩', 'Ders Taleplerim'], kos: ['🏃', 'Koş'], oyun: ['🎮', 'Oyunlarım'], notes: ['📚', 'Kitaplık'] };
+/* Ana Sayfa'da görünenlerin seçimi ve sırası (iletki hep en üstte): telefonda ve hesapta saklanır, öteki cihazlara hesapla gelir (yeni olan geçerli) */
+const EVK = 'krcEv', EV_AD = { bugun: ['📐', 'Gün İletkisi'], pay: ['💳', 'Bu Ay'], talep: ['📩', 'Ders Taleplerim'], kos: ['🏃', 'Koş'], oyun: ['🎮', 'Oyunlarım'], notes: ['📚', 'Kitaplık'] };
 const evAd = k => k === 'talep' && ogrVeli() ? ['✏️', 'Ders Talebi'] : EV_AD[k];
 const evHep = () => Object.keys(EV_AD).filter(k => k !== 'pay' || !noPay());
 let EV = null, evGon = '';   // düzenleme açıkken { o: sıra, s: sürüklenen }; hesaba gönderilen son seçim
@@ -2329,7 +2330,7 @@ function evOku() {
   let y = null; try { y = JSON.parse(localStorage.getItem(EVK) || 'null'); } catch (e) {} if (!y || !me || y.u !== me.id) y = null;
   const h = me && me.user_metadata && me.user_metadata.ev; return h && Array.isArray(h.o) && (!y || +h.t > +y.t) ? h : y;
 }
-const evSira = () => { const e = evOku(), hep = evHep(); return e && Array.isArray(e.o) ? e.o.filter((k, i) => hep.includes(k) && e.o.indexOf(k) === i) : noPay() ? ['bugun', 'talep', 'kos', 'oyun'] : ['bugun', 'pay', 'talep']; };
+const evSira = () => { const e = evOku(), hep = evHep(); return e && Array.isArray(e.o) ? e.o.filter((k, i) => hep.includes(k) && e.o.indexOf(k) === i).sort((a, b) => (b === 'bugun') - (a === 'bugun')) : noPay() ? ['bugun', 'talep', 'kos', 'oyun'] : ['bugun', 'pay', 'talep']; };
 function evGonder() {   /* internet yoksa sonraki açılışta gönderilir */
   const e = evOku(), h = me && me.user_metadata && me.user_metadata.ev; if (!e || !sb || !sb.auth.updateUser || !me || !me.user_metadata || (h && +h.t >= +e.t) || evGon === me.id + e.t || navigator.onLine === false) return;
   evGon = me.id + e.t; Promise.resolve(sb.auth.updateUser({ data: { ev: { t: e.t, o: e.o } } })).then(r => { if (r && r.error) evGon = ''; }, () => { evGon = ''; });
@@ -2338,21 +2339,21 @@ const evYaz = () => { try { localStorage.setItem(EVK, JSON.stringify({ u: me && 
 function evAc() { if (EV || page !== 'home' || !me) return; EV = { o: evSira(), s: null }; buzz(); renderHome(); klavOdak(document.querySelector('.evB')); }
 function evBit() { if (!EV) return; EV = null; renderHome(); evGonder(); klavOdak(document.querySelector('#hFeed [data-evac]')); }
 function evCiz() {
-  const kalan = evHep().filter(k => !EV.o.includes(k)), sat = (k, ek) => { const [i, a] = evAd(k); return `<li class="evS" data-k="${k}">${ek ? `<button type="button" class="evE" data-evekle="${k}" aria-label="${a} kutusunu ekle"></button>` : `<button type="button" class="evX" data-evsil="${k}" aria-label="${a} kutusunu kaldır"></button>`}<span><i aria-hidden="true">${i}</i>${a}</span>${ek ? '' : `<button type="button" class="evT" data-evt="${k}" aria-label="${a} kutusunu taşı (yukarı ve aşağı ok)"></button>`}</li>`; };
-  $('homeV').innerHTML = `<div class="phead"><div class="pr1"><h1 style="--w:10.6">Kutuları Düzenle</h1></div><div class="pr2"><div class="pinfo tek">Sürükleyerek sıralayın</div><button type="button" class="btn evB" data-evbit>Bitti</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`
-    + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage evP"><h3>Ana Sayfa’daki Kutular</h3>${EV.o.length ? `<ul class="evL">${EV.o.map(k => sat(k)).join('')}</ul>` : '<p class="hEmpty">Hiç kutu yok. Aşağıdan ekleyin.</p>'}${kalan.length ? `<h3>Ekleyebilecekleriniz</h3><ul>${kalan.map(k => sat(k, 1)).join('')}</ul>` : ''}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
+  const kalan = evHep().filter(k => !EV.o.includes(k)), sat = (k, ek) => { const [i, a] = evAd(k); return `<li class="evS" data-k="${k}">${ek ? `<button type="button" class="evE" data-evekle="${k}" aria-label="${a}: ekle"></button>` : `<button type="button" class="evX" data-evsil="${k}" aria-label="${a}: kaldır"></button>`}<span><i aria-hidden="true">${i}</i>${a}</span>${ek || k === 'bugun' ? '' : `<button type="button" class="evT" data-evt="${k}" aria-label="${a}: taşı (yukarı ve aşağı ok)"></button>`}</li>`; };
+  $('homeV').innerHTML = `<div class="phead"><div class="pr1"><h1 style="--w:12.4">Ana Sayfayı Düzenle</h1></div><div class="pr2"><div class="pinfo tek">Sürükleyerek sıralayın</div><button type="button" class="btn evB" data-evbit>Bitti</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`
+    + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage evP"><h3>Ana Sayfa’da Görünenler</h3>${EV.o.length ? `<ul class="evL">${EV.o.map(k => sat(k)).join('')}</ul>` : '<p class="hEmpty">Ana Sayfa boş. Aşağıdan ekleyin.</p>'}${kalan.length ? `<h3>Ekleyebilecekleriniz</h3><ul>${kalan.map(k => sat(k, 1)).join('')}</ul>` : ''}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
   feedSize('hFeed');
 }
 { /* basılı tutma (0,5 sn): düzenleme açılır; parmak kalkınca altındaki düğmeye basılmış sayılmaz */
   const H = $('homeV'); let z = 0, x = 0, y = 0, yut = false; const dur = () => { clearTimeout(z); z = 0; };
-  H.addEventListener('pointerdown', e => { yut = false; dur(); if (EV || e.button || !e.target.closest('.hCard[data-ev],.hCard[data-talep],.hCard[data-taller]')) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; yut = true; evAc(); }, 500); });
+  H.addEventListener('pointerdown', e => { yut = false; dur(); if (EV || e.button || !e.target.closest('.gA,.gH')) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; yut = true; evAc(); }, 500); });
   H.addEventListener('pointermove', e => { if (z && Math.hypot(e.clientX - x, e.clientY - y) > 10) dur(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => H.addEventListener(t, dur)); document.addEventListener('scroll', dur, true);
-  H.addEventListener('contextmenu', e => { if (e.target.closest('.hCard')) e.preventDefault(); });
+  H.addEventListener('contextmenu', e => { if (e.target.closest('.gA,.gH,.hCard')) e.preventDefault(); });
   H.addEventListener('click', e => {
     if (yut && e.detail) { yut = false; e.preventDefault(); e.stopPropagation(); return; }
     const b = e.target.closest('[data-evac],[data-evbit],[data-evsil],[data-evekle]'); if (!b) return; e.stopPropagation(); const d = b.dataset;
-    if ('evac' in d) evAc(); else if ('evbit' in d) evBit(); else if (EV) { const k = d.evsil || d.evekle, i = EV.o.indexOf(k); buzz(); if (d.evsil) EV.o.splice(i, 1); else EV.o.push(k); evYaz(); evCiz(); klavOdak(document.querySelector(`[data-${d.evsil ? 'evekle' : 'evsil'}="${k}"]`)); }
+    if ('evac' in d) evAc(); else if ('evbit' in d) evBit(); else if (EV) { const k = d.evsil || d.evekle, i = EV.o.indexOf(k); buzz(); if (d.evsil) EV.o.splice(i, 1); else if (k === 'bugun') EV.o.unshift(k); else EV.o.push(k); evYaz(); evCiz(); klavOdak(document.querySelector(`[data-${d.evsil ? 'evekle' : 'evsil'}="${k}"]`)); }
   }, true);
   /* sürükleyerek sıralama: satır parmağı izler, yarısını geçtiği komşusu yer değiştirir (tutulan satır sökülmez, sökülürse tarayıcı parmağı bırakır) */
   H.addEventListener('pointerdown', e => { const b = e.target.closest('.evT'); if (!b || !EV || e.button) return; e.preventDefault(); const li = b.closest('li'); EV.s = { li, y: e.clientY, id: e.pointerId }; li.classList.add('tut'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -2360,7 +2361,7 @@ function evCiz() {
     const S = EV && EV.s; if (!S || e.pointerId !== S.id) return; const li = S.li; let d = e.clientY - S.y;
     const git = (n, on) => { const a = li.offsetTop; if (on) li.after(n); else li.before(n); S.y += li.offsetTop - a; d = e.clientY - S.y; buzz(); };
     for (let n; (n = li.nextElementSibling) && d > n.offsetHeight / 2;) git(n, false);
-    for (let n; (n = li.previousElementSibling) && -d > n.offsetHeight / 2;) git(n, true);
+    for (let n; (n = li.previousElementSibling) && n.dataset.k !== 'bugun' && -d > n.offsetHeight / 2;) git(n, true);
     li.style.transform = `translateY(${d}px)`;
   });
   const birak = e => { const S = EV && EV.s; if (!S || e.pointerId !== S.id) return; EV.s = null; S.li.classList.remove('tut'); S.li.style.transform = ''; const o = [...H.querySelectorAll('.evL li')].map(l => l.dataset.k); if (o.join() !== EV.o.join()) { EV.o = o; evYaz(); } };
@@ -2368,12 +2369,12 @@ function evCiz() {
   H.addEventListener('keydown', e => {
     if (EV && e.key === 'Escape') { evBit(); return; }
     const b = e.target.closest && e.target.closest('.evT'), yon = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!b || !yon || !EV) return; e.preventDefault(); e.stopPropagation();
-    const k = b.dataset.evt, i = EV.o.indexOf(k), j = i + yon; if (j < 0 || j >= EV.o.length) return; EV.o.splice(i, 1); EV.o.splice(j, 0, k); evYaz(); evCiz(); const n = document.querySelector(`[data-evt="${k}"]`); if (n) n.focus({ preventScroll: true });
+    const k = b.dataset.evt, i = EV.o.indexOf(k), j = i + yon; if (j < 0 || j >= EV.o.length || EV.o[j] === 'bugun') return; EV.o.splice(i, 1); EV.o.splice(j, 0, k); evYaz(); evCiz(); const n = document.querySelector(`[data-evt="${k}"]`); if (n) n.focus({ preventScroll: true });
   });
 }
-const evYatay = matchMedia('(min-width:900px) and (max-height:860px)'); if (evYatay.addEventListener) evYatay.addEventListener('change', () => { if (me) renderHome(); });
 function renderHome() {
   const box = $('homeV'); if (!box) return;
+  if (!gunT && page === 'home' && !$('appV').hidden && !document.querySelector('#splash:not(.out)')) gunT = performance.now();   /* uygulama açılınca güneş bir kez yerine yürür */
   if (EV) { if (!EV.s) evCiz(); return; }
   evGonder();
   const h = new Date().getHours(), hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
@@ -2384,43 +2385,101 @@ function renderHome() {
   const nx = les.find(x => x.s[1] > now && !x.m);
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
-  const sub = les.length ? `Bugün ${les.length} ${stu ? 'çalışmanız' : 'dersiniz'} var.` : `Bugün ${stu ? 'çalışma' : 'ders'} yok<span class="gen">, iyi dinlenmeler</span>.`;
-  const title = `<div class="phead"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo tek">${esc(homeDate())} · ${sub}</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
-  let html = (isAnon() ? '<button type="button" class="hCard" id="anonBar"><span class="hH">💾 Programınızı Kaydedin <span>Ekle ›</span></span><span class="hEmpty">E-postanızı ekleyin; bilgileriniz kaybolmasın, her cihazda açılsın.</span></button><i hidden></i>' : '') + (sikYeni() ? sikKart() : '') + (!ogrVeli() && (talYeni() || kesBekleyen()) ? talKart() : '') + (kesSorulur() ? kesSoru() : '');
-  { const kp = kopuk(); if (kp.length) html += `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join('<br>') + (kp.length > 4 ? `<br>ve ${kp.length - 4} ders daha` : '')}</span></button>`; }
-  /* kutular: hangileri, hangi sırayla görüneceğini kullanıcı seçer (basılı tutunca düzenlenir) */
+  const title = `<div class="phead"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo tek">${esc(homeDate())} · ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  /* bildirimler: üstte tek satırlık şerit; birden çoksa sırayla (düğmesindeki sayı kalanları gösterir) */
+  const kp = kopuk(), B = [
+    kp.length && `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join(' · ') + (kp.length > 4 ? ` ve ${kp.length - 4} ders daha` : '')}</span></button>`,
+    sikYeni() && sikKart(), !ogrVeli() && (talYeni() || kesBekleyen()) && talKart().replace(/<br>/g, ' · '),
+    isAnon() && '<button type="button" class="hCard" id="anonBar"><span class="hH">💾 Programınızı Kaydedin <span>Ekle ›</span></span><span class="hEmpty">E-postanızı ekleyin, her cihazda açılsın.</span></button>',
+    kesSorulur() && kesSoru()
+  ].filter(Boolean);
+  const bi = B.length ? `<div class="gBi">${B[gunBi % B.length]}${B.length > 1 ? `<button type="button" class="gBn" data-gbn aria-label="Sonraki bildirim, ${B.length} bildirim var">+${B.length - 1}</button>` : ''}</div>` : '';
+  /* halkalar: hangileri, hangi sırayla görüneceğini kullanıcı seçer (basılı tutunca düzenlenir). [içindeki yazı, adı, alt yazı, doluluk 0–1, düğmenin işi] */
+  const IK = { talep: '<path d="M4 6h16v12H4z"/><path d="m4 7 8 6 8-6"/>', iste: '<path d="M4 20l1-4L16.5 4.5l3 3L8 19z"/><path d="m14 7 3 3"/>', oyun: '<rect x="2" y="7" width="20" height="11.5" rx="5.75"/><path d="M7.6 10.4v4.7M5.2 12.75H10M15.4 11.2h.01M18.2 14.2h.01"/>', notes: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>' };
   const K = {
-    bugun: () => `<button type="button" class="hCard hB" data-ev="bugun" data-go="prog"><span class="hH">🗓️ Bugün <span class="ilr" aria-hidden="true">›</span></span>`
-      + (nx ? `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>` : les.length ? `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>` : '')
-      + (les.length ? `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>` : `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`) + `</button>`,
-    talep: talKart,
-    kos: () => { /* sınava kalan günler + sayaç (süre tmTick ile canlı güncellenir) */
-      const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
-      return `<button type="button" class="hCard" data-ev="kos" data-go="kos"><span class="hH">🏃 Koş <span class="ilr" aria-hidden="true">›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`; },
-    oyun: () => {
-      let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? `<button type="button" class="hCard" data-ev="oyun" data-go="oyun" data-oyac="${esc(lo.id)}"><span class="hH">🎮 Son Oynanan Oyun <span class="ilr" aria-hidden="true">›</span></span><span class="hNext hOy"><i style="background:${/^#[0-9A-F]{6}$/i.test(lo.c) ? lo.c : '#E3913B'}" aria-hidden="true">${esc(lo.ic)}</i><span><span class="n">${esc(lo.ad)}</span><small>${esc(lo.g)}. sınıf · ${esc(lo.konu)}</small></span><em aria-label="9 yıldızdan ${lo.y}">★ ${lo.y}/9</em></span></button>`
-        : `<button type="button" class="hCard" data-ev="oyun" data-go="oyun"><span class="hH">🎮 Oyunlarım <span class="ilr" aria-hidden="true">›</span></span><span class="hEmpty">Henüz oyun oynanmadı. 5, 6, 7 ve 8. sınıf için 100 oyun var.</span></button>`; },
-    pay: () => { const m0 = mSel; mSel = ym(new Date()); const { got, wait: exp } = payTotals(); mSel = m0;
-      return `<button type="button" class="hCard" data-ev="pay" data-go="pay"><span class="hH">💳 Bu Ay <span class="ilr" aria-hidden="true">›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`; },
-    notes: () => { const fl = libAll().filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
-      return `<button type="button" class="hCard" data-ev="notes" data-go="notes"><span class="hH">📚 Kitaplık <span class="ilr" aria-hidden="true">›</span></span>` + (fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`) + `</button>`; }
+    pay: () => { const m0 = mSel; mSel = ym(new Date()); const { got, wait } = payTotals(); mSel = m0; return [hide ? '•••' : esc(money(got)), 'Bu Ay', hide ? 'Gizli' : wait > 0 ? esc(money(wait)) + ' bekliyor' : 'Bekleyen yok', hide || !(got + wait > 0) ? 0 : got / (got + Math.max(0, wait)), 'data-go="pay"']; },
+    talep: () => { if (ogrVeli()) return [talDurumT ? '✓' : '', 'Ders Talebi', !talDurumT ? 'Ders isteyin' : /gördü/.test(talDurumT) ? 'Öğretmen gördü' : 'Talep iletildi', talDurumT ? 1 : 0, 'data-talep', 'iste']; const n = talYeni(), kb = kesBekleyen(); return [n || kb || '', 'Talepler', n ? 'yeni talep' : kb ? 'yeni öğretmen' : 'Yeni yok', n + kb ? 1 : 0, 'data-taller']; },
+    /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
+    kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
+    oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '100 oyun', 0, 'data-go="oyun"']; },
+    notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
-  /* yeni talep yukarıda zaten gösteriliyorsa ikinci kez yazılmaz; çalışan sayaç, kutusu kaldırılmış olsa da görünür */
-  const sec = evSira(), ust = !ogrVeli() && (talYeni() || kesBekleyen());
-  html += sec.concat(KT.run && !sec.includes('kos') ? ['kos'] : []).filter(k => k !== 'talep' || !ust).map(k => { try { return [k, K[k]()]; } catch (e) { return [k, '']; } }).filter(x => x[1])
-    /* Bugün enine, ötekiler ikişer ikişer yan yana (yatay tablette tek sırada 2, 3 ya da 4 kutu); eşi olmayan kutu da enine uzar, yanında boşluk kalmaz */
-    .map(([k, h], i, a) => {
-      let b = i, s = i; while (b && a[b - 1][0] !== 'bugun') b--; while (a[s + 1] && a[s + 1][0] !== 'bugun') s++;
-      const n = s - b + 1, y = k === 'bugun' ? 1 : evYatay.matches ? (n < 5 ? n : i - b < 3 ? 3 : 2) : (i - b) % 2 || i < s ? 2 : 1;
-      return h.replace('class="hCard', `class="hCard k-${k}${y > 1 ? ' yari y' + y : ''}`);
-    }).join('');
-  html += `<button type="button" class="evD" data-evac>${sec.length ? 'Kutuları Düzenle' : '+ Kutu Ekle'}</button>`;
-  html = html.replace(/<span class="hH">(\S+) /g, '<span class="hH"><i class="kI" aria-hidden="true">$1</i> ');   /* başlıktaki simge renkli karede durur */
-  const keep = $('hFeed') && $('hFeed').firstElementChild && $('hFeed').firstElementChild.querySelector('.day'), st = keep ? keep.scrollTop : 0;
-  box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage">${html}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
-  const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
+  /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
+  const sec = evSira(), hal = sec.concat(KT.run && !sec.includes('kos') ? ['kos'] : []).filter(k => K[k]).map(k => {
+    let H; try { H = K[k](); } catch (e) { return ''; } const [v, ad, alt, p, is, ik] = H, yz = String(v).replace(/&[^;]+;/g, '•');
+    return `<button type="button" class="gH k-${k}" data-ev="${k}" ${is}><span class="gD"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="z" cx="50" cy="50" r="45"/>${p > 0 ? `<circle class="p" cx="50" cy="50" r="45" transform="rotate(-90 50 50)" stroke-dasharray="${(282.74 * Math.min(1, p)).toFixed(1)} 283"/>` : ''}</svg>${v !== '' ? `<b${k === 'kos' && KT.run ? ' class="kTime"' : ''} style="--n:${Math.max(2.4, emGen(yz)).toFixed(2)}">${v}</b>` : `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IK[ik || k]}</svg>`}</span><span class="gL">${ad}</span><small style="--n:${(emGen(alt) * 1.07).toFixed(2)}">${alt}</small></button>`;
+  }).join('');
+  const govde = `${sec.includes('bugun') ? gunIletki(les, nx, nm, stu, ti) : ''}${hal ? `<div class="gHs">${hal}</div>` : ''}` || '<button type="button" class="evD" data-evac>+ Ana Sayfaya Ekle</button>';
+  box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage gun">${bi}<div class="gG">${govde}</div></section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
   feedSize('hFeed');
+}
+/* Gün İletkisi: günün saatleri iletkinin yayına dizilir. Dersler kendi saatinde birer yuvarlak, güneş (akşam ay) şu anki saatte durur; ortada sıradaki ya da dokunulan ders.
+   Çizim svg'dir, dokunulan yerler (orta ve dersler) üstüne yüzdeyle yerleşen düğmelerdir. Ölçü birimi: genişlik 396, yükseklik 222, iletkinin merkezi (200,196) */
+let gunSec = '', gunBi = 0, gunT = 0;
+function gunIletki(les, nx, nm, stu, ti) {
+  const n0 = new Date(), sa = n0.getHours(), sim = sa * 60 + n0.getMinutes(), dk = t => { const [x, y] = t.split(':').map(Number); return x * 60 + (y || 0); };
+  const T0 = Math.min(540, ...les.map(x => Math.floor(dk(x.s[0]) / 60) * 60)), T1 = Math.max(1260, ...les.map(x => Math.ceil(dk(x.s[1]) / 60) * 60));
+  const aci = t => Math.PI * (.94 - .88 * (Math.min(T1, Math.max(T0, t)) - T0) / (T1 - T0)), P = (r, a) => [+(200 + r * Math.cos(a)).toFixed(1), +(196 - r * Math.sin(a)).toFixed(1)];
+  let cz = '', sy = ''; const ar = (T1 - T0) / 60 > 13 ? 240 : 180;
+  for (let t = T0; t <= T1; t += 10) { const a = aci(t), u = t % 60 ? t % 30 ? 5 : 8 : 13; cz += `M${P(187, a)}L${P(187 - u, a)}`; if (!((t - T0) % ar)) { const [x, y] = P(133, a); sy += `<text x="${x}" y="${y + 4}">${t / 60}</text>`; } }
+  const A = aci(sim), gece = sa >= 18 || sa < 6, simdi = les.find(x => dk(x.s[0]) <= sim && dk(x.s[1]) > sim && !x.m), od = simdi || nx, anah = x => key(DAYS[ti][0], x.s);
+  const sure = n => n < 60 ? n + ' dk' : Math.floor(n / 60) + ' sa' + (n % 60 ? ' ' + n % 60 + ' dk' : '');
+  /* yuvarlaklar birbirine binmesin: sık derslerde küçülür */
+  const or = les.map(x => 166 * aci((dk(x.s[0]) + dk(x.s[1])) / 2)), ara = or.reduce((m, y, i) => i ? Math.min(m, Math.abs(or[i - 1] - y)) : m, 99), R = Math.max(7, Math.min(14.5, ara / 2 - 1.2));
+  const sc = les.find(x => anah(x) === gunSec) || od, S = sc === od ? '' : gunSec;
+  const yuv = les.map((x, i) => { const [cx, cy] = P(166, or[i] / 166), o = x === od, r = o ? Math.min(17, Math.max(R, ara / 2 + 1)) : R, h = x.m === 'done' ? '✓' : x.m === 'cancel' ? '✕' : hide ? '•' : esc((([...String(x.v.name).trim()][0]) || '•').toLocaleUpperCase('tr'));
+    return `<g class="gB${x.m === 'done' ? ' ok' : x.m === 'cancel' ? ' no' : o ? ' od' : ''}${S && x === sc ? ' sc' : ''}">${o || (S && x === sc) ? `<circle class="hl" cx="${cx}" cy="${cy}" r="${(r + 3.5).toFixed(1)}"/>` : ''}<circle cx="${cx}" cy="${cy}" r="${r.toFixed(1)}"/><text x="${cx}" y="${(cy + r * .33).toFixed(1)}" style="font-size:${(r * .94).toFixed(1)}px">${h}</text></g>`; }).join('');
+  const dug = les.map((x, i) => { const [cx, cy] = P(166, or[i] / 166), g = Math.max(16, Math.min(44, ara)); return `<button type="button" class="gBd" data-gd="${esc(anah(x))}" aria-pressed="${x === sc}" aria-label="${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ', yapıldı' : x.m === 'cancel' ? ', iptal' : ''}" style="left:${((cx - g / 2 - 2) / 3.96).toFixed(2)}%;top:${((cy - 22 + 12) / 2.22).toFixed(2)}%;width:${(g / 3.96).toFixed(2)}%"></button>`; }).join('');
+  let y1, y2, y3, y4 = '', yaz;
+  if (sc) {
+    const st = !hide && studs[sid(sc.v.name)], bas = dk(sc.s[0]), son = dk(sc.s[1]);
+    y1 = S ? (sc.m === 'done' ? 'Yapıldı' : sc.m === 'cancel' ? 'İptal Edildi' : son <= sim ? 'Saati Geçti' : 'Bugün') : simdi ? (stu ? 'Şu An Çalışma' : 'Şu An Derste') : 'Sıradaki';
+    y2 = hide ? 'Ders' : String(sc.v.name); y3 = S ? sc.s[0] + ' – ' + sc.s[1] : simdi ? sure(son - sim) + ' kaldı' : sc.s[0] + ' · ' + sure(bas - sim) + ' sonra'; if (st && st.hw) y4 = 'Ödev: ' + st.hw;
+  } else {
+    const [yd, , yl] = DAYS[(ti + 1) % 7], Y = yl.filter(s => slots[key(yd, s)]), D = stu ? 'çalışma' : 'ders', bos = !Object.keys(slots).length;
+    y1 = bos ? 'Programınız Boş' : les.length ? (stu ? 'Çalışmalar Bitti' : 'Dersler Bitti') : stu ? 'Bugün Çalışma Yok' : 'Bugün Ders Yok'; y2 = bos ? (stu ? 'Çalışma Ekleyin' : 'Ders Ekleyin') : les.length ? 'Elinize Sağlık' : 'İyi Dinlenmeler';
+    y3 = bos ? 'Programım’ı açın' : Y.length ? `Yarın ${Y.length} ${D} · ilki ${Y[0][0]}` : `Yarın da ${D} yok`;
+  }
+  { const h = [...y4]; while (h.length > 9 && emGen(h.join('')) > 17.5) h.pop(); if (h.length < [...y4].length) y4 = h.join('').trim() + '…'; }
+  yaz = [y1, y2, y3, y4].filter(Boolean).join(', ');
+  if (emGen(y2) > 11) y2 = y2.replace(/(\S)\S*$/, '$1.');   /* çok uzun adda soyadın baş harfi */
+  const bu = Math.min(44, 198 / Math.max(1, emGen(y2))), b1 = y4 ? 92 : 99, b2 = b1 + 14 + bu * .8, b3 = b2 + 25;
+  const snr = les.filter(x => !x.m && x !== od && dk(x.s[0]) > sim), [gx, gy] = P(190, A), ge = performance.now() - gunT, gel = gunT && ge < 1500;
+  return `<div class="gSol"><div class="gA${gel ? ' gel' : ''}" data-ev="bugun"${gel ? ` style="--gg:-${Math.round(ge)}ms"` : ''}><svg viewBox="2 -12 396 222" aria-hidden="true"><defs><linearGradient id="gG" x1="0" x2="1"><stop offset="0" stop-color="#E3913B" stop-opacity=".14"/><stop offset="1" stop-color="#E3913B" stop-opacity=".62"/></linearGradient><radialGradient id="gS"><stop offset="0" stop-color="${gece ? '#BFD4FF' : '#FFC46B'}" stop-opacity=".95"/><stop offset=".35" stop-color="${gece ? '#9DBBFF' : '#F5A742'}" stop-opacity=".45"/><stop offset="1" stop-color="${gece ? '#9DBBFF' : '#F5A742'}" stop-opacity="0"/></radialGradient><radialGradient id="gC" cx=".5" cy="1" r="1"><stop offset="0" stop-color="#E3913B" stop-opacity=".2"/><stop offset="1" stop-color="#E3913B" stop-opacity="0"/></radialGradient></defs>
+    <path class="gZ" d="M10 196A190 190 0 0 1 390 196V199Q390 206 383 206H17Q10 206 10 199Z"/><path d="M52 196A148 148 0 0 1 348 196Z" fill="url(#gC)"/>${sim > T0 ? `<path class="gE" d="M${P(166, aci(T0))}A166 166 0 0 1 ${P(166, A)}" stroke="url(#gG)" style="--gu:${(166 * (aci(T0) - A)).toFixed(1)}"/>` : ''}<path class="gT" d="${cz}"/><path class="gIc" d="M52 196A148 148 0 0 1 348 196"/><g class="gN">${sy}</g>${yuv}
+    <g class="gGu" style="--ga:${((A - aci(T0)) * 180 / Math.PI).toFixed(2)}deg"><circle cx="${gx}" cy="${gy}" r="22" fill="url(#gS)"/>${gece ? `<path transform="translate(${gx},${gy})" d="M3-8A8.5 8.5 0 1 0 8 3 7 7 0 0 1 3-8Z" fill="#EAF1FF" stroke="#7F9BD8" stroke-width=".8"/>` : `<circle class="gSu" cx="${gx}" cy="${gy}" r="8"/><path class="gRy" d="${Array.from({ length: 12 }, (_, i) => { const a = i * Math.PI / 6, q = i % 2 ? 14 : 16; return `M${(gx + 11.5 * Math.cos(a)).toFixed(1)} ${(gy + 11.5 * Math.sin(a)).toFixed(1)}L${(gx + q * Math.cos(a)).toFixed(1)} ${(gy + q * Math.sin(a)).toFixed(1)}`; }).join('')}"/>`}</g>
+    <text class="g1" x="200" y="${b1}" style="--n:${emGen(y1).toFixed(2)}">${y1}</text><text class="g2" x="200" y="${b2.toFixed(1)}" style="font-size:${bu.toFixed(1)}px">${esc(y2)}</text><text class="g3" x="200" y="${b3.toFixed(1)}" style="--n:${emGen(y3).toFixed(2)}">${esc(y3)}</text>${y4 ? `<text class="g4" x="200" y="${(b3 + 20).toFixed(1)}" style="--n:${emGen(y4).toFixed(2)}">${esc(y4)}</text>` : ''}</svg><button type="button" class="gO" data-go="prog" aria-label="${esc(yaz)}. Programı aç"></button>${dug}</div>${snr.length ? `<div class="gSn"><span>Sonra</span>${snr.map(x => `<b>${esc(x.s[0])}</b> ${nm(x)}`).join('<i></i>')}</div>` : ''}</div>`;
+}
+/* Ana Sayfa hiç kaymaz: iletkinin ve halkaların boyu, ekranda kalan yere en iyi sığacak biçimde seçilir. Yer azaldıkça önce “Sonra” satırı, sonra alt yazılar gizlenir;
+   yan duran telefonda halkalar iletkinin yanına geçer */
+function gunOlc() {
+  const s = document.querySelector('#hFeed .gun'); if (!s || !s.offsetParent) return; const po = s.closest('.post');
+  po.classList.remove('dar'); if (!gunSig(s)) { po.classList.add('dar'); gunSig(s); }   /* çok küçük telefonda alttaki ad satırının yeri de kullanılır */
+}
+function gunSig(s) {
+  const q = f => s.querySelector(f), a = q('.gA'), hs = q('.gHs'), sn = q('.gSn'), bi = q('.gBi'), n = hs ? hs.children.length : 0, W = Math.floor(s.getBoundingClientRect().width), H = s.clientHeight - 10 - (bi ? bi.offsetHeight + 10 : 0), gen = W >= 600, g = 12, ust = gen ? (H < 620 ? 94 : 128) : 108;
+  let en = null;
+  for (let sv = 0; sv < 4 && !en; sv++) {
+    const snH = sn && !sv ? (gen ? 32 : 28) : 0, yz = 6 + (gen ? 22 : 18) + (sv < 2 ? (gen ? 19 : 16) : 0), dk = sv < 3 ? 52 : 30, gy = sv < 2 ? g : 6, ak = !a ? 0 : sv < 3 ? 140 : 70;
+    for (const yan of [0, 1]) {
+      if (yan && !(a && n && W > 460 && H < 340)) continue;
+      const aw = yan ? W * .52 : W, gw = yan ? W * .48 - 18 : W, ae = a ? Math.floor(Math.min(aw * 222 / 396, H - snH)) : 0;
+      if (!n) { if (ae >= ak) en = { p: 1, ah: ae, d: 0, cw: 0, yan: 0, sv }; continue; }
+      for (let c = 1; c <= n; c++) {
+        const r = Math.ceil(n / c), cw = Math.floor((gw - g * (c - 1)) / c); if (cw < (sv < 3 ? 74 : 56)) break;
+        for (let ah = ae; ah >= ak; ah -= 4) {
+          const d = Math.floor(Math.min(cw - 6, ((yan || !a ? H : H - ah - snH - (sv < 3 ? 14 : 6)) - gy * (r - 1)) / r - yz, ust)); if (d < dk) { if (!a) break; continue; }
+          const p = (a ? 2 * Math.sqrt(ah / (aw * 222 / 396)) : 0) + Math.sqrt(d / ust) - (n % c === 1 && c > 1 ? .12 : 0) + c * .01; if (!en || p > en.p + 1e-6) en = { p, ah, d, cw: Math.min(cw, Math.max(Math.round(d * 1.9), 92)), c, yan, sv }; if (!a) break;
+        }
+      }
+    }
+  }
+  if (!en) en = { ah: 70, d: 30, cw: 50, c: 5, yan: 0, sv: 3 };
+  s.classList.toggle('yan', !!en.yan); s.classList.toggle('s1', en.sv > 0); s.classList.toggle('s2', en.sv > 1);
+  if (a) { a.style.height = en.ah + 'px'; a.style.width = (en.ah * 396 / 222).toFixed(1) + 'px'; a.style.setProperty('--fk', Math.max(1, Math.min(1.28, .95 / (en.ah / 222))).toFixed(3)); }   /* küçük iletkide yazılar oranla büyür */
+  if (hs) { hs.style.setProperty('--d', en.d + 'px'); hs.style.setProperty('--cw', en.cw + 'px'); hs.style.width = en.c * en.cw + g * (en.c - 1) + 'px'; }
+  return en.sv < 3 && (!a || en.ah >= 130);
 }
 
 /* ---------- Koş: sınav sayaçları + Pomodoro / süre / kronometre ---------- */
@@ -2455,12 +2514,14 @@ function tmDone() {
   } else { KT.run = false; KT.left = tmTotal(); tmNotify('Süre doldu!'); }
   tmSave(); renderKos();
 }
+const tmPay = () => { const t = tmTotal(); return KT.mode === 'kron' ? (tmLeft() / 1000 % 60) / 60 : t ? Math.max(0, Math.min(1, 1 - tmLeft() / t)) : 0; };
 function tmTick() {
   if (KT.run && KT.mode !== 'kron' && Date.now() >= KT.end) { tmDone(); return; }
   const ms = tmLeft(), txt = fmtT(ms), tot = tmTotal();
   const pct = KT.mode === 'kron' ? (ms / 1000 % 60) / 60 : tot ? 1 - ms / tot : 0;
   document.querySelectorAll('.kTime').forEach(e => { if (e.textContent !== txt) { e.textContent = txt; if (e.dataset.n) e.dataset.n = txt.length; } });
   document.querySelectorAll('.kRing').forEach(e => e.style.setProperty('--p', Math.max(0, Math.min(1, pct)).toFixed(4)));
+  if (KT.run) document.querySelectorAll('.k-kos .gD .p').forEach(e => e.setAttribute('stroke-dasharray', (282.74 * pct).toFixed(1) + ' 283'));
   document.querySelectorAll('.kosL').forEach(e => { const t = KT.run ? txt : 'Koş'; if (e.textContent !== t) e.textContent = t; });
 }
 setInterval(tmTick, 250);
@@ -2542,7 +2603,10 @@ document.addEventListener('change', e => {
 });
 
 $('kosV').addEventListener('click', e => { if (e.target.closest('[data-kosgeri]')) kosGeri(); });
-$('homeV').addEventListener('click', e => { if (e.target.closest('#anonBar')) { epostaAc(); return; } const c = e.target.closest('[data-go]'); if (!c) return; if (c.dataset.go === 'kos') try { history.pushState({ kos: 1 }, ''); } catch (x) {} showPage(c.dataset.go); const o = c.dataset.oyac; if (o) loadOyun().then(() => { if (!$('tabOyun').hidden && !document.querySelector('.oyPlay')) KRCOyun.open(o); }).catch(() => {}); });
+$('homeV').addEventListener('click', e => { if (e.target.closest('#anonBar')) { epostaAc(); return; }
+  if (e.target.closest('[data-gbn]')) { gunBi++; renderHome(); klavOdak(document.querySelector('[data-gbn]')); return; }
+  { const g = e.target.closest('[data-gd]'); if (g) { const k = g.dataset.gd; gunSec = gunSec === k ? '' : k; renderHome(); klavOdak([...document.querySelectorAll('[data-gd]')].find(x => x.dataset.gd === k)); return; } }
+  const c = e.target.closest('[data-go]'); if (!c) return; if (c.dataset.go === 'kos') try { history.pushState({ kos: 1 }, ''); } catch (x) {} showPage(c.dataset.go); const o = c.dataset.oyac; if (o) loadOyun().then(() => { if (!$('tabOyun').hidden && !document.querySelector('.oyPlay')) KRCOyun.open(o); }).catch(() => {}); });
 setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);
 
 /* ---------- brand text ---------- */
@@ -2914,7 +2978,7 @@ $('talM').onclick = () => { $('menuScrim').classList.remove('open'); if (ogrVeli
 const KES_PARAM = (() => { try { return new URLSearchParams(location.search).has('kesfet'); } catch (e) { return false; } })();
 let KES = null, kesBen = null, kesBas = [], kesBenOk = false, kesSorma = false; try { kesSorma = localStorage.getItem('krcKesSor') === '1'; } catch (e) {}
 const kesSorulur = () => talOgr() && !isAnon() && kesBenOk && !kesBen && !kesSorma;
-const kesSoru = () => `<div class="hCard talY"><span class="hH">🧭 Veliler sizi bulsun mu?</span><span class="hEmpty">Adınızı ve sınıflarınızı yazın, Keşfet’teki öğretmen listesinde hemen görünün.</span><div class="tlD"><button type="button" class="tlN" data-kesgit>Keşfet’te Görün</button><button type="button" class="tlN iki" data-kesgec>Şimdi Değil</button></div></div>`;
+const kesSoru = () => `<div class="hCard talY kesS"><span class="hH">🧭 Veliler Sizi Bulsun mu?</span><span class="hEmpty">Adınızı ve sınıflarınızı yazın, Keşfet’teki öğretmen listesinde hemen görünün.</span><div class="tlD"><button type="button" class="tlN" data-kesgit><span>Keşfet’te </span>Görün</button><button type="button" class="tlN iki" data-kesgec>Şimdi Değil</button></div></div>`;
 const kesSahip = () => !!(me && me.id === OWNER_ID && uiMode === 'teacher'), kesBekleyen = () => kesSahip() ? kesBas.filter(x => x.status === 'bekliyor').length : 0;
 /* 5,6,7,8 → "5–8. sınıf" */
 function sinifYaz(g) {
