@@ -1,0 +1,67 @@
+"""Testler gerçekten hata yakalıyor mu: kodun bir kopyası bilerek bozulur, ilgili test KALMALIDIR (bozulmamış kopyada geçmelidir).
+python3 tests/bozma_testi.py            hepsi
+python3 tests/bozma_testi.py bak pdf    yalnız bu testler
+Asıl dosyalara dokunulmaz. Her satır: (test, bozma, dosya, eski, yeni)"""
+import os, pathlib, re, shutil, subprocess, sys, tempfile
+KOK = pathlib.Path(__file__).resolve().parent.parent
+BOZ = [
+    ('bak', 'yedekten ödemeler silindi', 'app.js', 'odemeler: pays, ', ''),
+    ('bak', 'yedeğe yalnız ilk ödeme giriyor', 'app.js', 'odemeler: pays, ', 'odemeler: pays.slice(0, 1), '),
+    ('bak', 'yedekten ✓ işaretleri silindi', 'app.js', 'isaretler: marks, ', ''),
+    ('bak', 'yedekte öğrenci telefonları eksik', 'app.js', 'ogrenciler: studs, ', 'ogrenciler: Object.fromEntries(Object.entries(studs).map(([k, v]) => [k, { ...v, phone: undefined }])), '),
+    ('bak', 'kitaplıktan bir dosya eksik', 'app.js', 'kitaplik: notes.map(', 'kitaplik: notes.slice(1).map('),
+    ('offline', '“internet yok” uyarısı gizlendi', 'app.js', 'if (off || !n) b.hidden = !off;', 'if (off || !n) b.hidden = true;'),
+    ('offline', 'uyarı saydam kalıyor (görünmüyor)', 'app.css', '#offBar{position:fixed;', '#offBar{position:fixed;opacity:0;'),
+    ('offline', '✓ internet yokken sıraya alınmıyor', 'app.js', 'queue.push(o); saveQ(); netState();', 'saveQ(); netState();'),
+    ('offline', 'internet gelince bekleyenler gönderilmiyor', 'app.js', 'netState(); flushQ().then(() => { if (me', 'netState(); Promise.resolve().then(() => { if (0 && me'),
+    ('offline', 'bekleyen sayısı yazılmıyor', 'app.js', "off ? (n ? 'İnternet yok · '", "off ? (0 ? 'İnternet yok · '"),
+    ('fuzz', 'yazılar temizlenmeden sayfaya basılıyor', 'app.js', "const esc = s => String(s == null ? '' : s).replace(", "const esc = s => String(s == null ? '' : s); const escEski = s => String(s).replace("),
+    ('fuzz', 'yalnız ders kutusundaki ad temizlenmiyor', 'app.js', '">${esc(v.name)}</span></span>` :', '">${v.name}</span></span>` :'),
+    ('fuzz', 'yalnız Ödemeler’deki ad temizlenmiyor', 'app.js', '<div class="ph"><b>${esc(name)}</b>', '<div class="ph"><b>${name}</b>'),
+    ('fuzz', '“javascript:” bağlantısı kabul ediliyor', 'app.js', "const okLink = u => /^https:\\/\\/[^\\s<>\"]+$/i.test(String(u || ''));", 'const okLink = u => !!u;'),
+    ('fuzz', '“javascript:” kapak resmi kabul ediliyor', 'app.js', "/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : null;", 'true ? t : null;'),
+    ('pdf', 'PDF’in kapağı çıkarılmıyor', 'app.js', 'if (ntFileSel === mine) { ntThumb = t; ntFileShow(); }', ''),
+    ('pdf', 'dosya depoya gönderilmiyor', 'app.js', "const up = await sb.storage.from('notlar').upload(newPath, fs, { contentType: 'application/pdf', upsert: false });", 'const up = {};'),
+    ('pdf', 'dosyanın adı kaydedilmiyor', 'app.js', 'file_name: fs.name.slice(0, 200)', "file_name: ''"),
+    ('pdf', 'yüklenen dosya kitaplıkta görünmüyor', 'app.js', '? r.data : n) : [r.data, ...notes];', '? r.data : n) : notes;'),
+    ('pdf', 'PDF olmayan dosya kabul ediliyor', 'app.js', "if (!/\\.pdf$/i.test(f.name) && f.type !== 'application/pdf')", 'if (0)'),
+    ('feed', 'günler bugünden başlamıyor', 'app.js', 'const order = idx.slice().sort((a, b) => ((a - today + 7) % 7) - ((b - today + 7) % 7));', 'const order = idx.slice();'),
+    ('feed', 'yarım kaydırınca iki günün arasında kalıyor', 'app.css', 'overflow-y:auto;scroll-snap-type:y mandatory;', 'overflow-y:auto;'),
+    ('feed', 'üstteki çizgiler ilerlemiyor', 'app.js', "s.classList.toggle('on', i <= ix)", "s.classList.toggle('on', i <= 0)"),
+    ('libfeed', 'sınıfı seçilmemiş dosya hiçbir rafta görünmüyor', 'app.js', "gl.length ? [['g', 'Genel', 'Sınıfı seçilmemiş dosyalar']] : []", '[]'),
+    ('libfeed', '8. sınıf dosyaları Lise rafına gidiyor', 'app.js', "return { k: g <= 8 ? 'o' : 'l', s: String(g), f: t };", "return { k: g <= 7 ? 'o' : 'l', s: String(g), f: t };"),
+    ('tabs', 'eski sekmenin sayfası açık kalıyor', 'app.js', '$(id).hidden = k !== p);', "$(id).hidden = k !== p && !(k === 'pay' && window.__pay++)); window.__pay = window.__pay || 0;"),
+    ('tabs', 'yan düğmeler her dönüşte biraz kayıyor', 'app.js', "b.style.bottom = y !== null ? y + 'px' : '';", "b.style.bottom = y !== null ? y + (window.__k = (window.__k || 0) + 2) + 'px' : '';"),
+    ('tabs', 'Programım’a dönünce bakılan gün unutuluyor', 'app.js', "  $('appV').classList.toggle('reels', p === 'prog');", "  $('appV').classList.toggle('reels', p === 'prog'); if (p === 'prog' && $('tFeed')) requestAnimationFrame(() => feedJump($('tFeed'), $('tFeed').children[1].offsetTop - $('tFeed').offsetTop));"),
+    ('swipe', 'yana kaydırma sekme değiştirmiyor', 'app.js', 'if (Math.abs(dx) < 70 ||', 'if (1 ||'),
+    ('swipe', 'yana kaydırma ters yöne gidiyor', 'app.js', 'const dir = dx < 0 ? 1 : -1;', 'const dir = dx < 0 ? -1 : 1;'),
+    ('swipe', 'dikey kaydırırken de sekme değişiyor', 'app.js', 'if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.6) return;', 'if (Math.abs(dx) < 70) return;'),
+    ('swipe', 'sınıf düğmelerini kaydırınca sekme değişiyor', 'app.js', "'#tur, .oyPlay, .oyGr, .gchips,", "'#tur, .oyPlay, .gchips,"),
+    ('gest', 'tekerlek iki sayfa atlıyor', 'app.js', 'Math.min(ps.length - 1, i + dir))', 'Math.min(ps.length - 1, i + 2 * dir))'),
+    ('gest', 'tekerlek çalışmıyor', 'app.js', 'acc += dy; if (Math.abs(acc) < 40) return;', 'return;'),
+    ('full', 'kalabalık günde yazılar kutuya göre küçülmüyor', 'app.js', 'for (l = 0; l < (innerWidth <= 380 ? 3 : 4) && over();)', 'for (l = 0; l < 0 && over();)'),
+    ('full', 'kısaltılan yazıda konunun kendisi görünmüyor', 'app.css', '.lb .ks,.post.d3 .lb .uz{display:none}.post.d3 .lb .ks{display:inline}.post.d3 .lb>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lk,1);', '.lb .ks{display:none}.post.d3 .lb>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;'),
+    ('teachwin', 'telefondaki öğrenci bağlantısı öğretmen hesabının önüne geçiyor', 'app.js', "if (tokenMode && u && cachedRole(u.id) !== 'student')", "if (0 && u && cachedRole(u.id) !== 'student')"),
+    ('tbar', 'Kaydet düğmesi dosyayı saklamıyor', 'app.js', 'if (i >= 0) s.splice(i, 1); else s.push(id);', 'if (i >= 0) s.splice(i, 1);'),
+    ('tbar', 'Düzenle düğmesi başka dosyayı açıyor', 'app.js', "toast((n.teacher || 'Başka bir öğretmen') + ' paylaştı; bu dosyayı düzenleyemezsiniz.'); return; } openNote(n); return; }", "return; } openNote(C.list()[C.list().length - 1]); return; }"),
+    ('fgrid', 'kapaklar telefonda saklanmıyor', 'app.js', 'localStorage.setItem(THK, JSON.stringify(o)); return;', "localStorage.setItem(THK, '{}'); return;"),
+    ('fgrid', 'kapaklar program verisinin içine yazılıyor', 'app.js', 'notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees,', 'notes, fees,'),
+]
+def kos(kopya, test):
+    r = subprocess.run([sys.executable, str(kopya / 'tests' / 'run_all.py'), test], capture_output=True, text=True); c = r.stdout + r.stderr
+    h = [x.strip() for x in c.splitlines() if re.match(r'\s*(AssertionError|playwright\._impl\._errors\.\w+|\w*Error)\b', x)] or re.findall(r'errors: (\[.+\])', c)
+    return r.returncode == 0, (h[-1] if h else c.strip()[-200:]).replace('AssertionError: ', '')
+if __name__ == '__main__':
+    B = [b for b in BOZ if not sys.argv[1:] or b[0] in sys.argv[1:]]; kotu = []
+    with tempfile.TemporaryDirectory() as t:
+        K = pathlib.Path(t) / 'site'; shutil.copytree(KOK, K, ignore=shutil.ignore_patterns('.git', 'out', '__pycache__'))
+        for test in dict.fromkeys(b[0] for b in B):
+            ok, h = kos(K, test); print(('geçti' if ok else 'KALDI ✗'), '|', test, '| bozulmamış kod' + ('' if ok else ' | ' + h[:160]), flush=True)
+            if not ok: kotu.append((test, 'bozulmamış kopyada kaldı')); continue
+            for _, ad, dosya, eski, yeni in [b for b in B if b[0] == test]:
+                f = K / dosya; asil = f.read_text(encoding='utf-8')
+                if asil.count(eski) < 1: print('UYGULANAMADI ✗ |', test, '|', ad, flush=True); kotu.append((test, ad, 'kodda bulunamadı')); continue
+                f.write_text(asil.replace(eski, yeni), encoding='utf-8'); ok, h = kos(K, test); f.write_text(asil, encoding='utf-8')
+                print(('kaldı ✓' if not ok else 'GEÇTİ ✗'), '|', test, '|', ad, '' if ok else '| ' + h[:170], flush=True)
+                if ok: kotu.append((test, ad, 'test yakalamadı'))
+    print('\n%d bozma, %s' % (len(B), 'hepsi yakalandı' if not kotu else 'yakalanmayan: %s' % kotu)); sys.exit(1 if kotu else 0)

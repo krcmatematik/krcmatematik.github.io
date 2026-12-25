@@ -397,7 +397,7 @@ function render() {
       const cls = 'slot' + (v ? ' f' : '') + (hit ? ' hit' : '') + (q && !hit ? ' dim' : '') + (mkS === 'done' ? ' done' : mkS === 'cancel' ? ' cancel' : '') + (big && v && !(hide && i !== today) ? ' hm' : '');
       const mkUI = big && v && !(hide && i !== today) ? `<span class="mk"><span role="button" tabindex="0" class="mb ok${mkS === 'done' ? ' sel' : ''}" data-mark="done" aria-label="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}" title="${selfStu() ? 'Çalıştım' : 'Ders yapıldı'}">✓</span>${studs[sid(v.name)] && studs[sid(v.name)].phone ? `<span role="button" tabindex="0" class="mb tel" data-tel aria-label="${esc(v.name)} telefon" title="Ara">${TELI}</span>` : ''}<span role="button" tabindex="0" class="mb no${mkS === 'cancel' ? ' sel' : ''}" data-mark="cancel" aria-label="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}" title="${selfStu() ? 'Telafisini yapacağım' : 'Ders iptal edildi'}">${selfStu() ? '↻' : '✕'}</span></span>` : '';
       const st = v && studs[sid(v.name)];
-      const last = big && v ? `<span class="lb"><span><i>Son işlenen konu${st && st.date ? ' (' + esc(fmtD(st.date)) + ')' : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) + (st.hw_done ? ' <b class="hwok">✓ yaptı</b>' : '') : '<span class="no">yok</span>'}</span></span>`
+      const last = big && v ? `<span class="lb"><span><i><span class="uz">Son işlenen konu</span><span class="ks">Konu</span>${st && st.date ? `<span class="uz"> (${esc(fmtD(st.date))})</span>` : ''}:</i> ${st && st.topic ? esc(st.topic) : '<span class="no">henüz girilmedi</span>'}</span><span><i>Ödev:</i> ${st && st.hw ? esc(st.hw) + (st.hw_done ? ' <b class="hwok">✓ yaptı</b>' : '') : '<span class="no">yok</span>'}</span></span>`
                  : st && (st.topic || st.hw) ? `<span class="last"><i>Son ders${st.date ? ' ' + esc(fmtD(st.date)) : ''}:</i> ${esc(st.topic || '–')}${st.hw ? `<br><i>Ödev:</i> ${esc(st.hw)}` : ''}</span>` : '';
       const nmIn = big && v && !(hide && i !== today);
       const body = v && hide && i !== today ? '<span class="who">Dolu</span>' : v ? `<span class="who">${nmIn ? '' : esc(v.name)}${v.online ? '<span class="on">Online</span>' : ''}${v.note && !nmIn ? `<em>${esc(v.note)}</em>` : ''}${last}</span>`
@@ -526,20 +526,23 @@ function feedSize(id) {
   placeBars();
 }
 /* çok dersli günler: kutu reels sayfasına sığana kadar yazıları küçült */
-const fitM = new Map();
+const fitM = new Map(), satir = (p, i) => ['--lk', '--lo'].forEach((a, j) => { const n = [[1, 1], [2, 1], [2, 2], [3, 3]][i][j]; if (n > 1) p.style.setProperty(a, n); else p.style.removeProperty(a); });
 function fitPosts(f) {
   const H = f.clientHeight, W = f.clientWidth, yz = document.fonts ? document.fonts.status : ''; if (!H) return;
   [...f.children].forEach(p => {
     const d = p.querySelector('.day'), im = [H, W, yz, innerWidth, d ? d.innerHTML.replace(/ (sel|done|cancel|hit|dim)\b/g, '') : ''].join('|');
     let l = fitM.get(im);
     if (l == null) {   /* ilk kez görülen içerik: sığana kadar kademe kademe küçült, sonucu hatırla */
-      p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5');
+      p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5'); satir(p, 0);
       const over = () => p.scrollHeight > H + 1 || (d && d.scrollHeight > d.clientHeight + 1);
       for (l = 0; l < (innerWidth <= 380 ? 3 : 4) && over();) p.classList.add('d' + ++l);   /* dar telefonda üç sütun yapılmaz: adlar ortadan bölünürdü */
       if (l === 4 && over()) { p.classList.remove('d4'); l = 3; }   /* üç sütun da yetmiyorsa kutunun içi zaten kayacak: okunaklı iki sütunda kalsın */
-      if (fitM.size > 60) fitM.clear(); fitM.set(im, l); return;
+      /* kısaltılan konu ve ödev yazısı: kutuda ne kadar yer varsa o kadar satır (3+3, 2+2, 2+1, 1+1) */
+      let ls = 0; if (l >= 3) for (ls = 3; ls > 0; ls--) { satir(p, ls); if (!over()) break; }
+      satir(p, ls); if (fitM.size > 60) fitM.clear(); fitM.set(im, [l, ls]); return;
     }
-    for (let n = 1; n <= 5; n++) p.classList.toggle('d' + n, n <= l);
+    for (let n = 1; n <= 5; n++) p.classList.toggle('d' + n, n <= l[0]);
+    satir(p, l[1]);
   });
 }
 /* sağdaki düğmeler: yer varsa kutunun hemen sağına */
@@ -1223,17 +1226,20 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-save
 function libPager(list, card, opt, id) {
   opt = opt || {};
   libCtx[id] = { list, card };
-  const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']]);
+  /* sınıfı seçilmeden yüklenen dosyalar: varsa kendi kitabı ve sayfası olur (yoksa hiçbir rafta görünmezlerdi) */
+  const gl = list.filter(n => libPath(n).k === 'g' && !isYaz(n));
+  const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']], gl.length ? [['g', 'Genel', 'Sınıfı seçilmemiş dosyalar']] : []);
   const pages = PG.map(([g, title, sub], i) => {
     let body;
     if (g === 'home') {
       const kt = (go, sb, ad, ic, c) => `<button type="button" class="bk" data-go="${go}"${sb ? ` data-sub="${esc(sb)}"` : ''} style="--c:${c}" aria-label="${esc(ad)}">${ic}</button>`;
       const raf = (ad, x) => `<div class="raf"><h3>${ad}</h3><div class="rafK">${x}</div><i class="tah" aria-hidden="true"></i></div>`;
       const buy = (e, t) => `<span class="bkB" aria-hidden="true">${e}</span><span class="bkK" aria-hidden="true">${t}</span>`;
-      body = '<div class="raflar">' + raf('Sık kullanılanlar', kt(1, '', 'Yazılıya Hazırlık', buy('📝', 'Yazılıya Hazırlık'), '#B5473A').replace('class="bk"', 'class="bk gn"') + kt(5, '', 'Kaydedilenler', buy('🔖', 'Kaydedilenler'), '#35784A').replace('class="bk"', 'class="bk gn"'))
+      body = '<div class="raflar">' + raf('Sık kullanılanlar', kt(1, '', 'Yazılıya Hazırlık', buy('📝', 'Yazılıya Hazırlık'), '#B5473A').replace('class="bk"', 'class="bk gn"') + kt(5, '', 'Kaydedilenler', buy('🔖', 'Kaydedilenler'), '#35784A').replace('class="bk"', 'class="bk gn"') + (gl.length ? kt(6, '', 'Genel', buy('📁', 'Genel'), '#775626').replace('class="bk"', 'class="bk gn"') : ''))
         + LIB_PAGES.slice(1).map(([k, t], j) => raf(t, subsOf(k).map(x => kt(j + 2, x, subName(k, x), kitap(x), kRenk(x))).join(''))).join('') + '</div>';
     }
     else if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
+    else if (g === 'g') body = '<div class="ngrid">' + gl.map(card).join('') + '</div>';
     else if (g === 'yaz') {
       const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
       body = (dl.length ? '<div class="ngrid">' + dl.map(card).join('') + '</div>' : '')

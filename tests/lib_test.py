@@ -35,10 +35,10 @@ FAKE = """
     const b = {
       _t: table,
       select(){return b}, eq(){return b}, order(){return b}, in(){return b}, limit(){return b}, neq(){return b}, gte(){return b}, in(){return b}, is(){return b},
-      insert(row){ b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ (window.__ups = window.__ups || []).push([table, row]); /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
+      insert(row){ (window.__ins = window.__ins || []).push([table, row]); b._ins = row; return b }, update(row){ b._ins = row; return b }, upsert(row){ (window.__ups = window.__ups || []).push([table, row]); /* alınmış paylaşım kodları */ if (table==='programs' && row && row.invite_code && /^krc-matematik/.test(row.invite_code)) { b._err = {message:'duplicate key value violates unique constraint "programs_invite_code_key"', code:'23505'}; window.__codeTries = (window.__codeTries||0)+1; return b; } /* veritabanındaki kural: lesson_adjust.month ya ay (2026-12) ya da dönem (p:...) */ if (table==='lesson_adjust' && row && !(/^\d{4}-\d{2}$/.test(row.month) || /^p:(0|[0-9a-f-]{36})$/.test(row.month))) b._err = {message:'violates check constraint lesson_adjust_month_check'}; return b }, delete(){return b},
       single(){ return res(b._ins ? Object.assign({id:'new'+Date.now(), created_at:new Date().toISOString()}, b._ins) : null) },
-      maybeSingle(){ if (table==='profiles') return res((MODE==='student'||window.OGRENCI) ? {role:'student'} : null); return res(null) },
-      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='lesson_requests' ? (window.TALEP || []) : table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Lina','Rüzgar','Özlem','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase(),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2',phone:window.TELF ? '0500 000 00 00' : ''})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Lina','Rüzgar','Özlem','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
+      maybeSingle(){ if (window.VERI && VERI[table]) return res(JSON.parse(JSON.stringify(VERI[table][0]))); if (table==='profiles') return res((MODE==='student'||window.OGRENCI) ? {role:'student'} : null); return res(null) },
+      then(ok, bad){ const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; /*SLOTS_FAKE*/ if (window.VERI && VERI[table]) return res(JSON.parse(JSON.stringify(VERI[table]))).then(ok, bad); if (b._err) return Promise.resolve({data:null, error:b._err}).then(ok, bad); if (window.EMPTY && table!=='programs') return res([]).then(ok, bad); const d = table==='lesson_requests' ? (window.TALEP || []) : table==='notes' ? (window.FUZZ ? [{id:'f1',body:null,student:null,created_at:null,file_path:null,file_name:null,file_size:null,share:'all',grade:99,topic:null,link_url:'javascript:alert(1)'},{id:'f2',body:'<script>window.__x=2</script>',created_at:'bozuk',file_path:'a/b.pdf',file_name:'<b>x</b>.pdf',file_size:'abc',share:null,grade:'7',topic:' / / ',link_url:null,thumb:'javascript:alert(1)'}] : NOTES) : table==='students' && window.FULL ? ['Lina','Rüzgar','Özlem','Enes','Ada'].map(n=>({sid:'s-'+n.toLowerCase().replace('ü','u').replace('ö','o'),name:n,date:'2026-12-05',topic:'Ondalık sayılarda işlemler ve problemler',hw:'66 max fasikül 3 test 2',phone:window.TELF ? '0500 000 00 00' : ''})) : table==='slots' ? (window.FUZZ ? [{k:D+'-1700',name:'<img src=x onerror=window.__x=1>',online:true,note:'q <b>bold</b>'},{k:D+'-1750',name:'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn',online:false,note:null},{k:D+'-1840',name:'😀 Ali',online:null,note:''}] : window.FULL ? ['1700','1750','1840','1930','2020'].map((t,i)=>({k:D+'-'+t,name:['Lina','Rüzgar','Özlem','Enes','Ada'][i],online:false,note:(5+i)+'.sınıf'})) : [{k:D+'-1700',name:'Ela',online:false,note:''},{k:D+'-1750',name:'Kerem',online:true,note:''}]) : table==='fees' ? [{sid:'s-ela',name:'Ela',monthly:null,per_lesson:500}] : (table==='programs' ? null : []); return res(d).then(ok, bad) }
     };
     return b;
   }
@@ -49,12 +49,40 @@ FAKE = """
       resetPasswordForEmail(){ return res({}) }, signInWithPassword(){ return res({user}) }, signUp(o){ window.__kayit=o; return res({user}) }, signInAnonymously(o){ window.__anon=o; return res({user}) }, refreshSession(){ return res({session:null}) }
     },
     from: q,
-    rpc(name, arg){ if (/^sikayet_|^hesabimi/.test(name)) { (window.__sik = window.__sik || []).push([name, arg]); if (name === 'sikayet_karar') (window.SIKL || []).forEach(x => { if (x.id === arg.p_id) x.status = arg.p_durum; }); return res(name === 'sikayet_liste' ? JSON.parse(JSON.stringify(window.SIKL || [])) : name === 'sikayet_karar' ? true : {ok:true}); } if (/^kesfet_/.test(name)) { (window.__kes = window.__kes || []).push([name, arg]); return res(name==='kesfet_liste' ? (window.KESL || []) : name==='kesfet_basvurular' ? (window.KESB || []) : name==='kesfet_benim' ? (window.KESM || null) : name==='kesfet_basvur' ? {ok:true, status: window.KESB ? 'onayli' : 'bekliyor'} : true); } if (/^talep_/.test(name)) { (window.__tal = window.__tal || []).push([name, arg]); return res(name==='talep_bilgi' ? (arg.p_hedef.kod==='yokkod12' ? null : {brand1:'KRC',brand2:'Matematik',avatar:null,greet:'Ali',instagram:(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.dogru?null:'ornek.hoca')[0]||null,ad:(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.name)[0]||null,dogru:!!(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.dogru)[0],online:true,yuz:true,sehir:window.SEHIR||''}) : name==='talep_gonder' ? {ok:!window.COK, neden:window.COK?'cok':undefined} : name==='talep_durum' ? (window.__tal.some(x=>x[0]==='talep_gonder') ? [{student:'x',at:'2026-12-24',goruldu:false}] : []) : 'ab12cd34'); } if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
-    storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(){ return res({}) }, remove(p){ (window.__rm = window.__rm || []).push(p); return res([]) }, list(){ return res(window.__rm ? [] : [{name:'a.pdf'}]) } } } }
+    rpc(name, arg){ if (/^sikayet_|^hesabimi/.test(name)) { (window.__sik = window.__sik || []).push([name, arg]); if (name === 'sikayet_karar') (window.SIKL || []).forEach(x => { if (x.id === arg.p_id) x.status = arg.p_durum; }); return res(name === 'sikayet_liste' ? JSON.parse(JSON.stringify(window.SIKL || [])) : name === 'sikayet_karar' ? true : {ok:true}); } if (/^kesfet_/.test(name)) { (window.__kes = window.__kes || []).push([name, arg]); return res(name==='kesfet_liste' ? (window.KESL || []) : name==='kesfet_basvurular' ? (window.KESB || []) : name==='kesfet_benim' ? (window.KESM || null) : name==='kesfet_basvur' ? {ok:true, status: window.KESB ? 'onayli' : 'bekliyor'} : true); } if (/^talep_/.test(name)) { (window.__tal = window.__tal || []).push([name, arg]); return res(name==='talep_bilgi' ? (arg.p_hedef.kod==='yokkod12' ? null : {brand1:'KRC',brand2:'Matematik',avatar:null,greet:'Ali',instagram:(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.dogru?null:'ornek.hoca')[0]||null,ad:(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.name)[0]||null,dogru:!!(window.KESL||[]).filter(k=>k.kod===arg.p_hedef.kod).map(k=>k.dogru)[0],online:true,yuz:true,sehir:window.SEHIR||''}) : name==='talep_gonder' ? {ok:!window.COK, neden:window.COK?'cok':undefined} : name==='talep_durum' ? (window.__tal.some(x=>x[0]==='talep_gonder') ? [{student:'x',at:'2026-12-24',goruldu:false}] : []) : 'ab12cd34'); } if (name==='public_library') return res(window.PUBN ? [{id:'pz1',body:'',created_at:'2026-12-17T10:00:00Z',file_path:'krc/y6.pdf',file_name:'6. Sinif 2. Yazili Fasikulu.pdf',file_size:900000,grade:null,topic:'Yazılıya Hazırlık',link_url:null,thumb:null,teacher:'KRC Matematik'}].concat(NOTES.filter(n=>n.share==='all').slice(0,1)) : []); if (name==='token_view') return res(window.TOKV || null); if (name==='student_view') { const D=['pzt','sal','car','per','cum','cmt','paz'][(new Date().getDay()+6)%%7]; const t1={teacher_id:'t1',name:'Ela',brand1:'KRC',brand2:'Matematik',hours:{[D]:['17:00-17:40','17:50-18:30'],cmt:['10:00-10:40']},lessons:[{k:D+'-1700',online:false},{k:'cmt-1000',online:true}],last:{date:'2026-12-05',topic:'Üslü sayılar',hw:'Test 3'},files:NOTES.filter(n=>n.share==='all').slice(0,2)}; const t2={teacher_id:'t2',name:'Ela',brand1:'Ahmet',brand2:'Fizik',hours:{[D]:['19:00-20:00']},lessons:[{k:D+'-1900',online:false}],last:null,files:NOTES.filter(n=>n.share==='all').slice(2)}; return res(Object.assign({name:'Ela',teachers:[t1,t2]},t1)); } return res(null) },
+    storage: { from(){ return { createSignedUrl(){ return res({signedUrl:'about:blank'}) }, upload(p, f, o){ (window.__yuk = window.__yuk || []).push([p, f && f.name, f && f.size, (o || {}).contentType]); return res({}) }, remove(p){ (window.__rm = window.__rm || []).push(p); return res([]) }, list(){ return res(window.__rm ? [] : [{name:'a.pdf'}]) } } } }
   } } };
 })();
 """ % (json.dumps(MODE), json.dumps(NOTES))
 
+def olana(js, ne, arg=None, sure=8000):
+    """Koşul gerçekleşene kadar bekler; gerçekleşmezse neyin olmadığını söyleyip kalır"""
+    try: pg.wait_for_function(js, arg=arg, timeout=sure)
+    except Exception as e: raise AssertionError('%s olmadı (%s)' % (ne, str(e).split('\n')[0][:120]))
+def esit(ne, var, bek): assert var == bek, '%s\n  beklenen: %s\n  gelen:    %s' % (ne, json.dumps(bek, ensure_ascii=False)[:900], json.dumps(var, ensure_ascii=False)[:900])
+SEKME = {'home': 'tabHome', 'prog': 'tabProg', 'kos': 'tabKos', 'oyun': 'tabOyun', 'notes': 'tabNotes', 'pay': 'tabPay'}; BASLIK = {'prog': 'Ders Programım', 'kos': 'Koş', 'oyun': 'Oyunlarım', 'notes': 'Kitaplık', 'pay': 'Ödemeler'}
+GUN = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar']
+def sekmede(ad, ne=''):
+    """O an yalnızca bu sekmenin sayfası açık, başlığı ve alt çubuktaki işareti doğru"""
+    olana("([id, ad]) => !document.getElementById(id).hidden && document.querySelector('#tabbar [aria-current=page]')?.dataset.page === ad", '%s “%s” sekmesinin açılması' % (ne, ad), [SEKME[ad], ad])
+    esit(ne + ' açık sayfalar', pg.evaluate("ids => ids.filter(i => document.getElementById(i).offsetParent)", list(SEKME.values())), [SEKME[ad]])
+    esit(ne + ' alt çubukta işaretli', pg.eval_on_selector_all('#tabbar [aria-current]', 'e => e.map(x => x.dataset.page)'), [ad])
+    if ad in BASLIK: esit(ne + ' başlık', pg.inner_text('#%s .phead h1' % SEKME[ad]).strip(), BASLIK[ad])
+# kutunun tam üstüne oturmuş gönderinin sırası (kopyalar hariç); arada kalmışsa -1
+DURAN = "id => { const f = document.getElementById(id), t = f.getBoundingClientRect().top, g = [...f.children].filter(x => !x.classList.contains('clone')); return g.findIndex(x => Math.abs(x.getBoundingClientRect().top - t) <= 1.5); }"
+def durdu(id, i, ne): olana("([id, i]) => (%s)(id) === i" % DURAN, '%s: %d. sayfada durması' % (ne, i + 1), [id, i])
+cubuk = lambda id: pg.evaluate("id => document.getElementById(id).previousElementSibling.querySelectorAll('i.on').length", id)
+# yedek testinin kayıtları: her tablodan, bütün alanları dolu birkaç satır (adlar uydurma)
+VERI = {
+  'programs': [{'hours': {'pzt': ['17:00-17:40', '18:00-18:40'], 'sal': [], 'car': ['19:00-19:40'], 'per': [], 'cum': ['17:00-17:40', '17:50-18:30'], 'cmt': ['10:00-10:40'], 'paz': []}, 'avatar': None, 'brand1': 'Örnek', 'brand2': 'Matematik', 'invite_code': 'ornek-ogretmen-ab12', 'greet_name': 'Ayşe'}],
+  'slots': [{'k': 'pzt-1700', 'name': 'Ela', 'online': False, 'note': '8. sınıf'}, {'k': 'cum-1700', 'name': 'Kerem', 'online': True, 'note': ''}, {'k': 'cmt-1000', 'name': 'Lina Nur', 'online': False, 'note': 'LGS'}],
+  'students': [{'sid': 's-ela', 'name': 'Ela', 'date': '2026-12-14', 'topic': 'Üslü sayılar', 'hw': 'Test 3, 1-12. sorular', 'hw_done': True, 'phone': '0500 000 00 01'}, {'sid': 's-kerem', 'name': 'Kerem', 'date': '2026-12-18', 'topic': 'Kareköklü sayılar', 'hw': '', 'hw_done': False, 'phone': ''}],
+  'fees': [{'sid': 's-ela', 'name': 'Ela', 'monthly': None, 'per_lesson': 1000, 'pay_mode': 'aylik'}, {'sid': 's-kerem', 'name': 'Kerem', 'monthly': 5000, 'per_lesson': 1250, 'pay_mode': 'pesin'}],
+  'payments': [{'id': 'p%d' % i, 'sid': sd, 'name': ad, 'amount': m, 'month': g[:7], 'paid_on': g, 'note': n, 'lessons': d, 'upto': g + ' 2359', 'owed': b, 'created_at': g + 'T17:00:00Z', 'left': 0, 'rest': k} for i, (sd, ad, m, g, n, d, b, k) in enumerate([('s-ela', 'Ela', 4000, '2026-12-18', 'elden', 4, 5000, 1000), ('s-kerem', 'Kerem', 1250, '2026-12-11', '', 1, 1250, 0), ('s-ela', 'Ela', 3500, '2026-11-20', 'havale', 4, 3500, 0)])],
+  'lesson_marks': [{'d': '2026-12-14', 'k': 'pzt-1700', 'sid': 's-ela', 'name': 'Ela', 'status': 'done'}, {'d': '2026-12-07', 'k': 'pzt-1700', 'sid': 's-ela', 'name': 'Ela', 'status': 'cancel'}, {'d': '2026-12-11', 'k': 'cum-1700', 'sid': 's-kerem', 'name': 'Kerem', 'status': 'done'}],
+  'lesson_adjust': [{'sid': 's-ela', 'month': '2026-12', 'extra': 2}, {'sid': 's-kerem', 'month': '2026-11', 'extra': -1}],
+  'notes': [dict(n, thumb='data:image/png;base64,iVBORw0KGgo=' if n['file_path'] else None) for n in NOTES],
+}
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
     pg = br.new_page(viewport={'width': int(__import__('os').environ.get('VW','400')), 'height': int(__import__('os').environ.get('VH','860'))}, device_scale_factor=1, has_touch=True, color_scheme=os.environ.get('CS','light'))
@@ -70,6 +98,8 @@ with sync_playwright() as p:
     if MODE != 'tur': pg.add_init_script("try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}))}catch(e){}")   # tanıtım turu öteki testlerin üstünü örtmesin
     if os.environ.get('FULL'): pg.add_init_script('window.FULL=1')
     if MODE == 'tel': pg.add_init_script('window.TELF=1')
+    if MODE == 'bak': pg.add_init_script('window.VERI=' + json.dumps(VERI))
+    if MODE == 'teachwin': pg.add_init_script('window.TOKV=' + json.dumps({'name': 'Ela', 'brand1': 'Örnek', 'brand2': 'Fizik', 'hours': {}, 'lessons': [], 'last': None, 'files': []}))   # telefondaki öğrenci bağlantısı geçerli
     if os.environ.get('ROL') == 'ogrenci': pg.add_init_script('window.OGRENCI=1')
     if MODE == 'sikayet' and os.environ.get('ROL') == 'sahip':
         k = lambda i, kd, h, n, **x: dict({'id': i, 'at': '2026-12-20T10:00:00Z', 'kind': kd, 'hedef': h, 'neden': n, 'aciklama': '', 'status': 'yeni', 'file_path': None, 'link_url': None, 'instagram': None, 'teacher': None}, **x)
@@ -377,12 +407,17 @@ with sync_playwright() as p:
     if MODE == 'prog':
         pg.screenshot(path=str(OUT / 'prog.png'), full_page=False)
     elif MODE == 'feed':
-        pg.wait_for_timeout(500); pg.screenshot(path=str(OUT / 'feed1.png'))
-        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollBy({top: f.clientHeight})"); pg.wait_for_timeout(900)
+        # günler bugünden başlar, haftanın yedi günü sırayla gelir; her kaydırma tam bir günde durur, üstteki çizgiler ilerler
+        bugun = pg.evaluate('(new Date().getDay() + 6) % 7'); sira = [(bugun + i) % 7 for i in range(7)]
+        esit('günlerin sırası', pg.eval_on_selector_all('#tFeed > .post:not(.clone)', "e => e.map(p => [+p.dataset.day, p.querySelector('h2').firstChild.textContent])"), [[g, GUN[g]] for g in sira])
+        esit('Bugün etiketi', pg.eval_on_selector_all('#tFeed > .post:not(.clone)', "e => e.filter(p => p.querySelector('.tag')).map(p => +p.dataset.day)"), [bugun])
+        esit('bugünün dersleri', pg.eval_on_selector_all('#tFeed > .post:not(.clone) .slot.f', "e => e.map(x => [+x.closest('.post').dataset.day, x.dataset.d * 1, x.querySelector('.nm').textContent])"), [[bugun, bugun, 'Ela'], [bugun, bugun, 'Kerem']])
+        durdu('tFeed', 0, 'açılış'); esit('çizgiler', cubuk('tFeed'), 1); pg.screenshot(path=str(OUT / 'feed1.png'))
+        for i in range(1, 4):
+            pg.evaluate("() => { const f = document.getElementById('tFeed'); f.scrollBy({top: f.clientHeight * .7}); }"); durdu('tFeed', i, 'yarım kaydırınca'); olana("n => document.getElementById('tFeed').previousElementSibling.querySelectorAll('i.on').length === n", 'çizgilerin ilerlemesi', i + 1)
         pg.screenshot(path=str(OUT / 'feed2.png'))
-        print('ok')
-        pg.click('#moreB'); pg.wait_for_timeout(300); pg.screenshot(path=str(OUT / 'menu.png'))
-        pg.click('#menuX')
+        pg.click('#moreB'); pg.wait_for_selector('#menuScrim.open'); esit('menü başlığı', pg.inner_text('#mnT'), 'Menü'); assert pg.locator('#mnA .ghost:visible').count() >= 5; pg.screenshot(path=str(OUT / 'menu.png'))
+        pg.click('#menuX'); pg.wait_for_selector('#menuScrim', state='hidden'); durdu('tFeed', 3, 'menü kapanınca'); print('feed ok')
     elif MODE == 'mark':
         pg.click('.slot.f .mb.ok'); pg.wait_for_timeout(500)
         # yanlışlıkla işaretleme: Geri al düğmesi
@@ -402,17 +437,21 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'pay2.png'))
         print('kerem borç satırı:', pg.text_content('#payFeed > .post:not(.clone) >> nth=1 >> .pr.big'))
     elif MODE == 'swipe':
-        cdp = pg.context.new_cdp_session(pg)
-        def swipe(x1, x2, y=400):
-            cdp.send('Input.dispatchTouchEvent', {'type':'touchStart','touchPoints':[{'x':x1,'y':y}]})
-            for i in range(1,6): cdp.send('Input.dispatchTouchEvent', {'type':'touchMove','touchPoints':[{'x':x1+(x2-x1)*i/5,'y':y}]})
-            cdp.send('Input.dispatchTouchEvent', {'type':'touchEnd','touchPoints':[]}); pg.wait_for_timeout(300)
-        swipe(330, 60); print('after left swipe:', pg.text_content('#pageT'))
-        swipe(330, 60); print('after 2nd left:', pg.text_content('#pageT'))
-        print('alive:', pg.evaluate('1+1', ), pg.url)
-        swipe(150, 390, 200)
-        print('url after:', pg.url)
-        print('after right:', pg.evaluate("document.getElementById('pageT').textContent"))
+        # sola kaydırınca sıradaki, sağa kaydırınca önceki sekme; sondan başa döner; uygulamadan hiç çıkılmaz
+        cdp = pg.context.new_cdp_session(pg); gecmis = pg.evaluate('history.length'); adres = pg.url
+        def kay(x1, y1, x2, y2):
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x1, 'y': y1}]})
+            for i in range(1, 6): cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x1 + (x2 - x1) * i / 5, 'y': y1 + (y2 - y1) * i / 5}]})
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        sol = lambda: kay(330, 400, 60, 400); sag = lambda: kay(60, 400, 330, 400)
+        sekmede('prog', 'başta')
+        for f, ne, ad in [(sol, 'sola', 'kos'), (sol, 'sola', 'oyun'), (sol, 'sola', 'notes'), (sol, 'sola', 'pay'), (sol, 'sondan sola', 'home'), (sag, 'baştan sağa', 'pay'), (sag, 'sağa', 'notes'), (sag, 'sağa', 'oyun'), (sag, 'sağa', 'kos'), (sag, 'sağa', 'prog')]: f(); sekmede(ad, ne); pg.wait_for_timeout(350)   # sayfanın kayarak gelmesi 300 ms sürer
+        # sekme değiştirmemesi gerekenler: kısa kaydırma, dikey kaydırma, açık pencere, sınıf düğmeleri
+        def kalir(ad, ne): pg.wait_for_timeout(300); sekmede(ad, ne)   # “hiçbir şey olmadı” ancak süre geçince anlaşılır
+        kay(230, 400, 180, 400); kalir('prog', 'kısa kaydırma'); kay(200, 600, 120, 250); kalir('prog', 'dikey kaydırma')
+        pg.click('#moreB'); pg.wait_for_selector('#menuScrim.open'); sol(); kalir('prog', 'menü açıkken'); pg.click('#menuX'); pg.wait_for_selector('#menuScrim', state='hidden')
+        pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#tabOyun .oyGr'); k = pg.locator('#tabOyun .oyGr').first.bounding_box(); y = k['y'] + k['height'] / 2; kay(300, y, 80, y); kalir('oyun', 'sınıf düğmelerinde')
+        esit('adres', pg.url, adres); esit('tarayıcı geçmişi', pg.evaluate('history.length'), gecmis); print('swipe ok')
     elif MODE == 'talep':
         # ders talebi: giriş sayfasındaki kutu ve ?ders linki, 3 adımlı form, öğretmenin listesi, öğrenci düğmesi
         png = os.environ.get('TALPNG'); rol = os.environ.get('ROL', '')
@@ -563,15 +602,34 @@ with sync_playwright() as p:
         pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1200)
         pg.screenshot(path=str(OUT / 'yaz.png'))
     elif MODE == 'pdf':
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
-        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
-        pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(4000)
-        print('fn', pg.text_content('#ntFn'), 'thumb', pg.eval_on_selector('#ntTh', 'e=>!e.hidden && (e.src||"").length'))
+        yol = pathlib.Path(os.environ['PDF']); boy = yol.stat().st_size; dolu = '#nFeed > .post:not(.clone) .ncard:has-text("%s")' % yol.stem
+        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_selector('#nFeed [data-yazadd]')
+        assert pg.locator(dolu).count() == 0
+        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_selector('#ntScrim.open')
+        # PDF olmayan dosya geri çevrilir
+        pg.set_input_files('#ntFile', {'name': 'resim.png', 'mimeType': 'image/png', 'buffer': b'x'})
+        olana("() => document.getElementById('ntE').textContent.includes('Sadece PDF')", 'PDF olmayan dosyaya uyarı')
+        # seçilen PDF: adı yazılır, ilk sayfasından kapak çıkarılır (boş kâğıt değil)
+        pg.set_input_files('#ntFile', str(yol))
+        olana("() => { const i = document.getElementById('ntTh'); return !i.hidden && i.complete && i.naturalWidth > 100; }", 'kapak resmi', sure=20000)
+        assert yol.name in pg.text_content('#ntFn') and pg.text_content('#ntE') == '', pg.text_content('#ntFn')
+        renk = pg.evaluate("() => { const i = document.getElementById('ntTh'), c = document.createElement('canvas'); c.width = i.naturalWidth; c.height = i.naturalHeight; const x = c.getContext('2d'); x.drawImage(i, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let k = 0; k < d.length; k += 4) s.add(d[k] >> 5); return s.size; }")
+        assert renk > 1, 'kapak resmi boş'
         pg.screenshot(path=str(OUT / 'pdf_dlg.png'))
-        pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1500)
-        print('msg', pg.text_content('#ntE'))
-        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[0].offsetTop - f.offsetTop})"); pg.wait_for_timeout(600)
-        pg.screenshot(path=str(OUT / 'pdf.png'))
+        pg.click('#ntF button[type=submit]')
+        olana("() => !document.getElementById('ntScrim').classList.contains('open')", 'kaydedince pencerenin kapanması')
+        esit('hata yazısı', pg.text_content('#ntE'), ''); assert 'PDF yüklendi' in pg.text_content('#toastT')
+        # dosya depoya, bilgisi veritabanına doğru gitti
+        yuk = pg.evaluate('window.__yuk || []'); esit('depoya yüklenen', [x[1:] for x in yuk], [[yol.name, boy, 'application/pdf']])
+        assert re.fullmatch(r'u1/[0-9a-f-]{36}\.pdf', yuk[0][0]), yuk
+        n = [x[1] for x in pg.evaluate('window.__ins || []') if x[0] == 'notes']
+        esit('kayıt', [{k: x.get(k) for k in ('user_id', 'file_path', 'file_name', 'file_size', 'topic', 'grade', 'share', 'link_url')} for x in n], [{'user_id': 'u1', 'file_path': yuk[0][0], 'file_name': yol.name, 'file_size': boy, 'topic': 'Yazılıya Hazırlık', 'grade': None, 'share': 'all', 'link_url': None}])
+        assert str(n[0]['thumb']).startswith('data:image/')
+        # kitaplıkta görünür, kapağıyla
+        pg.evaluate("() => document.querySelectorAll('#nFeed > .post:not(.clone) details').forEach(d => { d.open = true; })")
+        olana("ad => [...document.querySelectorAll('#nFeed > .post:not(.clone) .ncard')].some(c => c.textContent.includes(ad) && [...c.querySelectorAll('img')].some(i => i.complete && i.naturalWidth > 0))", 'yeni dosyanın kapağıyla kitaplığa gelmesi', yol.stem)
+        pg.locator(dolu).first.scroll_into_view_if_needed(); assert pg.locator(dolu).first.is_visible()
+        pg.screenshot(path=str(OUT / 'pdf.png')); print('pdf ok')
     elif MODE == 'dbl':
         pg.wait_for_timeout(500)
         el = pg.query_selector('#tFeed > .post:not(.clone) .slot.f:not(.done)')
@@ -593,29 +651,44 @@ with sync_playwright() as p:
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500); print('nFeed', m('nFeed'))
         pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_timeout(500); print('payFeed', m('payFeed'))
     elif MODE == 'tbar':
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
-        pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
-        pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(3500)
-        pg.click('#ntF button[type=submit]'); pg.wait_for_timeout(1500)
-        pg.evaluate("(()=>{const f=document.getElementById('nFeed');f.scrollTo({top:f.children[1].offsetTop-f.offsetTop})})()"); pg.wait_for_timeout(600); pg.click('#nFeed > .post:not(.clone) >> nth=1 >> .ncard[data-pid] >> nth=0'); pg.wait_for_timeout(300)
-        pg.click('#tAbar [data-pa=save]'); pg.wait_for_timeout(1300)
-        pg.screenshot(path=str(OUT / 'tbar.png'))
-        print('sel', len(pg.query_selector_all('#notesL .ncard.sel')), 'saved', len(pg.query_selector_all('#nFeed .svl .ncard')), 'bar visible', pg.is_visible('#tAbar'))
-        pg.click('#tAbar [data-pa=edit]'); pg.wait_for_timeout(400)
-        print('edit open', pg.eval_on_selector('#ntScrim','e=>e.classList.contains("open")'))
-        pg.click('#ntX'); pg.wait_for_timeout(300)
-        pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(400)
-        print('bar on prog', pg.is_visible('#tAbar'))
+        # dosyaya dokununca sağdaki düğmeler: kaydet, düzenle; Programım'da görünmezler
+        ad = pathlib.Path(os.environ['PDF']).stem; kart = '#nFeed > .post:not(.clone) .lpage.k-yaz .ncard:has-text("%s")' % ad; sv = "() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .svl .ncard')].map(x => x.dataset.pid)"
+        pg.click('#tabbar button[data-page="notes"]'); pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_selector('#ntScrim.open')
+        pg.set_input_files('#ntFile', os.environ['PDF']); olana("() => { const i = document.getElementById('ntTh'); return !i.hidden && i.naturalWidth > 100; }", 'kapak resmi', sure=20000)
+        pg.click('#ntF button[type=submit]'); pg.wait_for_selector('#ntScrim', state='hidden')
+        pg.wait_for_selector(kart, state='attached'); durdu('nFeed', 0, 'kaydedince'); pg.click('#nFeed > .post:not(.clone) .bk[data-go="1"]'); durdu('nFeed', 1, 'Yazılıya Hazırlık kitabına dokununca')
+        pg.click(kart); pid = pg.get_attribute(kart, 'data-pid'); esit('seçili dosya', sorted(set(pg.eval_on_selector_all('#notesL .ncard.sel', 'e => e.map(x => x.dataset.pid)'))), [pid])
+        olana("() => { const b = document.getElementById('tAbar'), c = getComputedStyle(b); return c.visibility === 'visible' && !b.inert; }", 'yan düğmelerin görünmesi'); esit('yan düğmeler', pg.eval_on_selector_all('#tAbar [data-pa]', 'e => e.filter(x => x.offsetParent).map(x => x.dataset.pa)'), ['save', 'down', 'share', 'edit'])
+        esit('başta kaydedilen', pg.evaluate(sv), []); pg.click('#tAbar [data-pa=save]'); olana("id => { const s = [...document.querySelectorAll('#nFeed > .post:not(.clone) .svl .ncard')].map(x => x.dataset.pid); return s.length === 1 && s[0] === id; }", 'dosyanın Kaydedilenler’e girmesi', pid)
+        esit('telefonda saklanan', pg.evaluate("JSON.parse(localStorage.getItem('krcSaved'))"), [pid]); assert 'Kaydedilenlere eklendi' in pg.text_content('#toastT') and pg.get_attribute('#tAbar [data-pa=save]', 'aria-pressed') == 'true'; pg.screenshot(path=str(OUT / 'tbar.png'))
+        pg.click('#tAbar [data-pa=edit]'); pg.wait_for_selector('#ntScrim.open'); assert ad in pg.text_content('#ntFn') and pg.input_value('#ntG') == 'yaz', 'düzenleme penceresinde başka dosya var'; pg.click('#ntX'); pg.wait_for_selector('#ntScrim', state='hidden')
+        pg.click('#tAbar [data-pa=save]'); olana("() => !document.querySelector('#nFeed > .post:not(.clone) .svl .ncard')", 'ikinci dokunuşta kayıttan çıkması'); esit('telefonda saklanan', pg.evaluate("JSON.parse(localStorage.getItem('krcSaved'))"), [])
+        pg.click('#tabbar button[data-page="prog"]'); sekmede('prog'); assert not pg.is_visible('#tAbar'), 'Kitaplık düğmeleri Programım’da kaldı'; print('tbar ok')
     elif MODE == 'full':
-        pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'full.png'))
-        print('classes', pg.evaluate("[...document.querySelectorAll('#tFeed > .post:not(.clone)')].map(p=>p.className+':'+(p.scrollHeight<=document.getElementById('tFeed').clientHeight+1))"))
+        # beş dersli gün: hepsi kutunun içinde, üst üste binmeden, okunur ve dokunulur; hiçbir gün kutusundan taşmaz
+        olana("() => document.fonts.status === 'loaded' && document.getElementById('tFeed').style.height && new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => ok(true))))", 'yazı tipinin gelip kutuların ölçülmesi')
+        K = pg.evaluate("""() => { const P = document.querySelector('#tFeed > .post:not(.clone)'), g = P.querySelector('.day').getBoundingClientRect(), ic = (a, b) => a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1;
+          return [...P.querySelectorAll('.slot.f')].map(s => { const r = s.getBoundingClientRect(), n = s.querySelector('.nm'), nr = n.getBoundingClientRect(), m = [...s.querySelectorAll('[data-mark]')].map(x => x.getBoundingClientRect());
+            /* yazının ilk sözcüğü gerçekten okunuyor mu (“…” ile kesilen yerin dışında, satırının içinde) */
+            const okunur = (sz, i) => { const k = s.querySelectorAll('.lb > span')[i], w = document.createTreeWalker(k, NodeFilter.SHOW_TEXT); for (let t; t = w.nextNode();) { const y = t.data.indexOf(sz); if (y >= 0) { const q = document.createRange(); q.setStart(t, y); q.setEnd(t, y + sz.length); return ic(q.getBoundingClientRect(), k.getBoundingClientRect()); } } return false; };
+            return {ad: n.textContent, saat: s.querySelector('.tc b').textContent, not: s.querySelector('.tc em').textContent, konu: okunur('Ondalık', 0), odev: okunur('66 max', 1), kutuda: ic(r, g), adSigar: ic(nr, r) && n.scrollWidth <= n.clientWidth + 1, yazi: parseFloat(getComputedStyle(n).fontSize) >= 11.5, dugme: m.length === 2 && m.every(x => ic(x, r) && x.width >= 24 && x.height >= 24), r: [r.left, r.top, r.right, r.bottom]}; }); }""")
+        R = [x.pop('r') for x in K]
+        esit('dersler', K, [{'ad': a, 'saat': t, 'not': '%d.sınıf' % (5 + i), 'konu': True, 'odev': True, 'kutuda': True, 'adSigar': True, 'yazi': True, 'dugme': True} for i, (a, t) in enumerate(zip(['Lina', 'Rüzgar', 'Özlem', 'Enes', 'Ada'], ['17:00', '17:50', '18:40', '19:30', '20:20']))])
+        esit('üst üste binen kutular', [(i, j) for i in range(5) for j in range(i) if R[i][0] < R[j][2] - 1 and R[j][0] < R[i][2] - 1 and R[i][1] < R[j][3] - 1 and R[j][1] < R[i][3] - 1], [])
+        esit('kutusundan taşan günler', pg.eval_on_selector_all('#tFeed > .post:not(.clone)', "e => { const h = document.getElementById('tFeed').clientHeight; return e.filter(p => { const d = p.querySelector('.day'); return p.scrollHeight > h + 1 || d.scrollHeight > d.clientHeight + 1; }).map(p => p.dataset.day); }"), [])
+        pg.screenshot(path=str(OUT / 'full.png')); print('full ok')
     elif MODE == 'tabs':
-        def ab(): return pg.evaluate("(()=>{const b=document.querySelector('#todayV .abar');if(!b)return 'none';const r=b.getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),b.style.bottom,b.style.left,getComputedStyle(b).display]})()")
-        pg.wait_for_timeout(500); print('start', ab())
-        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollTo({top: f.children[3].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700); print('scrolled', ab())
-        for t in ['notes','prog','pay','prog','notes','pay','prog']:
-            pg.click('#tabbar button[data-page="%s"]' % t); pg.wait_for_timeout(500); print(t, ab())
-        pg.screenshot(path=str(OUT / 'tabs.png'))
+        # sekmeler arasında gezinince yalnız istenen sayfa açılır; yan düğmeler yalnız Programım'da ve hep aynı yerdedir
+        YER = "() => { const b = document.querySelector('#todayV .abar'), r = b.getBoundingClientRect(); return b.offsetParent || r.width ? [r.left, r.top, r.right, r.bottom].map(Math.round) : null; }"
+        def yer(ne, bek): olana("b => JSON.stringify((%s)()) === JSON.stringify(b)" % YER, ne, bek)
+        sekmede('prog', 'başta'); pg.wait_for_function("() => { const y = JSON.stringify((%s)()); const e = window.__yer === y; window.__yer = y; return e && y !== 'null'; }" % YER, polling=250); ilk = pg.evaluate(YER)
+        assert ilk[2] <= 400 and ilk[0] >= 300 and ilk[3] <= pg.evaluate("document.getElementById('tabbar').getBoundingClientRect().top"), ilk; esit('yan düğmeler', pg.eval_on_selector_all('#todayV .abar [data-act]', 'e => e.filter(x => x.offsetParent).map(x => x.dataset.act)'), ['hide', 'hours', 'share', 'notif'])
+        pg.evaluate("() => { const f = document.getElementById('tFeed'), g = [...f.children].filter(x => !x.classList.contains('clone'))[2]; f.scrollTo({top: g.offsetTop - f.offsetTop}); }"); durdu('tFeed', 2, 'kaydırınca'); yer('kaydırınca yan düğmelerin yerinde durması', ilk)
+        for t in ['notes', 'prog', 'pay', 'prog', 'home', 'kos', 'prog', 'oyun', 'notes', 'pay', 'prog']:
+            pg.click('#tabbar button[data-page="%s"]' % t); sekmede(t, 'tıklayınca')
+            if t == 'prog': yer('Programım’a dönünce yan düğmelerin aynı yerde olması', ilk); durdu('tFeed', 2, 'Programım’a dönünce bakılan gün')
+            else: esit(t + ' sayfasında Programım düğmeleri', pg.evaluate("() => { const r = document.querySelector('#todayV .abar').getBoundingClientRect(); return r.width * r.height; }"), 0)
+        pg.screenshot(path=str(OUT / 'tabs.png')); print('tabs ok')
     elif MODE == 'lpost':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(700)
         print(pg.evaluate("(()=>{const f=document.getElementById('nFeed'),p=f.children[0],po=p.querySelector('.poster');const fr=f.getBoundingClientRect(),pr=po.getBoundingClientRect();return {feedBottom:Math.round(fr.bottom),posterBottom:Math.round(pr.bottom),postH:p.scrollHeight,feedH:f.clientHeight,tab:Math.round(document.querySelector('#tabbar').getBoundingClientRect().top)}})()"))
@@ -632,36 +705,34 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'dbg.png'))
         print(pg.evaluate("(()=>{const b=document.querySelector('#nFeed [data-yazadd]');const r=b.getBoundingClientRect();const e=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return [Math.round(r.left),Math.round(r.top),Math.round(r.width),Math.round(r.height),e.tagName+'.'+e.className, getComputedStyle(b).position, getComputedStyle(b).zIndex, getComputedStyle(b).pointerEvents]})()"))
     elif MODE == 'gest':
-        cdp = pg.context.new_cdp_session(pg)
-        for tab, fid in [('prog','tFeed'),('notes','nFeed'),('pay','payFeed')]:
-            pg.click('#tabbar button[data-page="%s"]' % tab); pg.wait_for_timeout(600)
-            r = pg.evaluate("(id=>{const r=document.getElementById(id).getBoundingClientRect();return [r.left+r.width/2, r.top+r.height/2]})('%s')" % fid)
-            b = pg.evaluate("document.getElementById('%s').scrollTop" % fid)
-            pg.mouse.move(r[0], r[1]); pg.mouse.wheel(0, 400)
-            pg.wait_for_timeout(1200)
-            print(tab, 'scrollTop', b, '->', pg.evaluate("document.getElementById('%s').scrollTop" % fid))
+        # fare tekerleği: her çevirişte tam bir sayfa, ileri ve geri; ikinci sayfaya atlamaz
+        for tab, fid in [('prog', 'tFeed'), ('notes', 'nFeed'), ('pay', 'payFeed')]:
+            pg.click('#tabbar button[data-page="%s"]' % tab); sekmede(tab); durdu(fid, 0, tab); pg.wait_for_timeout(400)   # sayfanın kayarak gelmesi bitsin
+            k = pg.evaluate("id => { const r = document.getElementById(id).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }", fid); pg.mouse.move(*k)
+            for dy, i, ne in [(400, 1, 'aşağı'), (-400, 0, 'yukarı')]:
+                pg.mouse.wheel(0, dy); durdu(fid, i, '%s tekerlek %s' % (tab, ne)); pg.wait_for_timeout(700); esit('%s: tekerlekten sonra durduğu sayfa' % tab, pg.evaluate(DURAN, fid), i)   # kendiliğinden devam etmediği ancak süre geçince anlaşılır
+        print('gest ok')
     elif MODE == 'fgrid':
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
-        if os.environ.get('PDF'):
-            pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_timeout(400)
-            pg.select_option('#ntG', '5'); pg.wait_for_timeout(200)
-            pg.set_input_files('#ntFile', os.environ['PDF']); pg.wait_for_timeout(3500)
-            pg.evaluate("document.querySelector('#ntF button[type=submit]').click()"); pg.wait_for_timeout(1500)
-        print('thumbs stored', pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('krcThumbs')||'{}')).length"), 'cache has thumb', pg.evaluate("(localStorage.getItem('krcCache')||'').indexOf('data:image')>=0"))
-        pg.reload(); pg.wait_for_timeout(1500)
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
-        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.querySelectorAll(':scope > .post:not(.clone)')[2].offsetTop - f.offsetTop})"); pg.wait_for_timeout(700)
-        print('imgs after reload', pg.evaluate("document.querySelectorAll('#nFeed img').length"))
-        pg.screenshot(path=str(OUT / 'fgrid1.png'))
-        pg.evaluate("document.querySelector('#nFeed > .post:nth-child(4) .fgrid>details>summary').click()"); pg.wait_for_timeout(500)
-        pg.screenshot(path=str(OUT / 'fgrid2.png'))
+        # sınıfa yüklenen PDF'in kapağı telefonda saklanır; uygulama yeniden açılınca sunucudan istenmeden görünür
+        ad = pathlib.Path(os.environ['PDF']).stem; pg.click('#tabbar button[data-page="notes"]'); pg.evaluate("document.querySelector('#nFeed [data-yazadd]').click()"); pg.wait_for_selector('#ntScrim.open')
+        pg.select_option('#ntG', '5'); pg.set_input_files('#ntFile', os.environ['PDF']); olana("() => { const i = document.getElementById('ntTh'); return !i.hidden && i.naturalWidth > 100; }", 'kapak resmi', sure=20000)
+        pg.evaluate("document.querySelector('#ntF button[type=submit]').click()"); pg.wait_for_selector('#ntScrim', state='hidden')
+        n = [x[1] for x in pg.evaluate('window.__ins || []') if x[0] == 'notes']; assert len(n) == 1 and n[0]['grade'] == 5, n; n = n[0]
+        olana("id => { try { return String(JSON.parse(localStorage.getItem('krcThumbs'))[id]).startsWith('data:image/'); } catch (e) { return false; } }", 'kapağın telefonda saklanması', n['id'])
+        esit('kapaklar program verisinin içine yazıldı mı', pg.evaluate("(localStorage.getItem('krcCache') || '').includes('data:image')"), False)   # yer kaplar, program verisi sığmaz olur
+        # yeniden açılış: sunucu dosyayı kapaksız döndürür
+        pg.add_init_script('window.VERI = {notes: %s}' % json.dumps([dict({k: n.get(k) for k in NOTES[0]}, id=n['id'], created_at='2026-12-20T10:00:00Z')] + NOTES)); pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
+        if pg.locator('#splash').count(): pg.locator('#splash').click()
+        pg.click('#tabbar button[data-page="notes"]'); pg.click('#nFeed > .post:not(.clone) .bk[data-sub="5"]'); sinif = '#nFeed > .post:not(.clone) .k-o .grp.lv1[data-sub="5"]'; pg.wait_for_selector(sinif + '[open]')
+        esit('5. sınıfın dosyaları', sorted(pg.eval_on_selector_all(sinif + ' .ncard', 'e => e.map(x => x.dataset.id)')), sorted([n['id'], 'a5'])); pg.screenshot(path=str(OUT / 'fgrid1.png'))
+        olana("([s, id]) => { const i = document.querySelector(s + ' .ncard[data-id=\"' + id + '\"] img'); return i && i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 20; }", 'yeniden açılınca kapağın görünmesi', [sinif, n['id']]); pg.screenshot(path=str(OUT / 'fgrid2.png')); print('fgrid ok')
     elif MODE == 'home':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(600)
         pg.screenshot(path=str(OUT / 'home.png'))
-        # kitap rafı: 4 raf, 14 kitap; yazı kitaptan taşmıyor, kitap raftan taşmıyor, kendi rafının tahtasında duruyor
+        # kitap rafı: 4 raf, 15 kitap (sınıfsız dosya olduğu için “Genel” de var); yazı kitaptan taşmıyor, kitap raftan taşmıyor, kendi rafının tahtasında duruyor
         k = pg.evaluate("() => { const o = []; document.querySelectorAll('#nFeed > .post:not(.clone) .bk').forEach(e => { const r = e.getBoundingClientRect(), t = e.closest('.raf').querySelector('.tah').getBoundingClientRect(); let y = 0; e.querySelectorAll('.bkB,.bkK').forEach(s => { const g = document.createRange(); g.selectNodeContents(s); const q = g.getBoundingClientRect(); y = Math.max(y, q.right - r.right, r.left + 7 - q.left, q.bottom - r.bottom, r.top - q.top); }); o.push([e.getAttribute('aria-label'), Math.round(y * 10) / 10, Math.round(Math.abs(t.top - r.bottom)), r.right <= t.right + 1 && r.left >= t.left - 1]); }); return o; }")
         pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Kaydedilenler').width; }; return w('Poppins, monospace') !== w('monospace'); }")
-        print('kitaplar', k); assert len(k) == 14 and all(x[2] <= 1 and x[3] for x in k) and (not pop or all(x[1] <= 0.6 for x in k)), k
+        print('kitaplar', k); assert len(k) == 15 and k[2][0] == 'Genel' and all(x[2] <= 1 and x[3] for x in k) and (not pop or all(x[1] <= 0.6 for x in k)), k
         assert pg.evaluate("() => getComputedStyle(document.getElementById('tAbar')).visibility") == 'hidden', 'klasörlerde yan düğmeler görünüyor'
         pg.click('#nFeed > .post:not(.clone) .bk[data-sub="7"]'); pg.wait_for_timeout(1300)
         assert pg.evaluate("() => [...document.querySelectorAll('#nFeed > .post:not(.clone) .k-o .grp.lv1[open]')].map(d => d.dataset.sub).join()") == '7', 'dokunulan kitap açılmadı'
@@ -675,24 +746,49 @@ with sync_playwright() as p:
         print('after tap scrollTop', pg.evaluate("document.getElementById('nFeed').scrollTop"), 'target', pg.evaluate("(()=>{const f=document.getElementById('nFeed');return f.children[2].offsetTop-f.offsetTop})()"))
         pg.screenshot(path=str(OUT / 'home2.png'))
     elif MODE == 'offline':
-        pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))"); pg.wait_for_timeout(300)
-        print('bar visible', pg.is_visible('#offBar'))
+        # şerit gerçekten görünüyor mu: ekranın içinde, yazısı okunuyor, üstünü kapatan yok
+        serit = lambda: pg.evaluate("() => { const b = document.getElementById('offBar'); if (!b || !b.checkVisibility({opacityProperty: true, visibilityProperty: true})) return ''; const r = b.getBoundingClientRect(), pe = b.style.pointerEvents; b.style.pointerEvents = 'auto'; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); b.style.pointerEvents = pe; return r.width > 100 && r.height > 20 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && (e === b || b.contains(e)) ? b.textContent : ''; }")
+        sira = lambda: pg.evaluate("JSON.parse(localStorage.getItem('krcQueue') || '[]')"); giden = lambda: [x[1] for x in pg.evaluate('window.__ups || []') if x[0] == 'lesson_marks']
+        ders = '#tFeed > .post:not(.clone) .slot.f'; kod = pg.get_attribute(ders + ' >> nth=0', 'data-k'); gun = pg.evaluate("() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }")
+        esit('internet varken şerit', serit(), ''); assert not sira() and not giden()
+        pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))")
+        olana("() => { const b = document.getElementById('offBar'); return b && !b.hidden; }", 'internet yok uyarısı')
+        assert 'İnternet bağlantısı yok' in serit(), serit() or 'şerit görünmüyor'
         pg.screenshot(path=str(OUT / 'offline.png'))
-        pg.click('#tFeed > .post:not(.clone) >> nth=0 >> .slot.f >> nth=0 >> [data-mark="done"]'); pg.wait_for_timeout(400)
-        q = pg.evaluate("JSON.parse(localStorage.getItem('krcQueue')||'[]').length")
-        print('queued', q, 'bar text', pg.text_content('#offBar'), 'done tiles', len(pg.query_selector_all('#tFeed .slot.done')))
+        # internet yokken ✓: ekranda işaretlenir, telefonda sıraya girer, kullanıcıya söylenir, sunucuya gitmez
+        pg.click(ders + ' >> nth=0 >> [data-mark="done"]')
+        olana("() => JSON.parse(localStorage.getItem('krcQueue') || '[]').length === 1", '✓ işaretinin sıraya alınması')
+        esit('sıradaki kayıt', [[o['t'], o['a'], {k: o['row'].get(k) for k in ('user_id', 'd', 'k', 'sid', 'name', 'status')}] for o in sira()], [['lesson_marks', 'upsert', {'user_id': 'u1', 'd': gun, 'k': kod, 'sid': 's-ela', 'name': 'Ela', 'status': 'done'}]])
+        olana("() => /İnternet yok · 1 değişiklik/.test(document.getElementById('offBar').textContent)", 'şeritte bekleyen sayısı'); assert '1 değişiklik telefonda bekliyor' in serit()
+        esit('işaretli dersler', pg.eval_on_selector_all(ders + '.done', 'e => e.map(x => x.dataset.k)'), [kod]); esit('internet yokken sunucuya giden', giden(), [])
         pg.screenshot(path=str(OUT / 'offline2.png'))
-        pg.context.set_offline(False); pg.evaluate("dispatchEvent(new Event('online'))"); pg.wait_for_timeout(1200)
-        print('bar after online', pg.is_visible('#offBar'), 'queue after', pg.evaluate("JSON.parse(localStorage.getItem('krcQueue')||'[]').length"))
+        # internet gelince: kayıt bir kez gider, sıra boşalır, uyarı kalkar, işaret yerinde kalır
+        pg.context.set_offline(False); pg.evaluate("dispatchEvent(new Event('online'))")
+        olana("() => JSON.parse(localStorage.getItem('krcQueue') || '[]').length === 0 && document.getElementById('offBar').hidden", 'sıranın boşalıp uyarının kalkması')
+        esit('sunucuya giden', [{k: x.get(k) for k in ('user_id', 'd', 'k', 'sid', 'name', 'status')} for x in giden()], [{'user_id': 'u1', 'd': gun, 'k': kod, 'sid': 's-ela', 'name': 'Ela', 'status': 'done'}])
+        esit('internet gelince şerit', serit(), ''); print('offline ok')
     elif MODE == 'fuzz':
-        pg.on('dialog', lambda d: (print('DIALOG', d.message), d.dismiss()))
-        pg.wait_for_timeout(600); pg.screenshot(path=str(OUT / 'fuzz1.png'))
-        for t in ['notes','pay','prog']:
-            pg.click('#tabbar button[data-page="%s"]' % t); pg.wait_for_timeout(600)
-            pg.evaluate("document.querySelectorAll('details').forEach(d=>d.open=true)")
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(400)
-        pg.screenshot(path=str(OUT / 'fuzz2.png'))
-        print('xss', pg.evaluate('window.__x||0'))
+        # bozuk ve zararlı kayıtlar: hepsi düz yazı olarak görünür, hiçbiri çalışmaz, ekran bozulmaz
+        kutular = []; pg.on('dialog', lambda d: (kutular.append(d.message), d.dismiss()))
+        pg.evaluate("window.open = u => { (window.__ac = window.__ac || []).push(String(u)); return null; }")
+        KOTU, UZUN, EMO = '<img src=x onerror=window.__x=1>', 'Çok Uzun Bir İsim Soyisim Deneme Öğrencisi Abcdefghijklmn', '😀 Ali'
+        def temiz(yer):
+            pg.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)"); pg.wait_for_timeout(250)   # açılan resim ve betiklerin çalışması için süre
+            esit(yer + ': sayfaya giren zararlı öğe', pg.evaluate("() => [...document.querySelectorAll('[onerror],[onload],img[src=\"x\"],a[href^=\"javascript:\" i],[src^=\"javascript:\" i],#appV script')].map(e => e.outerHTML.slice(0, 90))"), [])
+            esit(yer + ': çalışan kod', [pg.evaluate('window.__x || 0'), kutular], [0, []])
+            esit(yer + ': yana taşma', pg.evaluate('document.scrollingElement.scrollWidth <= innerWidth'), True)
+        # Programım: üç ders de kendi adıyla
+        esit('dersler', pg.eval_on_selector_all('#tFeed > .post:not(.clone) .slot.f .nm', 'e => e.map(x => x.textContent)'), [KOTU, UZUN, EMO]); assert 'q <b>bold</b>' in pg.text_content('#tFeed > .post:not(.clone) .slot.f >> nth=0')
+        esit('kutusundan taşan ad', pg.eval_on_selector_all('#tFeed > .post:not(.clone) .slot.f', 'e => e.filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent.slice(0, 40))'), []); temiz('Programım'); pg.screenshot(path=str(OUT / 'fuzz1.png'))
+        # ders penceresi: ad kutusunda olduğu gibi
+        pg.click('#tFeed > .post:not(.clone) .slot.f >> nth=0 >> .nm'); pg.wait_for_selector('#scrim.open'); esit('ders penceresindeki ad', pg.input_value('#edN'), KOTU); temiz('ders penceresi'); pg.click('#edX2'); pg.wait_for_selector('#scrim', state='hidden')
+        # Kitaplık: iki dosya da görünür; “javascript:” bağlantısı düğme olmaz, dokununca açılmaz
+        pg.click('#tabbar button[data-page="notes"]'); temiz('Kitaplık'); k = pg.locator('#nFeed > .post:not(.clone) .ncard'); esit('dosya sayısı', sorted(set(pg.eval_on_selector_all('#nFeed > .post:not(.clone) .ncard', 'e => e.map(x => x.dataset.id || x.dataset.pid)'))), ['f1', 'f2']); assert '<b>x</b>' in pg.text_content('#nFeed'), 'dosya adı düz yazı değil'
+        for i in range(k.count()): k.nth(i).evaluate('e => e.click()')
+        temiz('dosyaya dokununca'); esit('açılan zararlı adres', [u for u in pg.evaluate('window.__ac || []') if 'javascript' in u.lower()], []); pg.screenshot(path=str(OUT / 'fuzz2.png'))
+        # Ödemeler ve Ana Sayfa
+        pg.click('#tabbar button[data-page="pay"]'); pg.wait_for_selector('#payFeed > .post:not(.clone)'); esit('ödeme kutuları', sorted(pg.eval_on_selector_all('#payFeed > .post:not(.clone) .ph > b', 'e => e.map(x => x.textContent)')), sorted([KOTU, UZUN, EMO, 'Ela'])); temiz('Ödemeler')   # Ela: ücreti kayıtlı, dersi olmayan öğrenci
+        pg.click('#tabbar button[data-page="home"]'); pg.wait_for_selector('#hFeed .day'); assert KOTU in pg.text_content('#hFeed'); temiz('Ana Sayfa'); print('fuzz ok')
     elif MODE == 'sikayet':
         # sade menü, şikâyet / sorun bildirme, gelen bildirimler, hesap silme
         rol = os.environ.get('ROL', ''); T = lambda: pg.inner_text('#talV'); son = lambda ad: [x[1] for x in pg.evaluate('window.__sik || []') if x[0] == ad]
@@ -712,17 +808,30 @@ with sync_playwright() as p:
             pg.click('#moreB'); pg.click('#ayarB'); pg.click('#silB'); pg.wait_for_timeout(300); pg.fill('#skOnay', 'SİL'); pg.click('[data-sksil]'); pg.wait_for_timeout(700); assert pg.evaluate('window.__rm') == [['u1/a.pdf']] and son('hesabimi_sil') == [{'p_onay': 'SIL'}] and not pg.is_visible('#talV')
         print('sikayet ok')
     elif MODE == 'bak':
-        pg.click('#moreB'); pg.wait_for_timeout(300)
-        pg.click('#ayarB'); pg.wait_for_timeout(200)
+        # yedek dosyası: sunucudaki her kayıt, bütün alanlarıyla dosyada olmalı
+        pg.click('#moreB'); pg.click('#ayarB')
         with pg.expect_download() as dl: pg.click('#bakB')
-        d = dl.value; path = d.path(); import json; j = json.load(open(path)); print('backup keys', sorted(j.keys()), 'name', d.suggested_filename)
+        j = json.loads(pathlib.Path(dl.value.path()).read_text(encoding='utf-8')); bugun = pg.evaluate("() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }")
+        esit('dosya adı', dl.value.suggested_filename, 'krc-yedek-%s.json' % bugun); esit('uygulama', j['uygulama'], 'KRC Ders Programı'); assert j['tarih'][:10] == pg.evaluate('new Date().toISOString().slice(0, 10)'), j['tarih']
+        esit('yedekteki bölümler', sorted(j), sorted(['uygulama', 'tarih', 'saatler', 'dersler', 'ogrenciler', 'ucretler', 'odemeler', 'isaretler', 'ders_duzeltme', 'kitaplik']))
+        esit('saatler', j['saatler'], VERI['programs'][0]['hours'])
+        esit('dersler', j['dersler'], {x['k']: {k: x[k] for k in ('name', 'online', 'note')} for x in VERI['slots']})
+        esit('öğrenciler', j['ogrenciler'], {x['sid']: {k: x[k] for k in ('name', 'date', 'topic', 'hw', 'hw_done', 'phone')} for x in VERI['students']})
+        esit('ücretler', j['ucretler'], {x['sid']: {'name': x['name'], 'monthly': x['monthly'] or 0, 'per': x['per_lesson'], 'pesin': x['pay_mode'] == 'pesin'} for x in VERI['fees']})
+        esit('ödemeler', sorted(j['odemeler'], key=lambda x: x['id']), VERI['payments']); esit('ödeme toplamı', sum(x['amount'] for x in j['odemeler']), 8750)
+        esit('işaretler', j['isaretler'], {x['d'] + '|' + x['k']: {k: x[k] for k in ('sid', 'name', 'status')} for x in VERI['lesson_marks']})
+        esit('ders düzeltmeleri', j['ders_duzeltme'], {x['sid'] + '|' + x['month']: x['extra'] for x in VERI['lesson_adjust']})
+        esit('kitaplık', j['kitaplik'], NOTES)   # kapak resimleri dosyayı şişirmesin diye yedeğe girmez
+        assert 'Yedek dosyası indirildi' in pg.text_content('#toastT') and not pg.is_visible('#menuScrim .sheet'); print('bak ok')
     elif MODE == 'perf':
         print('perf', pg.evaluate("(()=>{const n=performance.getEntriesByType('navigation')[0];return {dcl:Math.round(n.domContentLoadedEventEnd),load:Math.round(n.loadEventEnd)}})()"))
         print('render ms', pg.evaluate("(()=>{const t=performance.now();for(let i=0;i<10;i++){document.querySelector('#tabbar button[data-page=notes]').click();document.querySelector('#tabbar button[data-page=prog]').click();}return Math.round((performance.now()-t)/10)})()"))
         print('dom nodes', pg.evaluate("document.getElementsByTagName('*').length"))
     elif MODE == 'teachwin':
-        pg.wait_for_timeout(800)
-        print('teacher view', pg.is_visible('#appV'), 'student view', pg.is_visible('#stuV'), 'url', pg.url)
+        # telefonda öğrenci bağlantısı kayıtlı olsa da öğretmen hesabı açıkken öğretmenin programı gelir
+        pg.wait_for_selector('#appV:not([hidden])'); esit('görünen ekranlar', pg.evaluate("['appV', 'stuV', 'authV', 'pubV', 'tabbar', 'sTabbar'].filter(i => document.getElementById(i).offsetParent || document.getElementById(i).getClientRects().length)"), ['appV', 'tabbar'])
+        esit('öğretmenin dersleri', pg.eval_on_selector_all('#tFeed > .post:not(.clone) .slot.f .nm', 'e => e.map(x => x.textContent)'), ['Ela', 'Kerem'])
+        esit('adres', pg.url, 'http://local.test/'); esit('kayıtlı öğrenci bağlantısı', pg.evaluate("JSON.parse(localStorage.getItem('krcTokens'))"), ['abcd1234efgh5678']); print('teachwin ok')
     elif MODE == 'sessdrop':
         pg.wait_for_timeout(500)
         pg.context.set_offline(True); pg.evaluate("dispatchEvent(new Event('offline'))")
@@ -732,13 +841,14 @@ with sync_playwright() as p:
         pg.click('#moreB'); pg.wait_for_timeout(300); assert pg.locator('#mnA .ghost:visible').count() <= 7; pg.click('#outB'); pg.evaluate("window.__authcb('SIGNED_OUT', null)"); pg.wait_for_timeout(500)
         print('after real logout auth', pg.is_visible('#authV'), 'cache', pg.evaluate("!!localStorage.getItem('krcCache')"))
     elif MODE == 'libfeed':
-        pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(500)
+        # kitaplığın sayfaları sırayla gelir, kaydırma tam sayfada durur; her dosya doğru rafta ve hiçbiri kayıp değil
+        BOLUM = ['Bölümler', 'Yazılıya Hazırlık', 'Ortaokul', 'Lise', 'YKS', 'Kaydedilenler', 'Genel']
+        pg.click('#tabbar button[data-page="notes"]'); durdu('nFeed', 0, 'Kitaplık açılınca'); esit('sayfalar', pg.eval_on_selector_all('#nFeed > .post:not(.clone) h2', 'e => e.map(x => x.textContent)'), BOLUM)
+        esit('dosyaların yeri', pg.evaluate("() => { const o = {}; document.querySelectorAll('#nFeed > .post:not(.clone) .ncard').forEach(c => { const s = c.closest('.lv1'), y = c.closest('.post').querySelector('h2').textContent + (s ? ' ' + s.dataset.sub : ''); (o[y] = o[y] || []).push(c.dataset.id); }); return o; }"), {'Ortaokul 5': ['a5'], 'Ortaokul 8': ['a2', 'a1'], 'Lise 12': ['a3'], 'Genel': ['a4']})
         pg.screenshot(path=str(OUT / 'lib1.png'))
-        for i in range(2):
-            pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[%d].offsetTop - f.offsetTop})" % (i+1)); pg.wait_for_timeout(500)
-            pg.screenshot(path=str(OUT / ('lib%d.png' % (i+2))))
-        pg.evaluate("const f=document.getElementById('nFeed'); f.scrollTo({top: f.children[3].offsetTop - f.offsetTop})"); pg.wait_for_timeout(500)
-        pg.screenshot(path=str(OUT / 'lib5.png'))
+        for i in range(1, len(BOLUM)):
+            pg.evaluate("() => { const f = document.getElementById('nFeed'); f.scrollBy({top: f.clientHeight * .7}); }"); durdu('nFeed', i, 'yarım kaydırınca'); olana("n => document.getElementById('nFeed').previousElementSibling.querySelectorAll('i.on').length === n", 'çizgilerin ilerlemesi', i + 1); pg.screenshot(path=str(OUT / ('lib%d.png' % (i + 1))))
+        print('libfeed ok')
     elif MODE == 'icb':
         pg.click('#icB'); pg.wait_for_timeout(800)
         print('icL:', pg.text_content('#icL'), '| wa:', pg.get_attribute('#icWa','href')[:80])
