@@ -436,80 +436,120 @@ function feedBars(id) {
   const f = $(id); if (!f) return;
   let b = f.previousElementSibling;
   if (!b || !b.classList.contains('sbars')) { b = document.createElement('div'); b.className = 'sbars'; b.setAttribute('aria-hidden', 'true'); f.parentNode.insertBefore(b, f); }
-  const n = [...f.children].filter(p => !p.classList.contains('clone')).length; b.hidden = n < 2;
+  const n = [...f.children].length; b.hidden = n < 2;
   b.innerHTML = Array.from({ length: n }, () => '<i></i>').join('');
 }
 const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} };
 function feedMark(id, d) {
   feedPos[id] = d;
   const f = $(id), b = f && f.previousElementSibling;
-  if (b && b.classList.contains('sbars')) { const ix = [...f.children].filter(p => !p.classList.contains('clone')).findIndex(p => +p.dataset.day === d); [...b.children].forEach((s, i) => s.classList.toggle('on', i <= ix)); }
+  if (b && b.classList.contains('sbars')) { const ix = [...f.children].findIndex(p => +p.dataset.day === d); [...b.children].forEach((s, i) => s.classList.toggle('on', i <= ix)); }
   document.querySelectorAll(`[data-feed="${id}"] .story`).forEach(b => b.classList.toggle('cur', +b.dataset.go === d));
 }
-function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post:not(.clone)[data-day="${d}"]`); if (f && p) { f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
+function feedGo(id, d) { const f = $(id), p = document.querySelector(`#${id} .post[data-day="${d}"]`); if (f && p) { if (f._birak) f._birak(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); f.scrollIntoView({ behavior: 'smooth', block: 'start' }); } feedMark(id, d); }
+/* akışta bakılan kutu; geçiş sürüyorsa gidilen kutu */
+function bakilan(f) {
+  if (!f || !f.clientHeight) return null; const h = f._hedef && f._hedef(); if (h && h.parentElement === f) return h;
+  let p = null, en = 1e9; [...f.children].forEach(c => { const u = Math.abs(c.offsetTop - f.offsetTop - f.scrollTop); if (u < en) { en = u; p = c; } }); return p;
+}
 /* ekran yeniden çizilirken bakılan gün / sayfa değişmesin: çizmeden önce yeri tutulur, çizdikten sonra geri konur (yer: aynı bölümün anahtarı) */
 const feedYer = {};
 function feedTut(id, yer) {
   const f = $(id), ayni = feedYer[id] === (yer || ''); feedYer[id] = yer || ''; if (!f || !f.clientHeight || !ayni) return () => {};
-  let p = null, en = 1e9; [...f.children].forEach(c => { const u = Math.abs(c.offsetTop - f.offsetTop - f.scrollTop); if (u < en) { en = u; p = c; } }); if (!p) return () => {};
-  const g = p.dataset.day, git = () => { const n = $(id), y = n && [...n.children].find(c => !c.classList.contains('clone') && c.dataset.day === g); if (!y) return; feedJump(n, y.offsetTop - n.offsetTop); feedMark(id, +g); };
+  const p = bakilan(f); if (!p) return () => {};
+  const g = p.dataset.day, git = () => { const n = $(id), y = n && [...n.children].find(c => c.dataset.day === g); if (!y) return; feedJump(n, y.offsetTop - n.offsetTop); feedMark(id, +g); };
   return () => { git(); requestAnimationFrame(git); };
 }
 const feedObs = {};
 /* sekme kayma animasyonu bitince yan düğmelerin yerini yeniden hesapla */
 document.addEventListener('animationend', e => { if (/^pgIn/.test(e.animationName)) placeBars(); });
-/* aşağı-yukarı döngü: son kutudan sonra ilk kutu, sanki devamıymış gibi altta görünür (kopyası); oraya gelince fark ettirmeden gerçeğine geçilir */
-function feedJump(f, top) { const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = top; f.style.scrollBehavior = sb0; }
+/* ---------- kutudan kutuya geçiş (gün, raf, öğrenci) ----------
+   Parmakla da tekerlekle de hep bir kutu ilerlenir; sondan sonra ilki, ilkten önce sonuncusu gelir. Kaydırma tarayıcıya bırakılmaz: iPhone'da hızlı
+   kaydırınca son kutuda takılıyor, geçişten sonra yer değiştiriyordu. Döngü için kopya kutu da tutulmaz: geçiş sürerken ilk kutunun kendisi
+   sonuncunun altına yerleştirilir, bitince yerine döner; böylece içi kaydırılmış ya da açılmış bir kutu döngüden sonra başka görünmez. */
+function feedJump(f, top) { if (f._birak) f._birak(); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = top; f.style.scrollBehavior = sb0; }
 /* sekme açılınca en son bakılan gün / sayfa yerinde olsun: eski tarayıcılar (2022 ve öncesi) gizlenen kutunun yerini kaybedip başka günden açıyordu */
 function feedAc(id) {
-  const g = feedPos[id], git = () => { feedSize(id); const f = $(id); if (!f || !f.clientHeight || g == null) return; const p = [...f.children].find(c => !c.classList.contains('clone') && +c.dataset.day === g), y = p && p.offsetTop - f.offsetTop; if (p && Math.abs(y - f.scrollTop) > 2) { feedJump(f, y); feedMark(id, g); } };
+  const g = feedPos[id], git = () => { feedSize(id); const f = $(id); if (!f || !f.clientHeight || g == null) return; const p = [...f.children].find(c => +c.dataset.day === g), y = p && p.offsetTop - f.offsetTop; if (p && Math.abs(y - f.scrollTop) > 2) { feedJump(f, y); feedMark(id, g); } };
   git(); requestAnimationFrame(git);
 }
 const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
+/* dokunulan yerde, bu yönde (1: ileri, -1: geri) kendi içinde kayabilen bir kutu var mı; varsa önce onun içi kayar */
+const icKayar = (el, son, yon) => { for (; el && el !== son; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (yon > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2)) return true; return false; };
+const yanKayar = (el, son) => { for (; el && el !== son; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
 function feedLoop(id) {
-  const f = $(id); if (!f || !LOOPF.includes(id)) return;
-  f.querySelectorAll(':scope > .clone').forEach(c => c.remove());
-  const ps = [...f.children].filter(p => p.classList.contains('post')); if (ps.length < 2) return;
-  const mk = p => { const c = p.cloneNode(true); c.classList.add('clone'); c.setAttribute('aria-hidden', 'true'); c.inert = true; c.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); return c; };
-  const head = mk(ps[ps.length - 1]); head.classList.add('cHead'); f.insertBefore(head, ps[0]);
-  const tail = mk(ps[0]); tail.classList.add('cTail'); f.appendChild(tail);
-  /* başta, sondaki kutunun kopyası durur: sayfa ilk kutudan başlasın */
-  const top0 = ps[0].offsetTop - f.offsetTop; if (f.scrollTop < top0 - 2) feedJump(f, top0);
-  if (f.dataset.loop) return; f.dataset.loop = '1';
-  let t = null;
-  const fix = () => {
-    const h = f.querySelector(':scope > .cHead'), tl = f.querySelector(':scope > .cTail'); if (!h || !tl) return;
-    const real = [...f.children].filter(p => p.classList.contains('post') && !p.classList.contains('clone'));
-    if (Math.abs(f.scrollTop - (tl.offsetTop - f.offsetTop)) < 6) feedJump(f, real[0].offsetTop - f.offsetTop);
-    else if (Math.abs(f.scrollTop - (h.offsetTop - f.offsetTop)) < 6) feedJump(f, real[real.length - 1].offsetTop - f.offsetTop);
+  const f = $(id); if (!f || !LOOPF.includes(id) || f.dataset.loop) return; f.dataset.loop = '1';
+  let K = [], H = 0, Y = 0, hed = 0, sar = false, an = 0, g = null, el = 0, t = null;   // kutular, boyları, bulunulan yer, gidilen yer (px; döngüde sınırsız sayılır), ilk kutu altta mı, süren geçiş, parmak, son dokunma
+  const sira = y => { const n = K.length; return ((Math.round(y / H) % n) + n) % n; };
+  /* sınırsız sayılan yeri gerçek yere çevirir; son kutuyla ilk kutunun arasındaysa ilk kutu sonuncunun altına yerleşir */
+  const koy = y => { const T = K.length * H, p = ((y % T) + T) % T, s = p > T - H + .5; Y = y; if (s !== sar) { sar = s; K[0].style.transform = s ? `translateY(${T}px)` : ''; } f.scrollTop = p; };
+  const birak = () => { if (an) cancelAnimationFrame(an); an = 0; g = null; if (sar && K[0]) K[0].style.transform = ''; sar = false; f.style.scrollSnapType = f.style.scrollBehavior = ''; };
+  f._birak = birak; f._hedef = () => an || (g && g.biz) ? K[sira(hed)] : null;
+  /* geçişe hazırlan; süren bir geçiş varsa bulunduğu yerden devam edilir (art arda hızlı kaydırınca takılmaz) */
+  const hazir = () => { if (an) { cancelAnimationFrame(an); an = 0; return true; } K = [...f.children].filter(p => p.classList.contains('post')); H = f.clientHeight; if (K.length < 2 || !H) return false; Y = f.scrollTop; hed = Math.round(Y / H) * H; f.style.scrollSnapType = 'none'; f.style.scrollBehavior = 'auto'; return true; };
+  /* yon kutu ilerle (0: yerine otur); hiz: parmağın bırakıldığı andaki hızı (px/ms), yoksa yumuşak başlayıp biter */
+  const git = (yon, hiz) => {
+    hed += yon * H; if (yon) feedMark(id, +K[sira(hed)].dataset.day);
+    const y0 = Y, yol = hed - y0, ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : hiz == null ? 420 : Math.max(200, Math.min(340, 3 * Math.abs(yol) / Math.max(.1, Math.abs(hiz)))); let t0 = null;
+    const adim = z => { if (t0 === null) t0 = z; const u = ms ? Math.min(1, (z - t0) / ms) : 1; if (u >= 1) { koy(hed); birak(); return; } koy(y0 + yol * (hiz != null ? 1 - Math.pow(1 - u, 3) : u < .5 ? 4 * u * u * u : 1 - Math.pow(2 - 2 * u, 3) / 2)); an = requestAnimationFrame(adim); };
+    an = requestAnimationFrame(adim);
   };
-  f.addEventListener('scroll', () => { clearTimeout(t); t = setTimeout(fix, 140); }, { passive: true });
+  f._cevir = yon => { if ((g && g.biz) || !hazir()) return false; git(yon); return true; };
+  f.addEventListener('touchstart', e => {
+    const p = e.touches[0]; el = Date.now(); if (e.touches.length > 1) { const b = g && g.biz; g = null; if (b) git(0, 1); return; }
+    g = { x: p.clientX, y: p.clientY, y0: p.clientY, biz: false, yan: false, iz: [[e.timeStamp, p.clientY]] };
+    if (an && hazir()) { g.biz = g.yak = true; g.Y = Y; g.alt = hed - H; g.ust = hed + H; }   // geçiş sürerken dokunuldu: olduğu yerde durur, parmağı izler
+  }, { passive: true });
+  f.addEventListener('touchmove', e => {
+    el = Date.now(); if (!g) return; const p = e.touches[0], dx = p.clientX - g.x, dy = p.clientY - g.y0;
+    if (!g.biz && !g.yan) {
+      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;   // dokunma payı: düğmeye basarken parmak titreyebilir
+      const yon = dy < 0 ? 1 : -1;
+      if (Math.abs(dx) > Math.abs(dy)) { if (yanKayar(e.target, f)) { g = null; return; } g.yan = true; }   // yana kaydırma sekme değiştirir (aşağıda)
+      else if (!e.cancelable || icKayar(e.target, f, yon) || e.target === document.activeElement || !hazir()) { g = null; return; }   // önce kutunun içi kayar
+      else { const ters = icKayar(e.target, f, -yon); g.biz = true; g.Y = Y; g.y = p.clientY; g.alt = hed - (ters && yon > 0 ? 0 : H); g.ust = hed + (ters && yon < 0 ? 0 : H); }
+    }
+    if (e.cancelable) e.preventDefault(); if (g.yan) return;
+    g.iz.push([e.timeStamp, p.clientY]); if (g.iz.length > 5) g.iz.shift();
+    koy(Math.max(g.alt, Math.min(g.ust, g.Y - (p.clientY - g.y))));
+  }, { passive: false });
+  const kaldir = e => {
+    const G = g; g = null; el = 0; if (!G || !G.biz) return;
+    const p = e.changedTouches && e.changedTouches[0], son = G.iz[G.iz.length - 1], ilk = G.iz[0], yol = p ? G.y0 - p.clientY : 0, yan = p ? Math.abs(p.clientX - G.x) : 0, d = Y - hed;
+    const hiz = e.type === 'touchcancel' || e.timeStamp - son[0] > 90 || son[0] - ilk[0] < 1 ? 0 : (ilk[1] - son[1]) / (son[0] - ilk[0]), yon = Math.sign(yol);
+    if (yan > 70 && yan > Math.abs(yol) * 1.6) git(0, 1);   // aslında yana kaydırmış: sekme değişecek
+    else if (Math.abs(hiz) > .3 && Math.abs(yol) > 18 && Math.sign(hiz) === yon) git(hed + yon * H >= G.alt && hed + yon * H <= G.ust ? yon : 0, hiz);   // hızlı kaydırma
+    else git(Math.abs(d) > H * (G.yak ? .5 : .3) ? Math.sign(d) : 0, .6);   // yavaş çekip bırakma: yakın olana oturur
+  };
+  f.addEventListener('touchend', kaldir); f.addEventListener('touchcancel', kaldir);
+  /* tarayıcı kendisi kaydırdıysa (klavye, ekran okuyucu) iki kutunun arasında kalmasın */
+  const otur = () => {
+    if (an || !f.clientHeight) return; if (el && Date.now() - el < 3000) { t = setTimeout(otur, 160); return; }   // parmak hâlâ ekranda
+    const ae = document.activeElement, h = f.clientHeight; if (ae && ae.tagName === 'INPUT' && f.contains(ae)) return;
+    if (Math.abs(f.scrollTop - Math.round(f.scrollTop / h) * h) > 1.5 && hazir()) git(0, .8);
+  };
+  f.addEventListener('scroll', () => { if (an || (g && g.biz)) return; clearTimeout(t); t = setTimeout(otur, 160); }, { passive: true });
+  f.addEventListener('focusout', () => { clearTimeout(t); t = setTimeout(otur, 300); });   // yazı kutusundan çıkınca (yazarken yer değiştirilmez)
   /* bilgisayarda fare tekerleği: her tekerlek hareketi tam bir kutu ilerler (yarım kayıp geri sekme yok); kutunun içi kayabiliyorsa önce içi kayar */
-  let acc = 0, lock = false, last = 0, rel = null, tgt = null, tAt = 0;
+  let acc = 0, lock = false, rel = null;
   f.addEventListener('wheel', e => {
     if (e.ctrlKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
     const dy = e.deltaY * (e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? f.clientHeight : 1);
-    for (let el = e.target; el && el !== f; el = el.parentElement) {
-      const o = getComputedStyle(el).overflowY;
-      if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 2) {
-        if ((dy > 0 && el.scrollTop + el.clientHeight < el.scrollHeight - 2) || (dy < 0 && el.scrollTop > 2)) return;
-      }
-    }
+    if (icKayar(e.target, f, dy > 0 ? 1 : -1)) return;
     e.preventDefault();
-    const now = performance.now(); clearTimeout(rel);
-    rel = setTimeout(() => { lock = false; acc = 0; }, 200);
-    if (lock) { last = now; return; }
+    clearTimeout(rel); rel = setTimeout(() => { lock = false; acc = 0; }, 200);
+    if (lock) return;
     acc += dy; if (Math.abs(acc) < 40) return;
-    lock = true; last = now; const dir = acc > 0 ? 1 : -1; acc = 0;
-    const ps = [...f.children].filter(p => p.classList.contains('post')); if (!ps.length) return;
-    const base = tgt != null && now - tAt < 600 ? tgt : f.scrollTop;
-    let i = 0, bd = 1e9; ps.forEach((p, k) => { const d = Math.abs(p.offsetTop - f.offsetTop - base); if (d < bd) { bd = d; i = k; } });
-    const to = ps[Math.max(0, Math.min(ps.length - 1, i + dir))];
-    tgt = to.offsetTop - f.offsetTop; tAt = now;
-    f.scrollTo({ top: to.offsetTop - f.offsetTop, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    lock = true; const yon = acc > 0 ? 1 : -1; acc = 0; f._cevir(yon);
   }, { passive: false });
-  if ('onscrollend' in f) f.addEventListener('scrollend', fix);
 }
+/* klavye: ok ve sayfa tuşları da bir kutu ilerletir */
+document.addEventListener('keydown', e => {
+  const yon = { ArrowDown: 1, PageDown: 1, ArrowUp: -1, PageUp: -1 }[e.key]; if (!yon || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || document.querySelector('.scrim.open, .oyPlay, #tur') || (e.target.closest && e.target.closest('input, textarea, select, [contenteditable], #talV'))) return;
+  const f = LOOPF.map($).find(x => x && x.offsetParent); if (!f || !f._cevir) return; const k = f.children[Math.round(f.scrollTop / f.clientHeight)], ic = k && k.querySelector('.day');
+  if (ic && icKayar(ic, f, yon)) { ic.scrollBy({ top: yon * ic.clientHeight * (e.key[0] === 'P' ? .85 : .25), behavior: 'smooth' }); e.preventDefault(); return; }
+  if (f._cevir(yon)) e.preventDefault();
+});
 function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
   /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
@@ -517,37 +557,42 @@ function feedSize(id) {
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   /* alttaki sekme çubuğunun kapladığı yükseklik (yüzen çubukta alttaki boşluk dahil; yandaki çubukta 0) */
   const tbH = tb && tb.offsetHeight ? Math.max(0, innerHeight - tb.getBoundingClientRect().top) : 0;
-  const boy = Math.max(innerHeight < 560 ? 180 : 360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10), ob = boy + '|' + innerWidth + '|' + innerHeight;
+  const boy = Math.floor(Math.max(innerHeight < 560 ? 180 : 360, innerHeight - top - (tbH > innerHeight / 2 ? 0 : tbH) - 10)), ob = boy + '|' + innerWidth + '|' + innerHeight;
   if (f._ob !== ob || f.style.height !== f._oh) {   /* aynı yer için yeniden yazıp düzeni bozma */
+    const kac = LOOPF.includes(id) ? [...f.children].indexOf(bakilan(f)) : -1;
     f.style.height = boy + 'px';
-    /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt */
-    const over = document.scrollingElement.scrollHeight - innerHeight;
+    /* sayfa da kaymasın: altta kalan öğeler varsa akışı o kadar kısalt. Gövdenin kendi boyu ölçülür: belgenin kayma boyuna eski Safari'de kutuların
+       ekranda görünmeyen içi de katılıyor, açık Kitaplık'ta ve öğrencinin Kitaplık'ında kutu 300 piksele düşüyordu */
+    const over = Math.ceil(document.body.getBoundingClientRect().bottom + scrollY - innerHeight);
     if (over > 0) f.style.height = Math.max(innerHeight < 560 ? 160 : 300, f.offsetHeight - over) + 'px';
     f._ob = ob; f._oh = f.style.height;
+    if (kac > 0) feedJump(f, kac * f.clientHeight);   /* boy değişince bakılan kutu yerinde kalsın */
   }
   if (id === 'tFeed' || id === 'sFeed') fitPosts(f);
-  /* döngü kopyası en üstte görünmesin: sayfa açılınca ilk gerçek kutudan başla */
-  { const h = f.querySelector(':scope > .cHead'); if (h && f.scrollTop < 2 && h.nextElementSibling) feedJump(f, h.nextElementSibling.offsetTop - f.offsetTop); }
+  if (id === 'kFeed' || id === 'skFeed') kOlc();
   placeBars();
 }
 /* çok dersli günler: kutu reels sayfasına sığana kadar yazıları küçült */
 const fitM = new Map(), satir = (p, i) => ['--lk', '--lo'].forEach((a, j) => { const n = [[1, 1], [2, 1], [2, 2], [3, 3]][i][j]; if (n > 1) p.style.setProperty(a, n); else p.style.removeProperty(a); });
+/* iOS 15 ve öncesi yazıyı kutunun genişliğine göre küçültemez: genişlik ders kutusundan ölçülüp verilir (app.css, --sw) */
+const KUTUYA = !!(window.CSS && CSS.supports && CSS.supports('width:1cqi'));
+const slotGen = p => { if (KUTUYA) return; const s = p.querySelector('.slot .t.tn'), k = s && s.closest('.slot'); if (!k || !k.clientWidth) return; const c = getComputedStyle(k); p.style.setProperty('--sw', Math.floor(k.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)) + 'px'); };
 function fitPosts(f) {
   const H = f.clientHeight, W = f.clientWidth, yz = document.fonts ? document.fonts.status : ''; if (!H) return;
   [...f.children].forEach(p => {
     const d = p.querySelector('.day'), im = [H, W, yz, innerWidth, d ? d.innerHTML.replace(/ (sel|done|cancel|hit|dim)\b/g, '') : ''].join('|');
     let l = fitM.get(im);
     if (l == null) {   /* ilk kez görülen içerik: sığana kadar kademe kademe küçült, sonucu hatırla */
-      p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5'); satir(p, 0);
+      p.classList.remove('d1', 'd2', 'd3', 'd4', 'd5'); satir(p, 0); slotGen(p);
       const over = () => p.scrollHeight > H + 1 || (d && d.scrollHeight > d.clientHeight + 1);
-      for (l = 0; l < (innerWidth <= 380 ? 3 : 4) && over();) p.classList.add('d' + ++l);   /* dar telefonda üç sütun yapılmaz: adlar ortadan bölünürdü */
-      if (l === 4 && over()) { p.classList.remove('d4'); l = 3; }   /* üç sütun da yetmiyorsa kutunun içi zaten kayacak: okunaklı iki sütunda kalsın */
+      for (l = 0; l < (innerWidth <= 380 ? 3 : 4) && over();) { p.classList.add('d' + ++l); slotGen(p); }   /* dar telefonda üç sütun yapılmaz: adlar ortadan bölünürdü */
+      if (l === 4 && over()) { p.classList.remove('d4'); l = 3; slotGen(p); }   /* üç sütun da yetmiyorsa kutunun içi zaten kayacak: okunaklı iki sütunda kalsın */
       /* kısaltılan konu ve ödev yazısı: kutuda ne kadar yer varsa o kadar satır (3+3, 2+2, 2+1, 1+1) */
       let ls = 0; if (l >= 3) for (ls = 3; ls > 0; ls--) { satir(p, ls); if (!over()) break; }
       satir(p, ls); if (fitM.size > 60) fitM.clear(); fitM.set(im, [l, ls]); return;
     }
     for (let n = 1; n <= 5; n++) p.classList.toggle('d' + n, n <= l[0]);
-    satir(p, l[1]);
+    satir(p, l[1]); slotGen(p);
   });
 }
 /* sağdaki düğmeler: yer varsa kutunun hemen sağına */
@@ -578,7 +623,7 @@ function placeBars() {
     const hr = h1.getBoundingClientRect(), fe = $(PFEED[page]), fr = fe && fe.offsetParent ? fe.getBoundingClientRect() : sec.getBoundingClientRect();
     /* ⋯ her sekmede aynı dikey hizada: yan düğmelerin sütunu (kutunun 14px sağı, 48px genişlik); yer yoksa kutunun sağ köşesi */
     let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; }
-    else { const card = sec.querySelector('.post:not(.clone)>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr;
+    else { const card = sec.querySelector('.post>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr;
       /* sekme kayarken ölçülse de son yeri: kaymayı çıkar */
       let tx = 0; try { const tr = fe ? getComputedStyle(fe).transform : 'none'; if (tr && tr !== 'none') tx = new DOMMatrixReadOnly(tr).m41; } catch (e) {}
       const right = cr.right - tx; x = right + 61.5 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
@@ -590,7 +635,8 @@ try { document.fonts.ready.then(() => ['tFeed', 'sFeed'].forEach(feedSize)); } c
 let pbT = null;
 document.addEventListener('scroll', e => { if (e.target && e.target.classList && e.target.classList.contains('feed')) { clearTimeout(pbT); pbT = setTimeout(placeBars, 120); } }, true);
 function feedInit(id) {
-  feedLoop(id); feedBars(id); { const fp = $(id) && $(id).querySelector(':scope > .post:not(.clone)'); feedMark(id, fp ? +fp.dataset.day : 0); }
+  { const f = $(id); if (f && f._birak) f._birak(); }
+  feedLoop(id); feedBars(id); { const fp = $(id) && $(id).querySelector(':scope > .post'); feedMark(id, fp ? +fp.dataset.day : 0); }
   feedSize(id); requestAnimationFrame(() => feedSize(id));
   const f = $(id); if (!f || !('IntersectionObserver' in window)) return;
   if (feedObs[id]) feedObs[id].disconnect();
@@ -881,7 +927,7 @@ $('edF').addEventListener('submit', e => {
 });
 $('edC').onclick = () => { const k = cur, n = slots[k] && slots[k].name; close(); write(k, null, (n || 'Saat') + ' kaldırıldı'); };
 $('edN').addEventListener('input', () => $('edE').textContent = ''); $('edT2').addEventListener('input', () => $('edE').textContent = '');
-$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const rp = [...f.children].filter(p => !p.classList.contains('clone')), k = rp.findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +rp[k].dataset.day); });
+$('q').addEventListener('input', () => { render(); const f = $('tFeed'); if (!f || !$('q').value.trim()) return; const rp = [...f.children], k = rp.findIndex(p => p.querySelector('.slot.hit')); if (k >= 0) feedGo('tFeed', +rp[k].dataset.day); });
 $('hideB').onclick = () => { hide = !hide; try { localStorage.setItem('krcHide', hide ? '1' : '0'); } catch (e) {} render(); };
 
 /* pencereler hep en üstten açılır; bir önceki açılışta kaydırılan yerde kalmaz */
@@ -1046,7 +1092,7 @@ function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && noPay())) p = 'prog';
   let slide = 0; { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) slide = (b - a + ks.length) % ks.length <= ks.length / 2 ? 48 : -48; }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
-  clearTimeout(showPage.t); showPage.t = setTimeout(() => { placeBars(); requestAnimationFrame(placeBars); }, 340);
+  clearTimeout(showPage.t); showPage.t = setTimeout(() => { feedSize(PFEED[p]); placeBars(); requestAnimationFrame(placeBars); }, 340);
   page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
   if (p === 'home') renderHome();
   if (p === 'kos') renderKos();
@@ -1224,7 +1270,7 @@ function toggleSave(id) {
   Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
-document.addEventListener('click', e => { const t = e.target.closest('.bk[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children].filter(x => !x.classList.contains('clone'))[+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); const d = t.dataset.sub && [...p.querySelectorAll('.grp.lv1')].find(x => x.dataset.sub === t.dataset.sub); if (d) d.open = true; const L0 = p.querySelector('.lpage'); if (L0) L0.scrollTop = 0; f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
+document.addEventListener('click', e => { const t = e.target.closest('.bk[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children][+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); const d = t.dataset.sub && [...p.querySelectorAll('.grp.lv1')].find(x => x.dataset.sub === t.dataset.sub); if (d) d.open = true; const L0 = p.querySelector('.lpage'); if (L0) L0.scrollTop = 0; if (f._birak) f._birak(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
 /* bir kitap açılınca öteki kitaplar rafa döner */
 document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.lpage > .fgrid > .grp.lv1')) [...d.parentElement.children].forEach(x => { if (x !== d) x.open = false; }); }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
@@ -2028,7 +2074,7 @@ function renderPay() {
   const list = payStudents();
   /* yeniden çizince en başa dönmesin: ekranda hangi öğrenci varsa ona geri dön */
   let keepSid = null; const of = $('payFeed');
-  if (of && of.children.length && of.clientHeight) { const i = Math.round(of.scrollTop / of.clientHeight); const c = of.children[Math.min(i, of.children.length - 1)]; const sec = c && c.querySelector('.ppage'); keepSid = sec ? sec.dataset.sid : null; }
+  { const c = bakilan(of), sec = c && c.querySelector('.ppage'); keepSid = sec ? sec.dataset.sid : null; }
   let exp = 0, got = 0, paidN = 0, feeN = 0, doneAll = 0;
   const rows = list.map(([k, name]) => {
     if (isPeriod(k)) { doneAll += doneOf(k); return periodCard(k, name, list.findIndex(x => x[0] === k), H); }
@@ -2058,7 +2104,7 @@ function renderPay() {
   $('payL').innerHTML = rows.length ? `<div class="feed" id="payFeed">${rows.join('')}</div>` : '<div class="blank">Henüz öğrenci yok. Ders programına öğrenci ekleyince burada görünür.</div>';
   if (rows.length) {
     const f = $('payFeed');
-    const go = () => { const sec = keepSid && [...f.querySelectorAll('.post:not(.clone) .ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; const post = sec.closest('.post'); const sb0 = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = post.offsetTop - f.offsetTop; f.style.scrollBehavior = sb0; };
+    const go = () => { const sec = keepSid && [...f.querySelectorAll('.post .ppage')].find(x => x.dataset.sid === keepSid); if (!sec) return; feedJump(f, sec.closest('.post').offsetTop - f.offsetTop); };
     go(); feedInit('payFeed'); go(); requestAnimationFrame(go);
   }
 }
@@ -2346,11 +2392,14 @@ function tmTick() {
   if (KT.run && KT.mode !== 'kron' && Date.now() >= KT.end) { tmDone(); return; }
   const ms = tmLeft(), txt = fmtT(ms), tot = tmTotal();
   const pct = KT.mode === 'kron' ? (ms / 1000 % 60) / 60 : tot ? 1 - ms / tot : 0;
-  document.querySelectorAll('.kTime').forEach(e => { if (e.textContent !== txt) e.textContent = txt; });
+  document.querySelectorAll('.kTime').forEach(e => { if (e.textContent !== txt) { e.textContent = txt; if (e.dataset.n) e.dataset.n = txt.length; } });
   document.querySelectorAll('.kRing').forEach(e => e.style.setProperty('--p', Math.max(0, Math.min(1, pct)).toFixed(4)));
   document.querySelectorAll('.kosL').forEach(e => { const t = KT.run ? txt : 'Koş'; if (e.textContent !== t) e.textContent = t; });
 }
 setInterval(tmTick, 250);
+/* halkanın çapı: bulunduğu kutuya sığan en büyük daire. Rakamlar da bu çapa göre yazılır (app.css, --d): eski iPhone'larda yazı kutuya göre
+   boyutlanamadığı için halka küçülünce rakamlar kesiliyordu */
+function kOlc() { document.querySelectorAll('.kHl').forEach(k => { const b = Math.floor(Math.min(k.clientWidth, k.clientHeight)); if (b > 0) { k.style.setProperty('--d', b + 'px'); k.classList.toggle('kk', b < 132); } }); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) tmTick(); });
 function kosCard() {
   const ex = EXAMS.map(x => { const n = daysTo(x.d), past = n < 0;
@@ -2363,8 +2412,8 @@ function kosCard() {
   const set = mode === 'pomo' ? `<div class="kSet"><label>Çalışma <input class="kIn" data-kset="work" inputmode="numeric" value="${KT.work}" ${run ? 'disabled' : ''}> dk</label><label>Mola <input class="kIn" data-kset="brk" inputmode="numeric" value="${KT.brk}" ${run ? 'disabled' : ''}> dk</label></div><div class="kRounds">Bugün ${KT.rounds} pomodoro 🍅</div>`
     : mode === 'sure' ? `<div class="kSet"><label>Süre <input class="kIn" data-kset="sure" inputmode="numeric" value="${KT.sure}" ${run ? 'disabled' : ''}> dk</label></div><div class="kChips">${[10, 20, 30, 40, 60, 90].map(m => `<button type="button" data-kq="${m}" ${run ? 'disabled' : ''}>${m} dk</button>`).join('')}</div>` : '';
   return `<div class="kTop">${ex}</div>
-    <div class="kTimer"><div class="kSeg" role="group" aria-label="Zamanlayıcı türü">${seg}</div>
-      <div class="kRing" role="timer" aria-live="off"><div class="kIn2"><small>${lbl}</small><b class="kTime">${fmtT(tmLeft())}</b></div></div>
+    <div class="kTimer" data-m="${mode}"><div class="kSeg" role="group" aria-label="Zamanlayıcı türü">${seg}</div>
+      <div class="kHl"><div class="kRing" role="timer" aria-live="off"><div class="kIn2"><small>${lbl}</small><b class="kTime" data-n="${fmtT(tmLeft()).length}">${fmtT(tmLeft())}</b></div></div></div>
       <div class="kBtns"><button type="button" class="btn" data-ka="${run ? 'pause' : 'start'}">${run ? '⏸ Duraklat' : paused ? '▶ Devam' : '▶ Başlat'}</button><button type="button" class="btn sec" data-ka="reset">↺ Sıfırla</button>${mode === 'pomo' ? `<button type="button" class="btn sec" data-ka="skip">⏭ Geç</button>` : ''}</div>
       ${set}</div>`;
 }
@@ -2401,7 +2450,7 @@ function renderKos() {
   const keep = $('kFeed') && $('kFeed').querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="kFeed"><div class="post" data-day="0"><section class="day hpage kpage">${kosCard()}</section>${poster('Hedefe koş', 'Koş')}</div></div>`;
   const nd = $('kFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
-  feedSize('kFeed'); tmTick();
+  feedSize('kFeed'); kOlc(); tmTick();
   if (!$('tabHome') || !$('tabHome').hidden) try { renderHome(); } catch (e) {}
 }
 document.addEventListener('click', e => {
@@ -2463,7 +2512,7 @@ const curSub = async () => (await navigator.serviceWorker.ready).pushManager.get
 const nMsg = (err, ok) => { $('nE').textContent = err || ''; $('nOk').hidden = !ok; $('nOk').textContent = ok || ''; };
 $('notifB').onclick = async () => {
   nMsg(); $('nScrim').classList.add('open');
-  if (!pushOk) { $('nOn').disabled = $('nSave').disabled = true; nMsg('Bu tarayıcı bildirimleri desteklemiyor. Uygulamayı Chrome ile açmayı deneyin.'); return; }
+  if (!pushOk) { $('nOn').disabled = $('nSave').disabled = true; nMsg(isIOS ? 'iPhone’da bildirim için iOS 16.4 ya da üstü gerekir ve uygulama ana ekrana eklenip oradan açılmalıdır.' : 'Bu tarayıcı bildirimleri desteklemiyor. Uygulamayı Chrome ile açmayı deneyin.'); return; }
   let on = false, t = '08:00';
   try { const sub = await curSub(); if (sub && sb) { const r = await sb.from('push_subs').select('notify_time').eq('endpoint', sub.endpoint).maybeSingle(); if (r.data) { on = true; t = r.data.notify_time; } } } catch (e) {}
   $('nOn').checked = on; $('nT').value = t; $('nTest').hidden = !on;
@@ -3060,7 +3109,7 @@ start();
   const gor = e => { if (!e || !e.isConnected) return false; const k = kirp(e); return k.w > 4 && k.h > 4 && k.w * k.h > Math.min(k.tam * 0.6, 12000); };
   const ilk = s => [...document.querySelectorAll(s)].find(gor);
   /* istenen öğe ekranda değilse kutuyu onun bulunduğu güne getirir */
-  const getir = s => { let e = ilk(s); if (e) return e; e = document.querySelector('#tFeed > .post:not(.clone) ' + s.replace(/^#tFeed /, '')); const p = e && e.closest('.post'), f = $('tFeed'); if (p && f) { const b = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = p.offsetTop - f.offsetTop; f.style.scrollBehavior = b; const d = e.closest('.day'); if (d && !gor(e)) d.scrollTop = Math.max(0, e.offsetTop - 80); } return ilk(s); };
+  const getir = s => { let e = ilk(s); if (e) return e; e = document.querySelector('#tFeed > .post ' + s.replace(/^#tFeed /, '')); const p = e && e.closest('.post'), f = $('tFeed'); if (p && f) { const b = f.style.scrollBehavior; f.style.scrollBehavior = 'auto'; f.scrollTop = p.offsetTop - f.offsetTop; f.style.scrollBehavior = b; const d = e.closest('.day'); if (d && !gor(e)) d.scrollTop = Math.max(0, e.offsetTop - 80); } return ilk(s); };
   const SEK = dok ? 'Alttaki düğmelere dokunun ya da parmağınızı <b>sağa sola kaydırın</b>, sekmeler arasında geçin.' : 'Alttaki düğmelerle sekmeler arasında geçin. Telefon ve tablette <b>sağa sola kaydırarak</b> da geçilir.';
   const YUK = dok ? '<b>Yukarı ya da aşağı kaydırın</b>, haftanın öteki günlerini görün.' : 'Fare tekerleğiyle <b>yukarı aşağı gidin</b>, haftanın öteki günlerini görün.';
   const adimlar = () => {

@@ -46,6 +46,15 @@ BOZ = [
     ('tbar', 'Düzenle düğmesi başka dosyayı açıyor', 'app.js', "toast((n.teacher || 'Başka bir öğretmen') + ' paylaştı; bu dosyayı düzenleyemezsiniz.'); return; } openNote(n); return; }", "return; } openNote(C.list()[C.list().length - 1]); return; }"),
     ('fgrid', 'kapaklar telefonda saklanmıyor', 'app.js', 'localStorage.setItem(THK, JSON.stringify(o)); return;', "localStorage.setItem(THK, '{}'); return;"),
     ('homepage', 'eski tarayıcıda Ana Sayfa başlıkları sola yapışıyor', 'app.css', 'button{align-items:normal}', 'button{align-items:flex-start}'),
+    ('loop', 'son günden sonra ilk güne geçilmiyor', 'app.js', 'p = ((y % T) + T) % T,', 'p = Math.max(0, Math.min(T - H, y)),'),
+    ('loop', 'ok tuşlarıyla gün değişmiyor', 'app.js', '  if (f._cevir(yon)) e.preventDefault();\n', ''),
+    ('mobil dongu ogretmen', 'hızlı kaydırınca kaydırma yutuluyor', 'app.js', 'const hazir = () => { if (an) { cancelAnimationFrame(an); an = 0; return true; }', 'const hazir = () => { if (an) return false;'),
+    ('mobil dongu ogretmen', 'ilk kutu döngüden sonra yerine dönmüyor', 'app.js', "K[0].style.transform = s ? `translateY(${T}px)` : '';", "if (s) K[0].style.transform = `translateY(${T}px)`;"),
+    ('mobil dongu ogrenci', 'kutunun içi kaymadan sonraki kutuya geçiliyor', 'app.js', 'const icKayar = (el, son, yon) => { for', 'const icKayar = (el, son, yon) => { return false; for'),
+    ('mobil iphone', 'küçük düğmelerde simge sağa kaçıyor', 'app.css', 'button{align-items:normal;padding:1px 6px}', 'button{align-items:normal}'),
+    ('mobil iphone', 'sayaç rakamları halkadan taşıyor', 'app.css', '.kIn2 .kTime{font-size:calc(var(--d) * .25)', '.kIn2 .kTime{font-size:calc(var(--d) * .36)'),
+    ('mobil iphone', 'kutular ekranı doldurmuyor', 'app.js', '(tbH > innerHeight / 2 ? 0 : tbH) - 10))', '(tbH > innerHeight / 2 ? 0 : tbH) - 210))'),
+    ('mobil iphone', 'uzun başlık “…” ile kesiliyor', 'app.css', 'font-size:clamp(16px,calc((100vw - var(--yan,98px)) / var(--w,1)),clamp(24px,5.2vw,32px))', 'font-size:clamp(24px,5.2vw,32px)'),
     ('fgrid', 'kapaklar program verisinin içine yazılıyor', 'app.js', 'notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees,', 'notes, fees,'),
 ]
 def kos(kopya, test):

@@ -356,20 +356,24 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width': 400, 'height': 860}); dur()
         print('sweep bad', bad); assert not bad
     elif MODE == 'loop':
-        pg.click('#tabbar button[data-page="prog"]'); dur()
-        pg.evaluate("const f=document.getElementById('tFeed'); f.style.scrollBehavior='auto'; const ps=f.querySelectorAll(':scope > .post:not(.clone)'); f.scrollTop=ps[ps.length-1].offsetTop-f.offsetTop"); dur()
-        end = pg.evaluate("document.getElementById('tFeed').scrollTop")
-        pg.evaluate("const f=document.getElementById('tFeed'); f.scrollTop=f.scrollHeight")
-        dur()
-        back = pg.evaluate("document.getElementById('tFeed').scrollTop")
-        clones = pg.evaluate("document.querySelectorAll('#tFeed > .clone').length")
-        print('loop end', end, '-> after', back, 'clones', clones)
-        first = pg.evaluate("(() => { const f=document.getElementById('tFeed'); return f.querySelector(':scope > .post:not(.clone)').offsetTop - f.offsetTop; })()")
-        assert end > 100 and abs(back - first) < 6 and clones == 2
-        pg.evaluate("document.getElementById('tFeed').scrollTop = 0"); dur()
-        rev = pg.evaluate("document.getElementById('tFeed').scrollTop")
-        print('reverse ->', rev, 'last real', end)
-        assert abs(rev - end) < 6
+        # bilgisayarda döngü: fare tekerleği ve klavyeyle son günden ilkine, ilk günden sonuncusuna geçilir. Kopya kutu yoktur: varılan kutu gerçektir
+        pg.click('#tabbar button[data-page="prog"]'); sekmede('prog'); durdu('tFeed', 0, 'açılışta'); dur()
+        gun = pg.eval_on_selector_all('#tFeed > .post', 'e => e.map(p => p.dataset.day)'); n = len(gun); assert n > 2 and len(set(gun)) == n, 'aynı gün iki kez çizilmiş: %s' % gun
+        k = pg.evaluate("() => { const r = document.getElementById('tFeed').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }"); pg.mouse.move(*k)
+        def var(i, ne): durdu('tFeed', i % n, ne); dur(); esit(ne + ': durduğu gün, üstteki çizgi, yerinden oynamış kutu', [pg.evaluate(DURAN, 'tFeed'), cubuk('tFeed'), pg.evaluate("[...document.querySelectorAll('#tFeed > .post')].filter(p => p.style.transform).length")], [i % n, i % n + 1, 0])
+        for ad, ileri, geri in [('tekerlek', lambda: pg.mouse.wheel(0, 120), lambda: pg.mouse.wheel(0, -120)), ('ok tuşu', lambda: pg.keyboard.press('ArrowDown'), lambda: pg.keyboard.press('ArrowUp')), ('sayfa tuşu', lambda: pg.keyboard.press('PageDown'), lambda: pg.keyboard.press('PageUp'))]:
+            for i in range(1, n + 2): ileri(); var(i, ad + ' ileri')
+            for i in range(n, -2, -1): geri(); var(i, ad + ' geri')
+            ileri(); var(0, ad + ' yeniden ilk gün')
+        # klavye art arda: önceki geçişin bitmesi beklenmez, tuş sayısı kadar kutu ilerler
+        for _ in range(n + 1): pg.keyboard.press('ArrowDown'); pg.wait_for_timeout(60)   # geçişin ortasına denk gelsin diye sabit süre
+        var(n + 1, 'art arda ok tuşu')
+        # yazı yazarken ve pencere açıkken ok tuşları günü değiştirmez
+        pg.focus('#q'); pg.keyboard.press('ArrowDown'); var(n + 1, 'arama kutusundayken')
+        # varılan kutudaki derse dokununca açılır
+        g = pg.evaluate("() => [...document.querySelectorAll('#tFeed > .post')].findIndex(p => p.querySelector('.slot.f'))"); pg.evaluate("document.activeElement.blur()")
+        for i in range(2, g % n + n + 1): pg.keyboard.press('ArrowDown'); var(i, 'derse giderken')
+        pg.click('#tFeed > .post >> nth=%d >> .slot.f >> nth=0 >> .nm' % g); pg.wait_for_selector('#scrim.open'); pg.keyboard.press('ArrowDown'); pg.click('#edX2'); pg.wait_for_selector('#scrim', state='hidden'); var(g, 'ders penceresi kapanınca'); print('loop ok', n, 'gün')
         # sağa-sola: son sekmeden ilk sekmeye
         pg.click('#tabbar button[data-page="pay"]'); dur()
         pg.evaluate("(() => { const t = (x, type) => { const tt = new Touch({identifier: 1, target: document.body, clientX: x, clientY: 300}); document.body.dispatchEvent(new TouchEvent(type, {touches: type === 'touchend' ? [] : [tt], changedTouches: [tt], bubbles: true})); }; t(300, 'touchstart'); t(100, 'touchend'); })()")

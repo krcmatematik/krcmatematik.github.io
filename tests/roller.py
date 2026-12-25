@@ -2,7 +2,7 @@
 Telefon ve tablet öykünmesiyle açılır; sunucu sahtedir (sahte.py). Adlar uydurmadır."""
 import datetime, json, os, re
 from bekle import ZAMAN, dur, olsun
-from sahte import FAKE, sunucu
+from sahte import FAKE, KOK, sunucu
 G7 = ['pzt', 'sal', 'car', 'per', 'cum', 'cmt', 'paz']
 SAAT = {g: ['16:30-17:20', '17:30-18:20', '19:00-20:00'] for g in G7[:5]}; SAAT.update(cmt=['10:00-10:50', '11:00-11:50', '13:30-14:20', '15:30-16:20'], paz=[])
 AD = ['Ela', 'Kerem', 'Lina Nur', 'Özlem', 'Elif İnci', 'Muhammed Yusuf']
@@ -34,15 +34,33 @@ ROL = {
     'bagli_ogrenci': dict(kul=_ogr, db=_prf, rol='student', rpc={'student_view': ogrenciEkrani(2)}), 'bagsiz_ogrenci': dict(kul=_ogr, db=_prf, rol='student'),
     'ogrenci_linki': dict(kul=None, db={}, yol='?o=aaaa1111bbbb2222', rpc={'token_view': ogrenciEkrani(1)}), 'ziyaretci': dict(kul=None, db={}), 'oyunlar': dict(kul=None, db={}, yol='?oyunlar'), 'kitaplik': dict(kul=None, db={}, yol='?kitaplik'),
 }
-BOYUT = {'tel': (390, 844), 'kucuk': (360, 640), 'mini': (320, 568), 'buyuk': (430, 932), 'yatay': (844, 390), 'tab': (800, 1280), 'tabyatay': (1280, 800), 'ipad': (768, 1024), 'ipadyatay': (1024, 768), 'a9': (1340, 800)}
+# eski iPhone (iOS 15: iPhone 6s, 7, SE) taklidi. Bu telefonlarda olmayan özellikler CSS'ten çıkarılır, iPhone'un kendi düğme / kutu varsayılanları eklenir
+# (WebKit safari-613-branch, html.css, IOS_FAMILY). Sayfa yeni Chrome'da düzgün görünürken orada bozulabildiği için ayrıca denenir
+IOS = '''<style>:where(button,input[type=button],input[type=submit]){padding:0 1em;margin:2px;border:1px solid #1c1c1e;font:11px system-ui;background-color:#39393d;color:#0a84ff}
+:where(input:not([type=checkbox],[type=radio],[type=range],[type=file],[type=hidden]),textarea,select){border-radius:5px;border:1px solid #8d8d93;margin:2px;font:11px system-ui;padding:.2em .5em .3em}</style>
+<script>delete HTMLElement.prototype.inert; addEventListener('scrollend', e => e.stopImmediatePropagation(), true); { const s = CSS.supports.bind(CSS); CSS.supports = (...a) => /cq[wihb]|content-visibility|color-mix/.test(a.join(':')) ? false : s(...a); }</script>'''
+def eskit(css):
+    for bas in ('@supports (width:1cqi)', '@supports (color:color-mix(in srgb,red,blue))'):
+        while bas in css:
+            i = j = css.index(bas); d = 0
+            while True:
+                j += 1; d += (css[j] == '{') - (css[j] == '}')
+                if css[j] == '}' and d == 0: break
+            css = css[:i] + css[j + 1:]
+    css = css.replace('@supports (-webkit-touch-callout:none)', '@supports (color:red)').replace('@supports not (overflow:clip)', '@supports (color:red)')
+    return re.sub(r'(content-visibility|container-type|overscroll-behavior(-[xy])?|text-wrap|accent-color):[^;}]+;?|overflow(-[xy])?:clip;?', '', css)
+BOYUT = {'ip7plus': (414, 716), 'ip7': (375, 647), 'ipse': (320, 548), 'ip7safari': (375, 553), 'ip13safari': (390, 664), 'tel': (390, 844), 'kucuk': (360, 640), 'mini': (320, 568), 'buyuk': (430, 932), 'yatay': (844, 390), 'tab': (800, 1280), 'tabyatay': (1280, 800), 'ipad': (768, 1024), 'ipadyatay': (1024, 768), 'a9': (1340, 800)}
 _url = None
-def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek=''):
+def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek='', eski=False):
     """Rolün ekranını telefon / tablet gibi (dokunmatik, mobil görünüm) açar: tarayıcı, sayfa, hata listesi"""
     global _url; _url = _url or sunucu(); K = ROL[rol]; w, h = BOYUT.get(boyut, boyut)
     br = p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
     pg = br.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True, color_scheme='dark' if koyu else 'light', timezone_id='Europe/Istanbul', locale='tr-TR', service_workers='block').new_page()
     hata = []; pg.on('pageerror', lambda e: hata.append('HATA ' + str(e)[:300])); pg.on('console', lambda m: m.type == 'error' and not re.search('ERR_FAILED|Failed to load resource', m.text) and hata.append('KONSOL ' + m.text[:300])); pg.on('dialog', lambda d: d.accept())
     pg.route('**/*', lambda r: r.fulfill(status=200, content_type='application/javascript', body='') if '/lib/supabase.js' in r.request.url else r.continue_() if r.request.url.startswith((_url, 'data:', 'blob:')) else r.abort())
+    if eski:   # dosyalar diskten okunup değiştirilerek verilir
+        pg.route(re.compile('^' + re.escape(_url) + r'[^?]*\.css(\?|$)'), lambda r: r.fulfill(status=200, content_type='text/css; charset=utf-8', body=eskit((KOK / r.request.url[len(_url):].split('?')[0]).read_text(encoding='utf-8'))))
+        pg.route(re.compile('^' + re.escape(_url) + r'(\?.*)?$'), lambda r: r.fulfill(status=200, content_type='text/html; charset=utf-8', body=(KOK / 'index.html').read_text(encoding='utf-8').replace('<head>', '<head>' + IOS, 1)))
     pg.clock.install(time=datetime.datetime.fromisoformat(saat + '+03:00')); pg.clock.resume(); u = K['kul']
     pg.add_init_script("window.__KUL=%s;window.__RPC=%s;try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));%sif(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % (json.dumps(u), json.dumps(dict(RPC, **K.get('rpc', {}))),
         "localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'%s'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'%s',role:'%s'}));" % (u['id'], u['id'], K['rol']) if u else '', json.dumps(json.dumps(K['db'] if db is None else db))))

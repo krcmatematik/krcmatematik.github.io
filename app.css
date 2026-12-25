@@ -13,7 +13,8 @@
 html[data-theme=dark]{--bg:#16110C;--card:#211A13;--ink:#F6EEE4;--soft:#B5A898;--or:#E3913B;--orD:#F2B062;--fill:#5C3D1B;--empty:#2A231C;--line:#3A3027;--freeBg:#16382A;--freeInk:#8BE3AE;--k1:#fff;--k2:#4A1F1A;--k3:#FF9C90;--k4:#F4F1EA;--k5:rgba(244,241,234,.35);--k6:rgba(244,241,234,.2);--mb:rgba(12,9,6,.42);--mbY:#7BE0A3;--mbN:#FF9C90}
 *{box-sizing:border-box;min-width:0}
 /* eski tarayıcılarda düğmenin içi sola yapışıyordu (yeni sürümlerdeki gibi enine yayılsın) */
-button{align-items:normal}
+/* tarayıcıların kendi düğme / kutu boşlukları eşitlenir: iPhone düğmenin yanına 16px iç, çevresine 2px dış boşluk koyar; ⋯ gibi küçük düğmelerde simge sağa kaçıyor, sıralar taşıyordu */
+button{align-items:normal;padding:1px 6px}:where(button,select,textarea,input:not([type=checkbox],[type=radio])){margin:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,"Poppins Yedek",system-ui,sans-serif;overflow-x:clip}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -73,8 +74,11 @@ html,body{overscroll-behavior-x:none}
 .story.today i{border-color:var(--or)}
 .story.cur i{background:var(--or);color:#fff;border-color:var(--orD)}
 .story.cur{color:var(--ink)}
-.feed{height:calc(100vh - 104px - env(safe-area-inset-bottom));height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;border-radius:22px}
-.post{min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
+.feed{height:calc(100vh - 104px - env(safe-area-inset-bottom));height:calc(100dvh - 104px - env(safe-area-inset-bottom));overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior-y:contain;scrollbar-width:none;overflow-anchor:none;border-radius:22px}
+/* iPhone: kutudan kutuya geçişi uygulama yürütür (app.js, feedLoop); tarayıcının yapıştırması araya girmesin */
+@supports (-webkit-touch-callout:none){.feed{scroll-snap-type:none}}
+/* position:relative: eski Safari'de kutuların gizli başlıkları dışarı taşıp sayfanın kendisini uzatıyordu */
+.post{position:relative;min-height:100%;scroll-snap-align:start;scroll-snap-stop:always;padding-bottom:16px;box-sizing:border-box}
 /* ekranda olmayan sayfaların içi hesaplanmaz ve çizilmez: telefonda sekme geçişi ve kaydırma hafifler (yükseklikleri sabit olduğu için yerleri değişmez) */
 :is(#tFeed,#sFeed,#nFeed,#sNFeed,#pFeed,#payFeed)>.post{content-visibility:auto}
 .post{display:flex;flex-direction:column}
@@ -111,8 +115,10 @@ html,body{overscroll-behavior-x:none}
 #appV.lib>header,#appV.payp>header{min-height:0;margin:0}
 #appV.lib>header .htxt,#appV.payp>header .htxt,#appV.payp>header .logo{display:none}
 #appV.lib .hmore,#appV.payp .hmore{position:fixed;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));z-index:6;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.15)}
-#pubV .lhead{margin-top:max(14px,env(safe-area-inset-top))}#pubV .lhead .pav{width:48px;height:48px;cursor:default;margin-right:2px}#pubV #pubBack{flex:none;min-height:40px;padding:0 14px}
+#pubV.wrap{padding-bottom:max(8px,env(safe-area-inset-bottom))}#pubV .lhead{margin-top:max(14px,env(safe-area-inset-top))}#pubV .lhead .pav{width:48px;height:48px;cursor:default;margin-right:2px}#pubV #pubBack{flex:none;min-height:40px;padding:0 14px}
 @media(max-width:700px){#pubV .lhead .pav{width:38px;height:38px}#pubV .lhead h1{font-size:22px}#pubV .lhead .search{min-height:40px;padding:8px 12px}#pubV #pubBack{padding:0 10px;font-size:13px}}
+@media(max-width:400px){#pubV .lhead .pav{display:none}#pubV .lhead{gap:8px}}   /* dar telefonda arama kutusuna yer kalsın */
+@media(max-width:340px){#pubV .lhead h1{font-size:19px}#pubV .lhead{gap:5px}#pubV .lhead .search{padding:8px 11px}#pubV #pubBack{padding:0 5px}}
 /* kitaplık/ödeme sayfaları: kutu içi kayar, alttaki profil hep görünür */
 #nFeed>.post,#pFeed>.post,#sNFeed>.post,#payFeed>.post{height:100%;min-height:0}
 #nFeed>.post>.day,#pFeed>.post>.day,#sNFeed>.post>.day,#payFeed>.post>.day{flex:1 1 auto;min-height:0;overflow-y:auto}
@@ -153,7 +159,7 @@ body .abar.side{right:auto}
 .t.tn .tc{display:flex;flex-direction:column;flex:0 1 auto;min-width:0;max-width:55%}
 .t.tn .tc s{flex-basis:auto;order:0}
 .t.tn .tc em{display:block;font-style:normal;font-weight:500;font-size:13px;color:var(--soft);overflow-wrap:anywhere;margin-top:1px}
-.slot .t.tn .nm{flex:0 1 auto;min-width:0;--nb:clamp(24px,4.4vw,48px);font-size:var(--nb);line-height:1.05;overflow-wrap:break-word;word-break:normal}
+.slot .t.tn .nm{flex:0 1 auto;min-width:0;--nb:clamp(24px,4.4vw,48px);font-size:clamp(11.5px,calc(var(--sw,999px) / var(--w,1)),var(--nb));line-height:1.05;overflow-wrap:break-word;word-break:normal}
 .slot.f .mk{justify-content:space-between}
 .rows2.two .who{font-size:15px}
 .slot>span:last-child{display:block;min-width:0}
@@ -550,9 +556,10 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 #appV .lhead,#appV .ctitle,.hTop{display:none!important}
 .phead{max-width:var(--col);margin:0 auto}
 .pr1{display:flex;align-items:center;gap:10px;height:52px;padding-right:56px}
-.pr1 h1,.phead .hHi{margin:-.2em 0;padding:.2em 0;font-size:clamp(24px,5.2vw,32px);line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr1 h1,.phead .hHi{margin:-.2em 0;padding:.2em 0;font-size:clamp(16px,calc((100vw - var(--yan,98px)) / var(--w,1)),clamp(24px,5.2vw,32px));line-height:1.1;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* selamlama satırı ad uzunsa küçülür, kesilmez */
 @supports (width:1cqi){.pr1{container-type:inline-size}.pr1 h1,.phead .hHi{font-size:clamp(16px,100cqi / var(--w,1),clamp(24px,5.2vw,32px));text-rendering:geometricPrecision}}
+@media (max-width:699px){#tabProg .pr1{--yan:158px}}   /* sağda yan düğmelerin sütunu var */
 .pr2{display:flex;align-items:center;gap:12px;height:48px;margin:0}
 .pr2.bar{display:flex!important}
 .pinfo{flex:1;min-width:0;color:var(--soft);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:10px}
@@ -590,6 +597,7 @@ button,.hCard,.slot,.post,.tabbar,[role=button]{-webkit-tap-highlight-color:tran
 #sum .bh{font-weight:inherit;color:inherit}@media (max-width:440px){#sum .bh{display:none}}
 /* kayma animasyonu sırasında taşan kısım telefonda sayfayı genişletip yakınlaştırmayı bozmasın */
 #appV{overflow-x:clip}
+@supports not (overflow:clip){body,#appV,#stuV,#pubV{overflow-x:hidden}}   /* iOS 15 ve öncesi */
 /* yatay telefon (kısa ekran): başlık ve arama tek satırda, kutuya yer kalsın */
 @media (max-height:520px) and (orientation:landscape){
   .phead{display:flex;align-items:center;gap:14px}
@@ -697,9 +705,13 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 .kSeg{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--empty);width:100%;max-width:420px}
 .kSeg button{flex:1 1 auto;border:0;background:none;border-radius:999px;padding:9px 6px;font:600 13px Poppins,sans-serif;color:var(--soft);cursor:pointer}
 .kSeg button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.kRing{--p:0;aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or) calc(var(--p) * 360deg),var(--empty) 0)}
-.kIn2{width:84%;aspect-ratio:1;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.kIn2 small{font-size:13px;color:var(--soft);font-weight:600}.kTime{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+/* halka, içinde durduğu yere (.kHl) sığan en büyük dairedir; --d çapıdır (app.js, kOlc), rakamlar da çapa göre büyür küçülür */
+.kHl{--d:104px;position:relative;width:100%}
+.kRing{--p:0;position:absolute;left:50%;top:50%;width:var(--d);height:var(--d);transform:translate(-50%,-50%);border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--or) calc(var(--p) * 360deg),var(--empty) 0)}
+.kIn2{width:84%;height:84%;border-radius:50%;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center}
+.kIn2 small{font-size:max(12px,calc(var(--d) * .066));color:var(--soft);font-weight:600;line-height:1.3}.kHl.kk small{display:none}
+.kTime{font-weight:800;font-variant-numeric:tabular-nums;color:var(--ink)}
+.kIn2 .kTime{font-size:calc(var(--d) * .25);line-height:1.15;white-space:nowrap}.kIn2 .kTime[data-n="7"]{font-size:calc(var(--d) * .19)}.kIn2 .kTime[data-n="8"]{font-size:calc(var(--d) * .163)}
 .kSet{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;font-size:14px;color:var(--soft)}
 .kSet label{display:flex;align-items:center;gap:6px}.kSet .kIn{width:58px;text-align:center;padding:8px 6px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Poppins,sans-serif}
 .kRounds{font-size:13px;color:var(--soft)}
@@ -710,9 +722,7 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 .kpage{overflow-y:auto;overscroll-behavior-y:contain}
 .kTop,.kTimer>*{flex:none}
 .kTimer{flex:1 0 312px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;justify-content:safe center;gap:10px}
-.kTimer>.kRing{flex:1 1 104px;min-height:104px;max-height:230px}
-.kIn2{overflow:hidden}.kIn2 .kTime{font-size:clamp(28px,9vw,46px)}
-@supports (width:1cqi){.kRing{container-type:size}.kIn2 .kTime{font-size:clamp(20px,23cqw,50px)}.kIn2 small{font-size:clamp(12px,6.5cqw,14px)}}
+.kTimer>.kHl{flex:1 1 104px;min-height:104px;max-height:230px}
 .kBtns{display:flex;gap:8px;width:100%;max-width:380px}.kBtns .btn{flex:1 1 auto;min-width:0;padding:10px;font-size:14px;white-space:nowrap}
 @media (min-width:700px){
   .kpage{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;gap:18px}
@@ -720,9 +730,28 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
   .kTimer{align-self:stretch}
 }
 @media (max-width:699px) and (max-height:800px){.kDate{display:none}.kDays{font-size:34px}.kpage{gap:8px}}
-/* kısa telefon: LGS / YKS tek satır, zamanlayıcının düğmeleri görünür kalır */
-@media (max-width:699px) and (max-height:720px){.kEx{display:flex;align-items:baseline;gap:7px;padding:6px 12px}.kDays{font-size:24px;margin:0}.kDl{white-space:nowrap}.kHf,.kHk{display:none}.kDl{font-size:13px}.kpage{padding:10px 14px!important}.kTimer{flex-basis:auto;gap:8px}.kTimer>.kRing{min-height:88px}}
-@media (max-height:520px) and (orientation:landscape){.kpage{display:grid!important;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:8px 14px!important}.kTop{grid-template-columns:1fr;gap:8px}.kEx{padding:8px 12px}.kDays{font-size:30px;margin-top:0}.kDate{display:none}.kTimer{gap:6px;flex-basis:auto}.kTimer>.kRing{min-height:88px}.kBtns .btn{min-height:40px;padding:6px 10px}}
+/* telefon: halka solda olabildiğince büyük, düğmeler sağında, süre ayarı altta */
+@media (max-width:699px) and (orientation:portrait){
+  .kTimer{flex:1 1 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(116px,1fr);align-items:center;justify-items:center;gap:8px 14px}
+  .kTimer>*{grid-column:1/-1}
+  .kTimer>.kHl{grid-column:1;height:100%;min-height:0;max-height:none}
+  .kTimer>.kBtns{grid-column:2;flex-direction:column;width:auto;max-width:none}.kBtns .btn{min-width:112px;padding:10px 12px}
+  /* Süre: ayar kutusu da sağdaki sütuna, düğmelerin altına geçer (27px: üçlü, halkanın ortasına gelsin) */
+  .kTimer[data-m=sure]{grid-template-rows:auto minmax(73px,1fr) minmax(73px,1fr)}.kTimer[data-m=sure]>.kHl{grid-row:2/4}
+  .kTimer[data-m=sure]>.kBtns,.kTimer[data-m=sure]>.kSet{position:relative;top:27px}.kTimer[data-m=sure]>.kBtns{align-self:end}.kTimer[data-m=sure]>.kSet{grid-column:2;grid-row:3;align-self:start}
+  .kChips{gap:5px}.kChips button{padding:6px 4px;font-size:12.5px;min-width:46px}
+}
+/* kısa telefon (ev düğmeli iPhone gibi): LGS / YKS tek satır */
+@media (max-width:699px) and (max-height:740px){.kEx{display:flex;align-items:baseline;gap:7px;padding:6px 12px}.kDays{font-size:24px;margin:0}.kDl{white-space:nowrap}.kHf,.kHk{display:none}.kDl{font-size:13px}.kpage{padding:10px 14px!important}}
+@media (max-width:699px) and (max-height:740px) and (orientation:portrait){
+  /* başlık ve alttaki ad satırı sıkışır, kutuya yer kalır */
+  #appV.wrap{padding-top:max(10px,env(safe-area-inset-top))}
+  .pr1{height:47px}.pr2{height:39px;padding-top:0}.pr2 .pinfo{height:34px}.pinfo.tek{line-height:34px}.pr2 .search{height:34px}
+  .phead+.sbars,.phead~#todayV>.sbars,.phead~.nlist>.sbars,.phead~.plist>.sbars{margin-top:4px;margin-bottom:6px}
+  .post{padding-bottom:8px}.post>.poster,.post.d1>.poster,.post.d2>.poster{padding:8px 6px 0;gap:10px}
+  .post>.poster .pav,.post.d1>.poster .pav,.post.d2>.poster .pav{width:46px;height:46px}.post>.poster .pname,.post.d1>.poster .pname,.post.d2>.poster .pname{font-size:17px;line-height:1.3}.post>.poster small,.post.d1>.poster small,.post.d2>.poster small{font-size:13.5px;margin-top:0}
+}
+@media (max-height:520px) and (orientation:landscape){.kpage{display:grid!important;align-items:center;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:14px;padding:8px 14px!important}.kTop{grid-template-columns:1fr;gap:8px}.kEx{padding:8px 12px}.kDays{font-size:30px;margin-top:0}.kDate{display:none}.kTimer{gap:6px;flex-basis:auto}.kTimer>.kHl{min-height:88px}.kBtns .btn{min-height:40px;padding:6px 10px}}
 .tabbar:not(.rail) button{white-space:nowrap}
 @media (max-width:440px){.tabbar button{font-size:12px;letter-spacing:-.2px}}
 /* Ana sayfa Koş kartı: LGS · YKS · sayaç */
@@ -839,6 +868,9 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 @media (max-height:460px) and (min-width:700px){.lpage.k-home{--bh:76px;padding:10px 18px!important}.raflar{gap:8px 26px}.bkB{font-size:21px}}
 @media (max-width:380px){.rafK{gap:6px;padding:0 5px}.bk .bkK{font-size:11.5px}.bk.gn .bkK{font-size:12px}.bk,.lpage>.fgrid>.grp.lv1:not([open])>summary{padding-left:8px!important}}
 @media (max-width:340px){.bk.gn .bkK{white-space:normal}}
+/* telefonda dört raf kaydırmadan görünsün; açık Kitaplık'ta sekme çubuğu olmadığı için raflar daha yüksek */
+@media (max-width:699px) and (max-height:740px) and (orientation:portrait){.lpage.k-home{--bh:clamp(54px,calc((100vh - 290px) * .157),70px);padding:9px 14px!important}.raflar{gap:6px}}
+@media (max-width:699px) and (orientation:portrait){#pubV .lpage.k-home{--bh:clamp(66px,calc((100vh - 290px) * .218),130px);padding:12px 14px!important}#pubV .raflar{gap:9px}}
 
 /* öğrenci telefonu: ✓ ile ✕ arasında küçük ahize; dokununca Ara / WhatsApp */
 .mb.tel svg{width:17px;height:17px;fill:none;stroke:var(--orD);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}

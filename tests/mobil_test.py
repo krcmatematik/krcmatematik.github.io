@@ -2,8 +2,10 @@
 python3 tests/mobil_test.py maymun rol:boyut[:tohum[:adım]] …   rastgele dokunur
 python3 tests/mobil_test.py kaydir                               parmakla kaydırmak hiçbir ekranda uygulamadan çıkarmamalı
 python3 tests/mobil_test.py ad                                   öğrenci / ders adları kutuda ortadan bölünmemeli
+python3 tests/mobil_test.py dongu [ogretmen|ogrenci]             günler, raflar ve öğrenciler arasında parmakla döngü: her kaydırma bir kutu, hızlıda da takılmaz
+python3 tests/mobil_test.py iphone                               eski iPhone taklidinde bütün sekmeler: kutu ekranı doldurur, sayaç okunur, yazı kesilmez
 python3 tests/mobil_test.py goruntu rol:boyut[:koyu] …           bütün sekmelerin görüntüsünü tests/out klasörüne yan yana koyar"""
-import io, os, pathlib, random, sys
+import io, os, pathlib, random, sys, time
 from playwright.sync_api import sync_playwright
 import roller
 from bekle import DUR, dur
@@ -88,6 +90,83 @@ def ad(p):
             br, pg, hata = roller.ac(p, 'kayitli_ogretmen', boyut, db=D); pg.evaluate("document.querySelector('#tabbar [data-page=prog]').click()"); dur(pg); b = pg.evaluate(J); br.close()
             if b or hata: kotu.append((boyut, kac, b[:4], hata[:2]))
     print('adlar', 'OK' if not kotu else kotu); return kotu
+# ---------------------------------------------------------------- döngü
+YER = """f => { const F = document.getElementById(f), t = F.getBoundingClientRect().top; let b = -1, e = 1e9; const k = [...F.children]; k.forEach((p, i) => { const u = Math.abs(p.getBoundingClientRect().top - t); if (u < e) { e = u; b = i; } });
+  return {i: b, kayma: Math.round(e), n: k.length, tek: new Set(k.map(p => p.dataset.day)).size, yerinde: k.every(p => !p.style.transform), cizgi: [...F.previousElementSibling.children].filter(x => x.classList.contains('on')).length}; }"""
+def parmak(cdp, x, y0, y1, ms=80, adim=5, tut=0):
+    """Gerçek dokunma: ms sürede y0'dan y1'e kaydırır, tut ms bekleyip bırakır"""
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y0}]})
+    for i in range(1, adim + 1): time.sleep(ms / adim / 1000); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y0 + (y1 - y0) * i / adim}]})
+    if tut: time.sleep(tut / 1000)
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+def dongu(p, kim=''):
+    kotu = []; T = lambda s: '#tabbar [data-page=%s]' % s; O = lambda s: '#sTabbar [data-spage=%s]' % s
+    for rol, boyut, eski, F in [x for x in [('misafir_ogretmen', 'ip7', True, [(T('prog'), 'tFeed'), (T('notes'), 'nFeed'), (T('pay'), 'payFeed')]), ('kayitli_ogretmen', 'tab', False, [(T('prog'), 'tFeed'), (T('pay'), 'payFeed')]), ('bagli_ogrenci', 'ip7', True, [(O('prog'), 'sFeed'), (O('notes'), 'sNFeed')]), ('kitaplik', 'tel', False, [('', 'pFeed')])] if kim != 'ogretmen' or 'ogretmen' in x[0]][2 if kim == 'ogrenci' else 0:]:
+        br, pg, hata = roller.ac(p, rol, boyut, eski=eski); cdp = pg.context.new_cdp_session(pg)
+        for sira, (sekme, f) in enumerate(F):
+            if sekme: pg.click(sekme); dur(pg)
+            r = pg.evaluate("f => { const r = document.getElementById(f).getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }", f); x, h = r[0] + r[2] * .3, r[3]; ust, alt = r[1] + h * .12, r[1] + h * .7
+            y = pg.evaluate(YER, f); n, b = y['n'], y['i']
+            def bak(ne, i):
+                y = pg.evaluate(YER, f); bek = {'i': i % n, 'kayma': 0, 'n': n, 'tek': n, 'yerinde': True, 'cizgi': i % n + 1}
+                if y != bek: kotu.append((rol, boyut, f, ne, 'beklenen', bek, 'gelen', y))
+                return y['i']
+            # kutunun içi kayabiliyorsa önce içi kayar: çevirmeden önce ucuna getirilir (yalnız ekrandaki kutu)
+            def cevir(yon, kac=1, ara=0):
+                for _ in range(kac): pg.evaluate("([f, y]) => { const F = document.getElementById(f), t = F.getBoundingClientRect(); [...F.children].forEach(p => { const r = p.getBoundingClientRect(), d = p.querySelector('.day'); if (d && r.bottom > t.top + 2 && r.top < t.bottom - 2) d.scrollTop = y > 0 ? 9e5 : 0; }); }", [f, yon]); parmak(cdp, x, alt if yon > 0 else ust, ust if yon > 0 else alt); ara and time.sleep(ara)
+            # hızlı art arda: ekranın durulması beklenmez, hiçbir kaydırma yutulmamalı. Sayı, döngü noktasından geçecek kadar
+            cevir(1, n + 2); dur(pg); b = bak('art arda %d kez hızlı ileri' % (n + 2), b + n + 2); cevir(-1, n + 2, .08); dur(pg); b = bak('art arda %d kez hızlı geri, 80 ms arayla' % (n + 2), b - n - 2)
+            # tek tek: son kutuya git, ilkine geç, geri dön
+            pg.evaluate("f => { const F = document.getElementById(f); F.scrollTop = F.scrollHeight; }", f); dur(pg); b = bak('son kutu', n - 1)
+            for yon in (1, 1, -1, -1, -1): cevir(yon); dur(pg); b = bak('tek tek ' + ('ileri' if yon > 0 else 'geri'), b + yon)
+            if sira: continue
+            parmak(cdp, x, alt, alt - h * .15, 300, 6, 150); dur(pg); b = bak('az çekip bırakınca yerinde kalır', b); parmak(cdp, x, alt, alt - h * .45, 300, 6, 150); dur(pg); b = bak('yarıya kadar çekip bırakınca sonrakine geçer', b + 1)
+            # döngüden sonra varılan kutu gerçektir: dokununca çalışır
+            if f == 'tFeed':
+                g = pg.evaluate("() => [...document.querySelectorAll('#tFeed > .post')].findIndex(p => p.querySelector('.slot.f'))"); cevir(1, (g - b) % n + n); dur(pg); bak('döngüden sonra', g)
+                try: pg.tap('#tFeed > .post >> nth=%d >> .slot.f >> nth=0 >> .nm' % g, timeout=3000); pg.wait_for_selector('#scrim.open', timeout=3000)
+                except Exception: kotu.append((rol, 'döngüden sonra derse dokununca açılmadı'))
+                pg.evaluate("document.getElementById('edX2').click()"); dur(pg)
+        # içi kayan kutu: önce içi kayar, ucuna gelince sonraki kutuya geçilir; dönünce içi bırakıldığı yerdedir
+        ic = "([f, k]) => Math.round(document.querySelectorAll('#' + f + ' > .post > .day')[k].scrollTop)"
+        u = pg.evaluate("f => { const F = document.getElementById(f), k = [...F.querySelectorAll(':scope > .post > .day')].findIndex(d => d.scrollHeight > d.clientHeight + 14); if (k >= 0) { F.scrollTop = k * F.clientHeight; F.children[k].querySelector('.day').scrollTop = 0; } return k; }", f)
+        if u >= 0:
+            dur(pg); parmak(cdp, x, alt, alt - 60, 200, 6, 150); dur(pg); bak('önce kutunun içi kayar', u); s = pg.evaluate(ic, [f, u])
+            if s < 10: kotu.append((rol, f, 'kutunun içi kaymadı', s))
+            cevir(1); dur(pg); bak('içi bitince sonraki kutu', u + 1); s = pg.evaluate(ic, [f, u]); cevir(-1); dur(pg); bak('geri dönünce', u)
+            if s < 10 or pg.evaluate(ic, [f, u]) != s: kotu.append((rol, f, 'dönünce kutunun içi başka yerde', s, pg.evaluate(ic, [f, u])))
+        if u < 0 and eski: kotu.append((rol, boyut, f, 'içi kayan kutu yok: “önce kutunun içi kayar” denenemedi'))
+        print('  ', rol, boyut, [f for _, f in F], 'içi kayan kutu', u); kotu += [(rol, x) for x in hata]; br.close()
+    print('döngü', 'OK' if not kotu else ''); [print('  ', k) for k in kotu]; return kotu
+# ---------------------------------------------------------------- eski iPhone
+IPHONE = r"""() => { const P = [], $ = s => [...document.querySelectorAll(s)].filter(e => e.offsetParent), R = e => e.getBoundingClientRect(), H = innerHeight, ad = e => (e.id ? '#' + e.id : e.tagName.toLowerCase() + '.' + String(e.className).split(' ')[0]) + ' “' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 24) + '”';
+  const tb = [...document.querySelectorAll('.tabbar')].find(e => !e.hidden && R(e).height), alt = tb ? R(tb).top : H, oyun = !document.getElementById('oynV').hidden, giris = !document.getElementById('authV').hidden;
+  if (!oyun && !giris && document.documentElement.scrollHeight > H + 1) P.push('sayfanın kendisi uzamış ' + document.documentElement.scrollHeight + ' > ' + H);
+  $('.feed').forEach(f => { const r = R(f); if (alt - r.bottom > 26) P.push('kutu ekranı doldurmuyor ' + f.id + ', altında ' + Math.round(alt - r.bottom) + ' px boş'); if (r.bottom > alt + 1) P.push('kutu taşıyor ' + f.id); if (r.height < H * (H < 600 ? .5 : .6)) P.push('kutu küçük ' + f.id + ' ' + Math.round(r.height) + ' / ' + H); });
+  /* yalnız simge taşıyan yuvarlak düğmelerde simge ortada */
+  $('button').forEach(b => { const r = R(b); if (r.width > 60 || r.width < 20 || Math.abs(r.width - r.height) > 6 || r.top > H || r.bottom < 0 || !b.childNodes.length) return; const g = document.createRange(); g.selectNodeContents(b); const q = R(g); if (q.width > 2 && Math.abs(q.left + q.width / 2 - r.left - r.width / 2) > 2.5) P.push('simge ortada değil ' + ad(b) + ' ' + (b.getAttribute('aria-label') || '') + ' ' + Math.round(q.left + q.width / 2 - r.left - r.width / 2) + ' px'); });
+  $('.phead h1').forEach(h => { if (h.scrollWidth > h.clientWidth + 1) P.push('başlık kesik ' + h.textContent); });
+  $('.search').forEach(s => { if (R(s).width < 78) P.push('arama kutusu dar ' + Math.round(R(s).width)); });
+  $('.slot .nm').forEach(n => { const s = R(n.closest('.slot')), g = document.createRange(); g.selectNodeContents(n); const q = R(g); if (q.left < s.left - 1 || q.right > s.right + 1) P.push('ad kutusundan taşıyor ' + n.textContent); });
+  /* Koş: rakamlar halkanın içinde ve okunur, Başlat kaydırmadan görünür */
+  $('.kIn2 .kTime').forEach(t => { const o = R(t.closest('.kIn2')), c = [o.left + o.width / 2, o.top + o.height / 2], yari = o.width / 2, px = parseFloat(getComputedStyle(t).fontSize); if (px < 24) P.push('sayaç küçük ' + px + ' px'); if (o.width < 90) P.push('halka küçük ' + Math.round(o.width));
+    [t, ...t.parentElement.querySelectorAll('small')].forEach(e => { if (!e.offsetParent) return; const g = document.createRange(); g.selectNodeContents(e); const q = R(g), k = q.height * .3; if ([q.left, q.right].some(x => [q.top + k, q.bottom - k].some(y => Math.hypot(x - c[0], y - c[1]) > yari))) P.push('halkadan taşıyor “' + e.textContent + '” ' + Math.round(q.width) + ' / ' + Math.round(o.width)); });
+    const k = R(t.closest('.day')), b = R(t.closest('.kTimer').querySelector('[data-ka]')); if (b.bottom > k.bottom + 1) P.push('Başlat düğmesi kutunun altında kalmış'); if (o.top < k.top || o.bottom > k.bottom) P.push('halka kutudan taşıyor'); });
+  return P; }"""
+def iphone(p):
+    kotu = {}; not_ = lambda yer, P: [kotu.setdefault(x, []).append(yer) for x in P]
+    for boyut in ('ip7plus', 'ip7', 'ipse', 'ip7safari', 'ip13safari', 'tel', 'kucuk'):
+        for rol in ('misafir_ogretmen', 'bagli_ogrenci', 'kitaplik', 'oyunlar', 'ziyaretci'):
+            br, pg, hata = roller.ac(p, rol, boyut, koyu=rol == 'kitaplik', eski=True)
+            for s in pg.evaluate("[...document.querySelectorAll('#tabbar button, #sTabbar button')].filter(b => b.offsetParent).map(b => b.dataset.page ? '#tabbar [data-page=' + b.dataset.page + ']' : '#sTabbar [data-spage=' + b.dataset.spage + ']')") or ['']:
+                if s: pg.click(s); dur(pg)
+                not_('%s %s %s' % (boyut, rol, s[-7:-1]), pg.evaluate(IPHONE))
+                if 'kos]' in s:
+                    for ad, js in (('süre', "q('[data-km=sure]').click()"), ('90 dakika', "q('[data-kq=\"90\"]').click()"), ('çalışırken', "q('[data-ka=start]').click()"), ('kronometre', "q('[data-ka=reset]').click(); q('[data-km=kron]').click()")):
+                        pg.evaluate("() => { const q = s => [...document.querySelectorAll('.kTimer ' + s)].find(e => e.offsetParent); %s }" % js); dur(pg); not_('%s %s Koş %s' % (boyut, rol, ad), pg.evaluate(IPHONE))
+            if hata: not_(boyut + ' ' + rol, hata)
+            br.close()
+    print('iphone', 'OK' if not kotu else ''); [print('  ', k, '·', ', '.join(v[:6]), '(%d yerde)' % len(v)) for k, v in kotu.items()]; return list(kotu)
 def goruntu(p, rol, boyut, koyu=''):
     from PIL import Image
     br, pg, hata = roller.ac(p, rol, boyut, bool(koyu)); K = []; cek = lambda: K.append(Image.open(io.BytesIO(pg.screenshot())).convert('RGB'))
@@ -102,5 +181,5 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         if sys.argv[1] in ('maymun', 'goruntu'):
             for a in sys.argv[2:]: r, b, *k = a.split(':'); kotu += maymun(p, r, b, *map(int, k)) if sys.argv[1] == 'maymun' else goruntu(p, r, b, *k)
-        else: kotu = {'kaydir': kaydir, 'ad': ad}[sys.argv[1]](p)
+        else: kotu = {'kaydir': kaydir, 'ad': ad, 'dongu': dongu, 'iphone': iphone}[sys.argv[1]](p, *sys.argv[2:])
     print('errors:', kotu); sys.exit(1 if kotu else 0)
