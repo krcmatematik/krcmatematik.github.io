@@ -101,7 +101,7 @@ with sync_playwright() as p:
         pdf = lambda ad: {'name': ad, 'mimeType': 'application/pdf', 'buffer': b'%PDF-1.4 deneme'}; ad = lambda pg: {x['body']: x['file_name'] for x in vt(pg)['notes']}
         def kur():
             br, pg, h = ac(p, URL, D(notes=[n('n1', 'Birinci', 'u1/bir.pdf'), n('n2', 'İkinci', 'u1/iki.pdf')]))
-            pg.evaluate("window.__sil = []; window.__yuk = []; window.__depo = { upload: y => new Promise(r => setTimeout(() => { window.__yuk.push(y); r({data: {}, error: null}); }, 900)), remove: p => { window.__sil.push(...p); return Promise.resolve({data: [], error: null}); }, createSignedUrl: () => Promise.resolve({data: null, error: 1}) }"); sekme(pg, 'notes'); return br, pg, h
+            pg.evaluate("window.__sil = []; window.__yuk = []; window.__depo = { upload: y => new Promise(r => setTimeout(() => { window.__yuk.push(y); r({data: {}, error: null}); }, 900)), remove: p => { window.__sil.push(...p); return Promise.resolve({data: [], error: null}); }, createSignedUrl: () => Promise.resolve({data: null, error: 1}) }"); sekme(pg, 'notes'); pg.click('#nFeed .kl[data-kl="o|7"]'); sakin(pg); return br, pg, h
         sec = lambda pg, i: pg.evaluate("i => { [...document.querySelectorAll('#notesL .post:not(.clone) .ncard')].find(x => x.dataset.pid === i).click(); document.querySelector('#tAbar [data-pa=edit]').click(); }", i)
         gonder = lambda pg: pg.evaluate("document.querySelector('#ntF').requestSubmit()")
         # yükleme sürerken pencere kapatılıp başka not açılır: dosya doğru nota gider, açık pencereye dokunulmaz

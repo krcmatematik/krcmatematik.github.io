@@ -3,6 +3,10 @@ Sabit süre yalnız “şu kadar sürede bir şey olmamalı” denetiminde ve ha
 # sayfa açılmadan eklenir: kısa zamanlayıcıları sayar (0,9 sn'ye kadar; bildirimin kapanması gibi uzun olanlar sayılmaz)
 # Playwright 1.49'un sahte saatinde iki kusur var: (1) saat işlerken ileri alınınca (fast_forward) yarım kalan adım saati geri sıçratabiliyor, o sırada kurulan
 # zamanlayıcılar çalışmıyordu (yeni sürümlerde aynı biçimde düzeltildi); (2) dokunma olaylarının saatini, olayın işlendiği an sayıyor (OLAY: gerçek saati saklar)
+# Koş'un sekmesi yok, Ana Sayfa kutusundan açılır: kutu yoksa düzenleme ekranından eklenir
+KUTU = "(k => { const q = s => document.querySelector(s); if (document.getElementById('tabHome').hidden) q('#tabbar [data-page=home]').click(); if (q('[data-evbit]')) q('[data-evbit]').click(); if (!q('#hFeed [data-go=' + k + ']')) { q('[data-evac]').click(); q('[data-evekle=' + k + ']').click(); q('[data-evbit]').click(); } })"   # Ana Sayfa'yı açar, bu kutu yoksa ekler
+KOSAC = "(() => { %s('kos'); document.querySelector('#hFeed [data-go=kos]').click(); })()" % KUTU
+DUZAC = "(() => { const q = s => document.querySelector(s); if (document.getElementById('tabHome').hidden) q('#tabbar [data-page=home]').click(); q('[data-evac]').click(); })()"
 OLAY = "window.__olay = Object.getOwnPropertyDescriptor(Event.prototype, 'timeStamp');"
 SAAT = "(() => { const c = (window.__pwClock || {}).controller; if (window.__olay) Object.defineProperty(Event.prototype, 'timeStamp', window.__olay); if (!c || !c._advanceNow) return; const a = c._advanceNow.bind(c); c._advanceNow = t => { if (t >= c._now.ticks) a(t); }; })();"
 ZAMAN = SAAT + "(() => { const st = window.setTimeout, ct = window.clearTimeout, Z = window.__zam = new Map(); window.setTimeout = function (f, ms, ...a) { const id = st.call(window, (...x) => { Z.delete(id); if (typeof f === 'function') f(...x); }, ms, ...a); if ((+ms || 0) <= 900) Z.set(id, 1); return id; }; window.clearTimeout = function (id) { Z.delete(id); return ct.call(window, id); }; })()"

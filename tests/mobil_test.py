@@ -2,13 +2,13 @@
 python3 tests/mobil_test.py maymun rol:boyut[:tohum[:adım]] …   rastgele dokunur
 python3 tests/mobil_test.py kaydir                               parmakla kaydırmak hiçbir ekranda uygulamadan çıkarmamalı
 python3 tests/mobil_test.py ad                                   öğrenci / ders adları kutuda ortadan bölünmemeli
-python3 tests/mobil_test.py dongu [ogretmen|ogrenci]             günler, raflar ve öğrenciler arasında parmakla döngü: her kaydırma bir kutu, hızlıda da takılmaz
+python3 tests/mobil_test.py dongu [ogretmen|ogrenci]             günler ve öğrenciler arasında parmakla döngü: her kaydırma bir kutu, hızlıda da takılmaz
 python3 tests/mobil_test.py iphone                               eski iPhone taklidinde bütün sekmeler: kutu ekranı doldurur, sayaç okunur, yazı kesilmez
 python3 tests/mobil_test.py goruntu rol:boyut[:koyu] …           bütün sekmelerin görüntüsünü tests/out klasörüne yan yana koyar"""
 import io, os, pathlib, random, sys, time
 from playwright.sync_api import sync_playwright
 import roller
-from bekle import DUR, dur
+from bekle import DUZAC, KOSAC, DUR, dur
 OUT = pathlib.Path(__file__).resolve().parent / 'out'; OUT.mkdir(exist_ok=True)
 # ekranda gerçekten dokunulabilen öğeler
 HEDEF = r"""() => { const iw = innerWidth, ih = innerHeight, out = [];
@@ -71,7 +71,7 @@ def maymun(p, rol, boyut, tohum=1, adim=25):
     br.close(); print(('OK ' if not kotu else 'KÖTÜ ') + 'maymun', rol, boyut, 'tohum', tohum, 'adım', adim, *kotu.values(), sep='\n   ' if kotu else ' '); return list(kotu.values())
 def kaydir(p):
     T = lambda s: "document.querySelector('%s').click()" % s; kotu = []; oy = [T('#tabbar [data-page=oyun]'), '1', T('#oyL .oyCard')]
-    for rol, boyut, ad, hazir in [('misafir_ogretmen', 'tel', s, [T('#tabbar [data-page=%s]' % s)]) for s in ('home', 'prog', 'kos', 'oyun', 'notes', 'pay')] + [('bagli_ogrenci', 'tab', s, [T('#sTabbar [data-spage=%s]' % s)]) for s in ('prog', 'notes', 'kos', 'oyun')] + [
+    for rol, boyut, ad, hazir in [('misafir_ogretmen', 'tel', s, [KOSAC if s == 'kos' else T('#tabbar [data-page=%s]' % s)]) for s in ('home', 'prog', 'kos', 'oyun', 'notes', 'pay')] + [('bagli_ogrenci', 'tab', s, [T('#sTabbar [data-spage=%s]' % s)]) for s in ('prog', 'notes', 'kos', 'oyun')] + [
             ('misafir_ogretmen', 'tel', 'oyun oynarken', oy + [T('.oyLv')]), ('misafir_ogretmen', 'tab', 'menü', [T('#moreB')]), ('misafir_ogretmen', 'tel', 'saatler', [T('#tabbar [data-page=prog]'), T('#todayV [data-act=hours]')]), ('ziyaretci', 'tel', 'giriş', []), ('kitaplik', 'tel', 'kitaplık', []), ('oyunlar', 'tab', 'oyunlar', []), ('ziyaretci', 'tel', 'talep', [T('#aTal')])]:
         br, pg, hata = roller.ac(p, rol, boyut); cdp = pg.context.new_cdp_session(pg); w, h = roller.BOYUT[boyut]
         for f in hazir: pg.evaluate(f); pg.wait_for_function('() => !window.__isle'); dur(pg)
@@ -103,7 +103,7 @@ def parmak(cdp, x, y0, y1, ms=80, adim=5, tut=0):
     ol('touchEnd', ms + tut + 8)
 def dongu(p, kim=''):
     kotu = []; T = lambda s: '#tabbar [data-page=%s]' % s; O = lambda s: '#sTabbar [data-spage=%s]' % s
-    for rol, boyut, eski, F in [x for x in [('misafir_ogretmen', 'ip7', True, [(T('prog'), 'tFeed'), (T('notes'), 'nFeed'), (T('pay'), 'payFeed')]), ('kayitli_ogretmen', 'tab', False, [(T('prog'), 'tFeed'), (T('pay'), 'payFeed')]), ('bagli_ogrenci', 'ip7', True, [(O('prog'), 'sFeed'), (O('notes'), 'sNFeed')]), ('kitaplik', 'tel', False, [('', 'pFeed')])] if kim != 'ogretmen' or 'ogretmen' in x[0]][2 if kim == 'ogrenci' else 0:]:
+    for rol, boyut, eski, F in [x for x in [('misafir_ogretmen', 'ip7', True, [(T('prog'), 'tFeed'), (T('pay'), 'payFeed')]), ('kayitli_ogretmen', 'tab', False, [(T('prog'), 'tFeed'), (T('pay'), 'payFeed')]), ('bagli_ogrenci', 'ip7', True, [(O('prog'), 'sFeed')])] if kim != 'ogretmen' or 'ogretmen' in x[0]][2 if kim == 'ogrenci' else 0:]:
         br, pg, hata = roller.ac(p, rol, boyut, eski=eski); cdp = pg.context.new_cdp_session(pg)
         for sira, (sekme, f) in enumerate(F):
             if sekme: pg.click(sekme); dur(pg)
@@ -155,13 +155,19 @@ IPHONE = r"""() => { const P = [], $ = s => [...document.querySelectorAll(s)].fi
     [t, ...t.parentElement.querySelectorAll('small')].forEach(e => { if (!e.offsetParent) return; const g = document.createRange(); g.selectNodeContents(e); const q = R(g), k = q.height * .3; if ([q.left, q.right].some(x => [q.top + k, q.bottom - k].some(y => Math.hypot(x - c[0], y - c[1]) > yari))) P.push('halkadan taşıyor “' + e.textContent + '” ' + Math.round(q.width) + ' / ' + Math.round(o.width)); });
     const k = R(t.closest('.day')), b = R(t.closest('.kTimer').querySelector('[data-ka]')); if (b.bottom > k.bottom + 1) P.push('Başlat düğmesi kutunun altında kalmış'); if (o.top < k.top || o.bottom > k.bottom) P.push('halka kutudan taşıyor'); });
   return P; }"""
+# Kitaplık: bütün sınıf düğmeleri kaydırmadan görünür, yazıları taşmaz
+KLAS = r"""() => { const k = [...document.querySelectorAll('.kl')].filter(e => e.offsetParent), K = k[0].closest('.day').getBoundingClientRect(), P = k.length < 14 ? ['sınıf düğmesi eksik ' + k.length] : []; k.forEach(e => { const r = e.getBoundingClientRect(); if (r.bottom > K.bottom + 1) P.push('sınıf düğmesi kutunun altında kalmış ' + e.getAttribute('aria-label')); if (r.height < 40) P.push('sınıf düğmesi küçük ' + Math.round(r.height)); e.querySelectorAll('b,small').forEach(s => { const g = document.createRange(); g.selectNodeContents(s); const q = g.getBoundingClientRect(); if (q.left < r.left - .5 || q.right > r.right + .5) P.push('sınıf düğmesinden taşıyor ' + s.textContent); }); }); return P; }"""
 def iphone(p):
     kotu = {}; not_ = lambda yer, P: [kotu.setdefault(x, []).append(yer) for x in P]
     for boyut in ('ip7plus', 'ip7', 'ipse', 'ip7safari', 'ip13safari', 'tel', 'kucuk'):
         for rol in ('misafir_ogretmen', 'bagli_ogrenci', 'kitaplik', 'oyunlar', 'ziyaretci'):
             br, pg, hata = roller.ac(p, rol, boyut, koyu=rol == 'kitaplik', eski=True)
-            for s in pg.evaluate("[...document.querySelectorAll('#tabbar button, #sTabbar button')].filter(b => b.offsetParent).map(b => b.dataset.page ? '#tabbar [data-page=' + b.dataset.page + ']' : '#sTabbar [data-spage=' + b.dataset.spage + ']')") or ['']:
-                if s: pg.click(s); dur(pg)
+            S = pg.evaluate("[...document.querySelectorAll('#tabbar button, #sTabbar button')].filter(b => b.offsetParent).map(b => b.dataset.page ? '#tabbar [data-page=' + b.dataset.page + ']' : '#sTabbar [data-spage=' + b.dataset.spage + ']')") or ['']
+            if rol == 'misafir_ogretmen': S += ['duzen', '#kos]']   # kutuları düzenleme ekranı ve Ana Sayfa'dan açılan Koş
+            for s in S:
+                if s in ('duzen', '#kos]'): pg.evaluate(DUZAC if s == 'duzen' else KOSAC); dur(pg)
+                elif s: pg.click(s); dur(pg)
+                if 'notes]' in s or rol == 'kitaplik': not_('%s %s sınıflar' % (boyut, rol), pg.evaluate(KLAS)); pg.click('.feed:visible .kl[data-kl=yaz]'); dur(pg)
                 not_('%s %s %s' % (boyut, rol, s[-7:-1]), pg.evaluate(IPHONE))
                 if 'kos]' in s:
                     for ad, js in (('süre', "q('[data-km=sure]').click()"), ('90 dakika', "q('[data-kq=\"90\"]').click()"), ('çalışırken', "q('[data-ka=start]').click()"), ('kronometre', "q('[data-ka=reset]').click(); q('[data-km=kron]').click()")):

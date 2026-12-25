@@ -15,6 +15,14 @@ from bekle import ZAMAN, dur, olsun
 from playwright.sync_api import sync_playwright
 html = (pathlib.Path(__file__).resolve().parent.parent / 'index.html').read_text()
 FAKE = """window.supabase={createClient(){return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:null}})}},from(){return{}},rpc(n){if(n==='public_library')return Promise.resolve({data:[{id:'1',body:'Üslü ifadeler özet',created_at:'2026-12-10T10:00:00Z',file_path:'u/a.pdf',file_name:'Üslü.pdf',file_size:2000000,grade:8,topic:'Üslü İfadeler',teacher:'KRC Matematik'},{id:'2',body:'TYT problemler video',created_at:'2026-12-11T10:00:00Z',link_url:'https://drive.google.com/x',grade:12,topic:'Problemler',teacher:'KRC Matematik'}]});return Promise.resolve({data:null})},storage:{from(){return{createSignedUrl(){return Promise.resolve({data:{signedUrl:'about:blank'}})}}}}}}};"""
+def dolu(pg):
+    """Sınıfları sırayla açar, dosyası olan ilk klasörde durur"""
+    pg.wait_for_selector('#pubL .kl'); dur(pg)
+    for k in pg.eval_on_selector_all('#pubL .kl', 'e => e.map(x => x.dataset.kl)'):
+        pg.click('#pubL .kl[data-kl="%s"]' % k); dur(pg)
+        if pg.locator('#pubL .ncard').count(): return k
+        pg.click('#pubL [data-klgeri]'); dur(pg)
+    raise AssertionError('herkese açık Kitaplık’ta dosya görünmüyor')
 with sync_playwright() as p:
     br = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
     pg = br.new_page(viewport={'width':390,'height':844}); errs=[]; pg.add_init_script(ZAMAN)
@@ -27,7 +35,9 @@ with sync_playwright() as p:
     pg.goto('http://local.test/'); pg.wait_for_selector('#aLib', state='attached')
     if pg.locator('#splash').count(): pg.locator('#splash').click()
     pg.wait_for_selector('#splash', state='detached'); dur(pg); pg.screenshot(path='pub_login.png', full_page=True)
-    pg.click('#aLib'); pg.wait_for_selector('#pubL .ncard', state='attached'); dur(pg); assert '?kitaplik' in pg.url and pg.is_visible('#pubV') and not pg.is_visible('#authV'), pg.url
+    pg.click('#aLib'); dolu(pg); assert '?kitaplik' in pg.url and pg.is_visible('#pubV') and not pg.is_visible('#authV'), pg.url
+    # telefonun geri tuşu önce klasörü kapatır, Kitaplık'ta kalınır; ikinci geri girişe döner
+    pg.go_back(); dur(pg); assert pg.is_visible('#pubL .kl') and pg.is_visible('#pubV'); pg.go_back(); pg.wait_for_selector('#authV:not([hidden])'); pg.click('#aLib'); dolu(pg)
     pg.screenshot(path='pub_lib.png', full_page=False)
     pg.click('#pubBack'); pg.wait_for_selector('#authV:not([hidden])'); assert not pg.is_visible('#pubV')
     # girişten hesapsız Oyunlarım: liste, oyun, geri tuşu oyundan çıkarır, sonra girişe döner
@@ -44,6 +54,6 @@ with sync_playwright() as p:
     pg.goto('http://local.test/?kitaplik'); pg.wait_for_selector('#pubV:not([hidden])')
     for g, b in (('?fbclid=PAT01_x&utm_source=ig', ''), ('?fbclid=a&oyunlar', '?oyunlar'), ('?kitaplik&igsh=abc', '?kitaplik')):
         pg.goto('http://local.test/' + g); olsun(pg, 'b => location.search === b', g + ' adresinin sadeleşmesi', b)
-    pg.goto('http://local.test/?kitaplik'); pg.wait_for_selector('#pubL .ncard', state='attached'); dur(pg)
+    pg.goto('http://local.test/?kitaplik'); dolu(pg); pg.click('#pubL [data-klgeri]'); dur(pg); assert pg.is_visible('#pubL .kl') and pg.is_visible('#pubV')
     print('direct pub', pg.is_visible('#pubV'), errs)
     br.close()

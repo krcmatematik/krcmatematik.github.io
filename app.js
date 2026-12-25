@@ -211,6 +211,7 @@ function thLabels() {
   document.querySelectorAll('.thT').forEach(b => { b.setAttribute('aria-label', lbl); b.title = lbl; const i = b.querySelector('.thI'); if (i) i.textContent = d ? '☀️' : '🌙'; const l = b.querySelector('.thL'); if (l) l.textContent = lbl; });
   const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = $('splash') ? '#000000' : d ? '#0A0806' : '#E3913B';
 }
+window.thLabels = thLabels;   /* açılış ekranı (index.html) kapanınca üst şeridin rengini geri verir */
 function applyTheme(t) {
   const h = document.documentElement;
   if (t === 'light' || t === 'dark') { h.dataset.theme = t; h.style.colorScheme = t; } else { delete h.dataset.theme; h.style.colorScheme = ''; }
@@ -436,8 +437,8 @@ function feedBars(id) {
   const f = $(id); if (!f) return;
   let b = f.previousElementSibling;
   if (!b || !b.classList.contains('sbars')) { b = document.createElement('div'); b.className = 'sbars'; b.setAttribute('aria-hidden', 'true'); f.parentNode.insertBefore(b, f); }
-  const n = [...f.children].length; b.hidden = n < 2;
-  b.innerHTML = Array.from({ length: n }, () => '<i></i>').join('');
+  const n = [...f.children].length;   /* tek kutuda çizgi yok ama yeri kalır: başlık öteki sekmelerle aynı hizada durur */
+  b.innerHTML = n < 2 ? '' : Array.from({ length: n }, () => '<i></i>').join('');
 }
 const buzz = () => { try { if (navigator.vibrate) navigator.vibrate(12); } catch (e) {} };
 function feedMark(id, d) {
@@ -473,7 +474,7 @@ function feedAc(id) {
   const g = feedPos[id], git = () => { feedSize(id); const f = $(id); if (!f || !f.clientHeight || g == null) return; const p = [...f.children].find(c => +c.dataset.day === g), y = p && p.offsetTop - f.offsetTop; if (p && Math.abs(y - f.scrollTop) > 2) { feedJump(f, y); feedMark(id, g); } };
   git(); requestAnimationFrame(git);
 }
-const LOOPF = ['tFeed', 'nFeed', 'payFeed', 'sFeed', 'sNFeed', 'pFeed'];
+const LOOPF = ['tFeed', 'payFeed', 'sFeed'];
 /* dokunulan yerde, bu yönde (1: ileri, -1: geri) kendi içinde kayabilen bir kutu var mı; varsa önce onun içi kayar */
 const icKayar = (el, son, yon) => { for (; el && el !== son; el = el.parentElement) if (el.scrollHeight > el.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(el).overflowY) && (yon > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 2 : el.scrollTop > 2)) return true; return false; };
 const yanKayar = (el, son) => { for (; el && el !== son; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return true; return false; };
@@ -674,7 +675,7 @@ $('todayV').addEventListener('click', e => {
 /* ---------- sağa/sola kaydırarak sekme değiştirme ---------- */
 (() => {
   let sx = 0, sy = 0, ok = false;
-  const skip = t => t.closest('#tur, .oyPlay, .oyGr, .gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
+  const skip = t => t.closest('#tur, .evP, .oyPlay, .oyGr, .gchips, .stories, input, textarea, select, .scrim, .sheet, [contenteditable]');
   addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || document.querySelector('.scrim.open')) { ok = false; return; }
     ok = !skip(e.target); sx = e.touches[0].clientX; sy = e.touches[0].clientY;
@@ -686,7 +687,8 @@ $('todayV').addEventListener('click', e => {
     const dir = dx < 0 ? 1 : -1;
     if (uiMode === 'teacher' && !$('appV').hidden) {
       /* döngü: son sekmeden sonra ilk sekmeye, ilkten önce sonuncuya */
-      const ks = Object.keys(PAGES).filter(k => k !== 'pay' || !noPay()), n = (ks.indexOf(page) + dir + ks.length) % ks.length;
+      if (page === 'kos') { kosGeri(); return; }
+      const ks = Object.keys(PAGES).filter(k => k !== 'kos' && (k !== 'pay' || !noPay())), n = (ks.indexOf(page) + dir + ks.length) % ks.length;
       showPage(ks[n]);
     } else if (uiMode === 'student' && !$('stuV').hidden) {
       const ks = Object.keys(SPAGES), n = (ks.indexOf(spage) + dir + ks.length) % ks.length;
@@ -1093,7 +1095,8 @@ function showPage(p) {
   let slide = 0; { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) slide = (b - a + ks.length) % ks.length <= ks.length / 2 ? 48 : -48; }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
   clearTimeout(showPage.t); showPage.t = setTimeout(() => { feedSize(PFEED[p]); placeBars(); requestAnimationFrame(placeBars); }, 340);
-  page = p; try { localStorage.setItem('krcPage', p); } catch (e) {}
+  page = p; try { localStorage.setItem('krcPage', p === 'kos' ? 'home' : p); } catch (e) {}
+  if (p !== 'home') EV = null;
   if (p === 'home') renderHome();
   if (p === 'kos') renderKos();
   if (p === 'oyun') renderOyun();
@@ -1104,7 +1107,7 @@ function showPage(p) {
   feedAc(PFEED[p]);
   document.body.classList.add('appOn'); scrollTo(0, 0);
   requestAnimationFrame(placeBars);
-  document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  document.querySelectorAll('#tabbar button').forEach(b => b.dataset.page === (p === 'kos' ? 'home' : p) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
 }
 $('tabbar').addEventListener('click', e => { const b = e.target.closest('button[data-page]'); if (!b) return; /* açık sekmeye tekrar dokununca ekran yeniden çizilip göz kırpmasın */ if (b.dataset.page === page && !$('appV').hidden && document.body.classList.contains('appOn')) return; showPage(b.dataset.page); });
@@ -1237,25 +1240,14 @@ function libGroups(list, cur, card, opt) {
     return `<details class="grp lv2"${op || (solo && items.length) ? ' open' : ''}>${sum(f || 'Diğer', '', rn)}<div class="gl">${body}</div></details>`;
   };
   const folders = (k, s) => { const o = T[k][s], fs = fKeys(s, o), solo = fs.length === 1; return fs.length ? '<div class="fgrid">' + fs.map(f => folder(k, s, f, o[f], solo)).join('') + '</div>' : '<div class="gEmpty">Bu klasör boş.</div>'; };
-  /* düz görünüm (raf sayfaları): sınıfın dosyaları konu klasörü olmadan, konu sırasıyla; dosyası olmayan sınıf da rafta durur */
-  if (opt.flat) {
-    const o = T[c.k] || {}, ks = subsOf(c.k).concat(subKeys(c.k, o).filter(s => subsOf(c.k).indexOf(s) < 0));
-    return '<div class="fgrid">' + ks.map(s => { const fs = o[s] || {}, all = fKeys(s, fs).reduce((a, f) => a.concat(fs[f]), []); return `<details class="grp lv1" data-sub="${esc(s)}" style="--c:${kRenk(s)}"><summary>${kitap(s)}<span class="fnm">${esc(subName(c.k, s))}</span></summary><div class="gl">${all.length ? '<div class="ngrid">' + all.map(card).join('') + '</div>' : '<div class="gEmpty">Henüz dosya yok.</div>'}</div></details>`; }).join('') + '</div>';
-  }
-  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1" data-sub="${esc(s)}" style="--c:${kRenk(s)}"${op}><summary>${kitap(s)}<span class="fnm">${esc(subName(k, s))}</span></summary><div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
+  const subs = k => '<div class="fgrid">' + subKeys(k, T[k]).map(s => k === 'g' ? folders(k, s) : `<details class="grp lv1" data-sub="${esc(s)}" ${op}><summary><span class="fnm">${esc(subName(k, s))}</span></summary><div class="gl">${folders(k, s)}</div></details>`).join('') + '</div>';
   const none = '<div class="blank">Bu bölümde henüz dosya yok.</div>';
   if (c.k && !T[c.k]) return none;
   if (c.k && c.s !== null) return T[c.k][c.s] ? folders(c.k, c.s) : none;
   if (c.k) return subs(c.k) || none;
   return '<div class="fgrid">' + KADEME.filter(x => T[x[0]]).map(x => `<details class="grp lv0 k-${x[0]}"${op}>${sum(x[1], SEC_IC[x[0]] || '📁')}<div class="gl">${subs(x[0])}</div></details>`).join('') + '</div>';
 }
-/* raftaki kitapların kapağı: [büyük yazı, küçük yazı, renk]; tam adı ekran okuyucuya ve açık klasöre yazılır */
-const KITAP = { '5': ['5', 'sınıf', '#227D8C'], '6': ['6', 'sınıf', '#1F6C84'], '7': ['7', 'sınıf', '#175E6B'], '8': ['8', 'LGS', '#AE6116'], '9': ['9', 'sınıf', '#6D5DB8'], '10': ['10', 'sınıf', '#5E4FA6'], '11': ['11', 'sınıf', '#4A3E8C'], '12': ['12', 'sınıf', '#8C4B80'], 'TYT Matematik': ['TYT', 'Mat', '#A15C0E'], 'TYT-AYT Geometri': ['GEO', 'TYT·AYT', '#8A4F0D'], 'AYT Matematik': ['AYT', 'Mat', '#AD4F2C'], 'YKS Denemeleri': ['📝', 'Deneme', '#775626'] };
-const kitap = s => { const b = KITAP[s] || ['📁', s, '#775626']; return `<span class="bkB" aria-hidden="true">${esc(b[0])}</span><span class="bkK" aria-hidden="true">${esc(b[1])}</span>`; };
-const kRenk = s => (KITAP[s] || KITAP['YKS Denemeleri'])[2];
 const SEC_IC = { yaz: '📝', o: '📐', l: '📘', y: '🎯', sv: '🔖' };
-/* Kitaplık sayfaları (aşağıdan yukarı kaydırma) */
-const LIB_PAGES = [['yaz', 'Yazılıya Hazırlık', 'Tüm sınıfların yazılıları'], ['o', 'Ortaokul', '5–8. sınıf'], ['l', 'Lise', '9–12. sınıf'], ['y', 'YKS', 'TYT · AYT']];
 const SVK = 'krcSaved';
 const savedIds = () => { try { return JSON.parse(localStorage.getItem(SVK) || '[]') || []; } catch (e) { return []; } };
 const isSaved = id => savedIds().indexOf(id) >= 0;
@@ -1270,39 +1262,57 @@ function toggleSave(id) {
   Object.keys(libCtx).forEach(fid => { const c = libCtx[fid], el = document.querySelector(`#${fid} .svl`); if (el) el.innerHTML = svBody(c.list, c.card); });
   toast(on ? '🔖 Kaydedilenlere eklendi' : 'Kaydedilenlerden çıkarıldı');
 }
-document.addEventListener('click', e => { const t = e.target.closest('.bk[data-go]'); if (!t) return; const f = t.closest('.feed'), p = f && [...f.children][+t.dataset.go]; if (p) { e.stopPropagation(); buzz(); const d = t.dataset.sub && [...p.querySelectorAll('.grp.lv1')].find(x => x.dataset.sub === t.dataset.sub); if (d) d.open = true; const L0 = p.querySelector('.lpage'); if (L0) L0.scrollTop = 0; if (f._birak) f._birak(); f.scrollTo({ top: p.offsetTop - f.offsetTop, behavior: 'smooth' }); } }, true);
-/* bir kitap açılınca öteki kitaplar rafa döner */
-document.addEventListener('toggle', e => { const d = e.target; if (d.open && d.matches && d.matches('.lpage > .fgrid > .grp.lv1')) [...d.parentElement.children].forEach(x => { if (x !== d) x.open = false; }); }, true);
 document.addEventListener('click', e => { const b = e.target.closest('[data-save]'); if (b) { e.stopPropagation(); toggleSave(b.dataset.save); } }, true);
-function libPager(list, card, opt, id) {
-  opt = opt || {};
-  libCtx[id] = { list, card };
-  /* sınıfı seçilmeden yüklenen dosyalar: varsa kendi kitabı ve sayfası olur (yoksa hiçbir rafta görünmezlerdi) */
-  const gl = list.filter(n => libPath(n).k === 'g' && !isYaz(n));
-  const PG = [['home', 'Bölümler', 'Gitmek istediğiniz bölüme dokunun']].concat(LIB_PAGES, [['sv', 'Kaydedilenler', 'Kaydettiğiniz dosyalar']], gl.length ? [['g', 'Genel', 'Sınıfı seçilmemiş dosyalar']] : []);
-  const pages = PG.map(([g, title, sub], i) => {
-    let body;
-    if (g === 'home') {
-      const kt = (go, sb, ad, ic, c) => `<button type="button" class="bk" data-go="${go}"${sb ? ` data-sub="${esc(sb)}"` : ''} style="--c:${c}" aria-label="${esc(ad)}">${ic}</button>`;
-      const raf = (ad, x) => `<div class="raf"><h3>${ad}</h3><div class="rafK">${x}</div><i class="tah" aria-hidden="true"></i></div>`;
-      const buy = (e, t) => `<span class="bkB" aria-hidden="true">${e}</span><span class="bkK" aria-hidden="true">${t}</span>`;
-      body = '<div class="raflar">' + raf('Sık kullanılanlar', kt(1, '', 'Yazılıya Hazırlık', buy('📝', 'Yazılıya Hazırlık'), '#B5473A').replace('class="bk"', 'class="bk gn"') + kt(5, '', 'Kaydedilenler', buy('🔖', 'Kaydedilenler'), '#35784A').replace('class="bk"', 'class="bk gn"') + (gl.length ? kt(6, '', 'Genel', buy('📁', 'Genel'), '#775626').replace('class="bk"', 'class="bk gn"') : ''))
-        + LIB_PAGES.slice(1).map(([k, t], j) => raf(t, subsOf(k).map(x => kt(j + 2, x, subName(k, x), kitap(x), kRenk(x))).join(''))).join('') + '</div>';
-    }
-    else if (g === 'sv') body = '<div class="svl">' + svBody(list, card) + '</div>';
-    else if (g === 'g') body = '<div class="ngrid">' + gl.map(card).join('') + '</div>';
-    else if (g === 'yaz') {
-      const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
-      body = (dl.length ? '<div class="ngrid">' + dl.map(card).join('') + '</div>' : '')
-        + (yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '')
-        + (dl.length || yl.length ? '' : '<div class="blank">Henüz yazılıya hazırlık dosyası yok.</div>');
-    } else {
-      body = libGroups(list, g, card, { flat: true });
-    }
-    return `<div class="post" data-day="${i}"><section class="day lpage k-${g}"><div class="dh">${g === 'yaz' && opt.edit ? '<button type="button" class="addc dhadd" data-yazadd="1" aria-label="Yazılıya Hazırlık dosyası ekle">+</button>' : ''}<h2>${esc(title)}</h2><small>${esc(sub)}</small></div>${body}</section>${opt.poster ? opt.poster(title, 'Kitaplık') : opt.edit ? poster(title, 'Kitaplık') : ''}</div>`;
-  }).join('');
-  return `<div class="feed" id="${id}">${pages}</div>`;
+/* Kitaplık: sade sınıf düğmeleri; dokununca o klasör açılır, “‹ Geri” ya da telefonun geri tuşu sınıflara döndürür.
+   libAc: hangi klasör açık ('' sınıflar, 'yaz', 'sv', 'g' ya da 'o|7' gibi bölüm|sınıf) */
+const libAc = {};
+/* ekran değişince klavyeyle gezenin yeri kaybolmasın; parmakla dokunana odak çerçevesi gösterilmez */
+let klav = false; addEventListener('keydown', () => { klav = true; }, true); addEventListener('pointerdown', () => { klav = false; }, true);
+const klavOdak = e => { if (klav && e) e.focus({ preventScroll: true }); };
+const KLD = { 'TYT Matematik': ['TYT', 'Mat<span>ematik</span>'], 'TYT-AYT Geometri': ['GEO', 'TYT · AYT'], 'AYT Matematik': ['AYT', 'Mat<span>ematik</span>'], 'YKS Denemeleri': ['YKS', 'Deneme'] };
+const klAd = (k, x) => subName(k, x).replace('sınıf', 'Sınıf');
+function klIc(id) {
+  const { list, card, opt } = libCtx[id], ac = libAc[id] || '', bos = t => `<div class="blank">${t}</div>`, izgara = l => '<div class="ngrid">' + l.map(card).join('') + '</div>';
+  /* sınıfı seçilmeden yüklenen ya da düğmesi olmayan bir sınıfa kayıtlı dosyalar: varsa “Genel” klasörü olur (yoksa hiçbir yerde görünmezlerdi) */
+  const gl = list.filter(n => { const p = libPath(n); return !isYaz(n) && (p.k === 'g' || !subsOf(p.k).includes(p.s)); });
+  let body, ad = 'Bölümler';
+  if (!ac) {
+    const b = (k, ic, t) => `<button type="button" class="kl" data-kl="${esc(k)}" aria-label="${esc(t)}">${ic}</button>`, uz = (k, i, t) => b(k, `<i aria-hidden="true">${i}</i><b>${t}</b>`, t);
+    const bl = (t, ic, c) => `<div class="klB"><h3>${t}</h3><div class="klG${c || ''}">${ic}</div></div>`;
+    body = `<div class="klS"><div class="klB"><div class="klG uz${gl.length ? ' uc' : ''}">${uz('yaz', '📝', 'Yazılıya Hazırlık')}${uz('sv', '🔖', 'Kaydedilenler')}${gl.length ? uz('g', '📁', 'Genel') : ''}</div></div>`
+      + KADEME.slice(0, 3).map(([k, t]) => bl(t, subsOf(k).map(x => { const d = KLD[x] || [x, x === '8' ? 'LGS' : 'Sınıf']; return b(k + '|' + x, `<b>${d[0]}</b><small>${d[1]}</small>`, klAd(k, x)); }).join(''))).join('') + '</div>';
+  } else if (ac === 'sv') { ad = 'Kaydedilenler'; body = '<div class="svl">' + svBody(list, card) + '</div>'; }
+  else if (ac === 'g') { ad = 'Genel'; body = gl.length ? izgara(gl) : bos('Henüz dosya yok.'); }
+  else if (ac === 'yaz') {
+    ad = 'Yazılıya Hazırlık'; const dl = list.filter(isYaz), yl = list.filter(n => !isYaz(n) && /yazılı/i.test(libPath(n).f));
+    body = (dl.length ? izgara(dl) : '') + (yl.length ? libGroups(yl, 'all', card, { edit: opt.edit, open: true }) : '') + (dl.length || yl.length ? '' : bos('Henüz yazılıya hazırlık dosyası yok.'));
+  } else {   /* sınıfın dosyaları konu klasörü olmadan, konu sırasıyla */
+    const c = scopeOf(ac), fs = (libTree(list, false)[c.k] || {})[c.s] || {}, all = fKeys(c.s, fs).reduce((a, f) => a.concat(fs[f]), []);
+    ad = klAd(c.k, c.s); body = all.length ? izgara(all) : bos('Henüz dosya yok.' + (opt.edit ? '<br>Üstteki + ile ekleyebilirsiniz.' : ''));
+  }
+  const bas = ac ? `<div class="dh"><button type="button" class="gerB" data-klgeri aria-label="Sınıflara dön">‹ Geri</button><h2>${esc(ad)}</h2></div>` : `<h2 class="gzl">${ad}</h2>`;
+  return `<div class="post" data-day="0"><section class="day lpage ${ac ? 'k-ic' : 'k-home'}" data-ac="${esc(ac)}">${bas}${body}</section>${opt.poster ? opt.poster(ad, 'Kitaplık') : opt.edit ? poster(ad, 'Kitaplık') : ''}</div>`;
 }
+function libPager(list, card, opt, id) { libCtx[id] = { list, card, opt: opt || {} }; return `<div class="feed" id="${id}">${klIc(id)}</div>`; }
+function klGit(id, k, geri) {
+  const f = $(id), once = libAc[id] || ''; if (!f || !libCtx[id] || once === k) return;
+  libAc[id] = k; delete feedYer[id]; f.innerHTML = klIc(id); feedInit(id);
+  if (!geri) try { history.pushState({ kl: id, k }, ''); } catch (e) {}
+  const d = f.querySelector('.day'), h = k ? f.querySelector('[data-klgeri]') : [...f.querySelectorAll('.kl')].find(b => b.dataset.kl === once);
+  if (d && d.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) d.animate([{ transform: `translateX(${k ? 32 : -32}px)`, opacity: .4 }, { transform: 'none', opacity: 1 }], { duration: 220, easing: 'cubic-bezier(.2,.8,.2,1)' });
+  klavOdak(h);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('.kl[data-kl],[data-klgeri]'), f = t && t.closest('.feed'); if (!f) return; e.stopPropagation(); buzz();
+  if (t.dataset.kl) klGit(f.id, t.dataset.kl); else if (history.state && history.state.kl === f.id) history.back(); else klGit(f.id, '', true);
+}, true);
+/* telefonun geri tuşu: açık klasörü kapatır; Kitaplık'ta bir şey değiştiyse true döner */
+function klPop() {
+  const h = history.state || {}, id = ['nFeed', 'sNFeed', 'pFeed'].find(i => $(i) && $(i).offsetParent && libAc[i]); if (h.kl) { klGit(h.kl, h.k || '', true); return true; }
+  if (!id) return false; klGit(id, '', true); return true;
+}
+addEventListener('popstate', () => { if (!isPub() && !TAL && !document.querySelector('.oyPlay')) { if (klPop()) return; if (page === 'kos' && !(history.state && history.state.kos) && uiMode === 'teacher' && !$('appV').hidden) showPage('home'); } });
+try { if (history.state && (history.state.kl || history.state.kos)) history.replaceState(null, ''); } catch (e) {}   /* sayfa yenilendi: açık klasör kalmadı */
 
 /* sağdaki kaydet/indir/paylaş/düzenle düğmeleri yalnız ekranda dosya varken görünür; klasörlere bakarken gizlenir */
 const ABAR = [['notesL', 'tAbar'], ['sFiles', 'sAbar'], ['pubL', 'pAbar']];
@@ -1399,8 +1409,8 @@ function openNote(n, pre) {
   $('ntT').textContent = n ? 'Düzenle' : 'PDF / Not ekle';
   $('ntP').textContent = n ? fmtDT(n.created_at) : 'PDF yükleyin ya da bağlantı ekleyin; sınıf ve konu seçerseniz kitaplıkta o klasörde görünür.';
   $('ntS').value = n ? n.student : ''; $('ntB').value = n ? n.body : '';
-  const sc = scopeOf(libG), np = n ? libPath(n) : null;
-  const gv = pre ? pre : n && isYaz(n) ? 'yaz' : np ? (np.k === 'y' ? 'y' : n.grade ? String(n.grade) : '') : sc.k === 'y' ? 'y' : (sc.k === 'o' || sc.k === 'l') && sc.s ? sc.s : '';
+  const sc = scopeOf(pre && pre !== 'yaz' ? pre : libG), np = n ? libPath(n) : null;
+  const gv = pre === 'yaz' || (n && isYaz(n)) ? 'yaz' : np ? (np.k === 'y' ? 'y' : n.grade ? String(n.grade) : '') : sc.k === 'y' ? 'y' : (sc.k === 'o' || sc.k === 'l') && sc.s ? sc.s : '';
   $('ntG').value = gv;
   fillFolders(gv, n ? String(n.topic || '').trim() : (sc.k === 'y' && sc.s ? sc.s : null));
   $('ntTp').value = ''; $('ntL').value = n ? (n.link_url || '') : '';
@@ -1416,10 +1426,9 @@ async function openFile(n) {
   if (r.error || !r.data) { if (w) w.close(); toast('Dosya açılamadı, tekrar deneyin.'); return; }
   if (w) w.location.href = r.data.signedUrl; else location.href = r.data.signedUrl;
 }
-$('noteAdd').onclick = () => openNote(null);
+$('noteAdd').onclick = () => { const k = $('nq').value.trim() ? '' : libAc.nFeed || ''; openNote(null, k === 'yaz' || k.includes('|') ? k : ''); };   /* açık klasöre eklenir */
 $('notesL').addEventListener('click', e => {
   const gb = e.target.closest('.gchips button'); if (gb) { libG = gb.dataset.g; renderNotes(); return; }
-  if (e.target.closest('[data-yazadd]')) { openNote(null, 'yaz'); return; }
   const rb = e.target.closest('[data-rt]'); if (rb) { e.preventDefault(); renameFolder(+rb.dataset.rg, rb.dataset.rt); return; }
   if (e.target.closest('a.fbtn') || e.target.closest('summary')) return;
   libTap(e, 'tea');
@@ -1617,7 +1626,7 @@ function openOyunPub() {
   renderOyun();
 }
 function openPublic() {
-  pubPrev = uiMode; uiMode = 'public'; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
+  pubPrev = uiMode; uiMode = 'public'; libAc.pFeed = ''; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
   pubBackT();
   try { if (!PUB_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?kitaplik'); } catch (e) {}
   renderPublic(); loadPublic();
@@ -1710,7 +1719,7 @@ function closePublic() {
   showAuth();
 }
 $('pubBack').onclick = closePublic; $('oynBack').onclick = closePublic;
-addEventListener('popstate', () => { if (isPub() && !TAL && !document.querySelector('.oyPlay')) closePublic(); });   /* oyun açıkken geri tuşu oyunun kendi adımlarına gider */
+addEventListener('popstate', () => { if (isPub() && !TAL && !document.querySelector('.oyPlay') && !klPop()) closePublic(); });   /* oyun açıkken geri tuşu oyunun kendi adımlarına gider */
 
 /* ---------- öğrenci bağlantısı (hesapsız) ---------- */
 const TOKK = 'krcTokens', TSK = 'krcTokStu';
@@ -2311,8 +2320,61 @@ function hideSplash() {
 /* ---------- ana sayfa ---------- */
 const TRM = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
 function homeDate() { const n = new Date(); return n.getDate() + ' ' + TRM[n.getMonth()] + ' ' + ALL[(n.getDay() + 6) % 7][1]; }
+/* Ana Sayfa kutularının seçimi ve sırası: telefonda ve hesapta saklanır, öteki cihazlara hesapla gelir (yeni olan geçerli) */
+const EVK = 'krcEv', EV_AD = { bugun: ['🗓️', 'Bugün'], pay: ['💳', 'Bu Ay'], talep: ['📩', 'Ders Taleplerim'], kos: ['🏃', 'Koş'], oyun: ['🎮', 'Oyunlarım'], notes: ['📚', 'Kitaplık'] };
+const evAd = k => k === 'talep' && ogrVeli() ? ['✏️', 'Ders Talebi'] : EV_AD[k];
+const evHep = () => Object.keys(EV_AD).filter(k => k !== 'pay' || !noPay());
+let EV = null, evGon = '';   // düzenleme açıkken { o: sıra, s: sürüklenen }; hesaba gönderilen son seçim
+function evOku() {
+  let y = null; try { y = JSON.parse(localStorage.getItem(EVK) || 'null'); } catch (e) {} if (!y || !me || y.u !== me.id) y = null;
+  const h = me && me.user_metadata && me.user_metadata.ev; return h && Array.isArray(h.o) && (!y || +h.t > +y.t) ? h : y;
+}
+const evSira = () => { const e = evOku(), hep = evHep(); return e && Array.isArray(e.o) ? e.o.filter((k, i) => hep.includes(k) && e.o.indexOf(k) === i) : noPay() ? ['bugun', 'talep', 'kos', 'oyun'] : ['bugun', 'pay', 'talep']; };
+function evGonder() {   /* internet yoksa sonraki açılışta gönderilir */
+  const e = evOku(), h = me && me.user_metadata && me.user_metadata.ev; if (!e || !sb || !sb.auth.updateUser || !me || !me.user_metadata || (h && +h.t >= +e.t) || evGon === me.id + e.t || navigator.onLine === false) return;
+  evGon = me.id + e.t; Promise.resolve(sb.auth.updateUser({ data: { ev: { t: e.t, o: e.o } } })).then(r => { if (r && r.error) evGon = ''; }, () => { evGon = ''; });
+}
+const evYaz = () => { try { localStorage.setItem(EVK, JSON.stringify({ u: me && me.id, t: Date.now(), o: EV.o })); } catch (e) {} };
+function evAc() { if (EV || page !== 'home' || !me) return; EV = { o: evSira(), s: null }; buzz(); renderHome(); klavOdak(document.querySelector('.evB')); }
+function evBit() { if (!EV) return; EV = null; renderHome(); evGonder(); klavOdak(document.querySelector('#hFeed [data-evac]')); }
+function evCiz() {
+  const kalan = evHep().filter(k => !EV.o.includes(k)), sat = (k, ek) => { const [i, a] = evAd(k); return `<li class="evS" data-k="${k}">${ek ? `<button type="button" class="evE" data-evekle="${k}" aria-label="${a} kutusunu ekle"></button>` : `<button type="button" class="evX" data-evsil="${k}" aria-label="${a} kutusunu kaldır"></button>`}<span><i aria-hidden="true">${i}</i>${a}</span>${ek ? '' : `<button type="button" class="evT" data-evt="${k}" aria-label="${a} kutusunu taşı (yukarı ve aşağı ok)"></button>`}</li>`; };
+  $('homeV').innerHTML = `<div class="phead"><div class="pr1"><h1 style="--w:10.6">Kutuları Düzenle</h1></div><div class="pr2"><div class="pinfo tek">Sürükleyerek sıralayın</div><button type="button" class="btn evB" data-evbit>Bitti</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`
+    + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage evP"><h3>Ana Sayfa’daki Kutular</h3>${EV.o.length ? `<ul class="evL">${EV.o.map(k => sat(k)).join('')}</ul>` : '<p class="hEmpty">Hiç kutu yok. Aşağıdan ekleyin.</p>'}${kalan.length ? `<h3>Ekleyebilecekleriniz</h3><ul>${kalan.map(k => sat(k, 1)).join('')}</ul>` : ''}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
+  feedSize('hFeed');
+}
+{ /* basılı tutma (0,5 sn): düzenleme açılır; parmak kalkınca altındaki düğmeye basılmış sayılmaz */
+  const H = $('homeV'); let z = 0, x = 0, y = 0, yut = false; const dur = () => { clearTimeout(z); z = 0; };
+  H.addEventListener('pointerdown', e => { yut = false; dur(); if (EV || e.button || !e.target.closest('.hCard[data-ev],.hCard[data-talep],.hCard[data-taller]')) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; yut = true; evAc(); }, 500); });
+  H.addEventListener('pointermove', e => { if (z && Math.hypot(e.clientX - x, e.clientY - y) > 10) dur(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => H.addEventListener(t, dur)); document.addEventListener('scroll', dur, true);
+  H.addEventListener('contextmenu', e => { if (e.target.closest('.hCard')) e.preventDefault(); });
+  H.addEventListener('click', e => {
+    if (yut && e.detail) { yut = false; e.preventDefault(); e.stopPropagation(); return; }
+    const b = e.target.closest('[data-evac],[data-evbit],[data-evsil],[data-evekle]'); if (!b) return; e.stopPropagation(); const d = b.dataset;
+    if ('evac' in d) evAc(); else if ('evbit' in d) evBit(); else if (EV) { const k = d.evsil || d.evekle, i = EV.o.indexOf(k); buzz(); if (d.evsil) EV.o.splice(i, 1); else EV.o.push(k); evYaz(); evCiz(); klavOdak(document.querySelector(`[data-${d.evsil ? 'evekle' : 'evsil'}="${k}"]`)); }
+  }, true);
+  /* sürükleyerek sıralama: satır parmağı izler, yarısını geçtiği komşusu yer değiştirir (tutulan satır sökülmez, sökülürse tarayıcı parmağı bırakır) */
+  H.addEventListener('pointerdown', e => { const b = e.target.closest('.evT'); if (!b || !EV || e.button) return; e.preventDefault(); const li = b.closest('li'); EV.s = { li, y: e.clientY, id: e.pointerId }; li.classList.add('tut'); try { b.setPointerCapture(e.pointerId); } catch (x) {} });
+  H.addEventListener('pointermove', e => {
+    const S = EV && EV.s; if (!S || e.pointerId !== S.id) return; const li = S.li; let d = e.clientY - S.y;
+    const git = (n, on) => { const a = li.offsetTop; if (on) li.after(n); else li.before(n); S.y += li.offsetTop - a; d = e.clientY - S.y; buzz(); };
+    for (let n; (n = li.nextElementSibling) && d > n.offsetHeight / 2;) git(n, false);
+    for (let n; (n = li.previousElementSibling) && -d > n.offsetHeight / 2;) git(n, true);
+    li.style.transform = `translateY(${d}px)`;
+  });
+  const birak = e => { const S = EV && EV.s; if (!S || e.pointerId !== S.id) return; EV.s = null; S.li.classList.remove('tut'); S.li.style.transform = ''; const o = [...H.querySelectorAll('.evL li')].map(l => l.dataset.k); if (o.join() !== EV.o.join()) { EV.o = o; evYaz(); } };
+  H.addEventListener('pointerup', birak); H.addEventListener('pointercancel', birak);
+  H.addEventListener('keydown', e => {
+    if (EV && e.key === 'Escape') { evBit(); return; }
+    const b = e.target.closest && e.target.closest('.evT'), yon = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0; if (!b || !yon || !EV) return; e.preventDefault(); e.stopPropagation();
+    const k = b.dataset.evt, i = EV.o.indexOf(k), j = i + yon; if (j < 0 || j >= EV.o.length) return; EV.o.splice(i, 1); EV.o.splice(j, 0, k); evYaz(); evCiz(); const n = document.querySelector(`[data-evt="${k}"]`); if (n) n.focus({ preventScroll: true });
+  });
+}
 function renderHome() {
   const box = $('homeV'); if (!box) return;
+  if (EV) { if (!EV.s) evCiz(); return; }
+  evGonder();
   const h = new Date().getHours(), hi = h < 5 ? 'İyi geceler' : h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar';
   const stu = selfStu() || (me && me.user_metadata && me.user_metadata.kind === 'parent'), ilkAd = ((me && me.user_metadata && me.user_metadata.full_name) || '').trim().split(/\s+/)[0], who = stu ? (greet || ilkAd ? ' ' + (greet || ilkAd) : '') : (greet ? ' ' + greet + ' Hocam' : ' Hocam');
   const ti = (new Date().getDay() + 6) % 7, [d, , list] = DAYS[ti], dt = weekDate(ti);
@@ -2325,31 +2387,28 @@ function renderHome() {
   const title = `<div class="phead"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo tek">${esc(homeDate())} · ${sub}</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   let html = (isAnon() ? '<button type="button" class="hCard" id="anonBar"><span class="hH">💾 Programınızı Kaydedin <span>Ekle ›</span></span><span class="hEmpty">E-postanızı ekleyin; bilgileriniz kaybolmasın, her cihazda açılsın.</span></button><i hidden></i>' : '') + (sikYeni() ? sikKart() : '') + (!ogrVeli() && (talYeni() || kesBekleyen()) ? talKart() : '') + (kesSorulur() ? kesSoru() : '');
   { const kp = kopuk(); if (kp.length) html += `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join('<br>') + (kp.length > 4 ? `<br>ve ${kp.length - 4} ders daha` : '')}</span></button>`; }
-  html += `<button type="button" class="hCard" data-go="prog"><span class="hH">🗓️ Bugün <span>Programa git ›</span></span>`;
-  if (nx) html += `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>`;
-  else if (les.length) html += `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>`;
-  if (les.length) html += `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>`;
-  else html += `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`;
-  html += `</button>`;
-  if (ogrVeli()) html += talKart();
-  try { /* Koş: sınava kalan günler + sayaç (süre tmTick ile canlı güncellenir) */
-    const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
-    html += `<button type="button" class="hCard" data-go="kos"><span class="hH">🏃 Koş <span>Koş'a git ›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`;
-  } catch (e) {}
-  let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-  html += lo ? `<button type="button" class="hCard" data-go="oyun" data-oyac="${esc(lo.id)}"><span class="hH">🎮 Son Oynanan Oyun <span>Devam et ›</span></span><span class="hNext hOy"><i style="background:${/^#[0-9A-F]{6}$/i.test(lo.c) ? lo.c : '#E3913B'}" aria-hidden="true">${esc(lo.ic)}</i><span><span class="n">${esc(lo.ad)}</span><small>${esc(lo.g)}. sınıf · ${esc(lo.konu)}</small></span><em aria-label="9 yıldızdan ${lo.y}">★ ${lo.y}/9</em></span></button>`
-    : `<button type="button" class="hCard" data-go="oyun"><span class="hH">🎮 Oyunlarım <span>Oyunlara git ›</span></span><span class="hEmpty">Henüz oyun oynanmadı. 5, 6, 7 ve 8. sınıf için 100 oyun var.</span></button>`;
-  if (!stu) {
-    const m0 = mSel; mSel = ym(new Date());
-    const { got, wait: exp } = payTotals();
-    mSel = m0;
-    html += `<button type="button" class="hCard" data-go="pay"><span class="hH">💳 Bu Ay <span>Ödemelere git ›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`;
-  }
-  const fl = libAll().filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
-  html += `<button type="button" class="hCard" data-go="notes"><span class="hH">📚 Kitaplık <span>Kitaplığa git ›</span></span>`;
-  html += fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`;
-  html += `</button>`;
-  if (!ogrVeli() && !talYeni() && !kesBekleyen()) html += talKart();
+  /* kutular: hangileri, hangi sırayla görüneceğini kullanıcı seçer (basılı tutunca düzenlenir) */
+  const K = {
+    bugun: () => `<button type="button" class="hCard hB" data-ev="bugun" data-go="prog"><span class="hH">🗓️ Bugün <span class="ilr" aria-hidden="true">›</span></span>`
+      + (nx ? `<span class="hNext"><b>${esc(nx.s[0])}</b><span><span class="n">Sıradaki: ${nm(nx)}</span>${!hide && nst && nst.hw ? `<small>Ödev: ${esc(nst.hw)}</small>` : ''}</span></span>` : les.length ? `<span class="hNext done"><span><span class="n">Bugünün dersleri bitti 🎉</span></span></span>` : '')
+      + (les.length ? `<span class="hChips">${les.map(x => `<span class="${x.m === 'done' ? 'ok' : x.m === 'cancel' ? 'no' : ''}">${esc(x.s[0])} ${nm(x)}${x.m === 'done' ? ' ✓' : x.m === 'cancel' ? ' ✕' : ''}</span>`).join('')}</span>` : `<span class="hEmpty">Programınızda bugün için ders görünmüyor.</span>`) + `</button>`,
+    talep: talKart,
+    kos: () => { /* sınava kalan günler + sayaç (süre tmTick ile canlı güncellenir) */
+      const ex = EXAMS.map(x => { const n = daysTo(x.d); return `<span><small>${x.k}</small><b>${n < 0 ? '✓' : n === 0 ? 'Bugün' : n}</b><small>${n > 0 ? 'gün kaldı' : n === 0 ? 'Başarılar!' : 'yapıldı'}</small></span>`; }).join('');
+      return `<button type="button" class="hCard" data-ev="kos" data-go="kos"><span class="hH">🏃 Koş <span class="ilr" aria-hidden="true">›</span></span><span class="hTwo hKos">${ex}<span><small>${KT.run ? (KT.mode === 'pomo' ? (KT.phase === 'work' ? 'Çalışma' : 'Mola') : 'Sayaç') : 'Sayaç'}</small><b class="kTime${KT.run ? ' g' : ''}">${fmtT(tmLeft())}</b><small>${KT.run ? 'çalışıyor' : 'hazır'}</small></span></span></button>`; },
+    oyun: () => {
+      let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
+      return lo ? `<button type="button" class="hCard" data-ev="oyun" data-go="oyun" data-oyac="${esc(lo.id)}"><span class="hH">🎮 Son Oynanan Oyun <span class="ilr" aria-hidden="true">›</span></span><span class="hNext hOy"><i style="background:${/^#[0-9A-F]{6}$/i.test(lo.c) ? lo.c : '#E3913B'}" aria-hidden="true">${esc(lo.ic)}</i><span><span class="n">${esc(lo.ad)}</span><small>${esc(lo.g)}. sınıf · ${esc(lo.konu)}</small></span><em aria-label="9 yıldızdan ${lo.y}">★ ${lo.y}/9</em></span></button>`
+        : `<button type="button" class="hCard" data-ev="oyun" data-go="oyun"><span class="hH">🎮 Oyunlarım <span class="ilr" aria-hidden="true">›</span></span><span class="hEmpty">Henüz oyun oynanmadı. 5, 6, 7 ve 8. sınıf için 100 oyun var.</span></button>`; },
+    pay: () => { const m0 = mSel; mSel = ym(new Date()); const { got, wait: exp } = payTotals(); mSel = m0;
+      return `<button type="button" class="hCard" data-ev="pay" data-go="pay"><span class="hH">💳 Bu Ay <span class="ilr" aria-hidden="true">›</span></span><span class="hTwo"><span><small>Alınan</small><b class="g">${hide ? '•••' : esc(money(got))}</b></span><span><small>Bekleyen</small><b>${hide ? '•••' : esc(money(exp))}</b></span></span></button>`; },
+    notes: () => { const fl = libAll().filter(n => n.file_path || okLink(n.link_url)).slice(0, 3);
+      return `<button type="button" class="hCard" data-ev="notes" data-go="notes"><span class="hH">📚 Kitaplık <span class="ilr" aria-hidden="true">›</span></span>` + (fl.length ? `<span class="hFiles">${fl.map(n => `<span${okThumb(n.thumb) ? ` style="background-image:url('${okThumb(n.thumb)}')"` : ''}><i>${esc(String(n.body || n.file_name || 'Dosya').slice(0, 40))}</i></span>`).join('')}</span>` : `<span class="hEmpty">Henüz dosya eklenmedi.</span>`) + `</button>`; }
+  };
+  /* yeni talep yukarıda zaten gösteriliyorsa ikinci kez yazılmaz; çalışan sayaç, kutusu kaldırılmış olsa da görünür */
+  const sec = evSira(), ust = !ogrVeli() && (talYeni() || kesBekleyen());
+  html += sec.concat(KT.run && !sec.includes('kos') ? ['kos'] : []).filter(k => k !== 'talep' || !ust).map(k => { try { return K[k](); } catch (e) { return ''; } }).join('');
+  html += `<button type="button" class="evD" data-evac>${sec.length ? 'Kutuları Düzenle' : '+ Kutu Ekle'}</button>`;
   const keep = $('hFeed') && $('hFeed').firstElementChild && $('hFeed').firstElementChild.querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage">${html}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
   const nd = $('hFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
@@ -2443,10 +2502,11 @@ function renderOyun() {
   loadOyun().then(() => { KRCOyun.mount(el); if (!st) feedSize('oFeed'); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-oyt]')) renderOyun(); });
+const kosGeri = () => { if (history.state && history.state.kos) history.back(); else showPage('home'); };
 function renderKos() {
   const s = $('sKosV'); if (s && !$('stuV').hidden) s.innerHTML = kosCard();
   const box = $('kosV'); if (!box) return;
-  const title = `<div class="phead"><div class="pr1"><h1>Koş</h1></div><div class="pr2"><div class="pinfo">Sınava kalan günler ve çalışma sayacı</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  const title = `<div class="phead"><div class="pr1"><button type="button" class="gerB" data-kosgeri aria-label="Ana Sayfa'ya dön">‹ Geri</button><h1>Koş</h1></div><div class="pr2"><div class="pinfo">Sınava kalan günler ve çalışma sayacı</div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   const keep = $('kFeed') && $('kFeed').querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="kFeed"><div class="post" data-day="0"><section class="day hpage kpage">${kosCard()}</section>${poster('Hedefe koş', 'Koş')}</div></div>`;
   const nd = $('kFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
@@ -2473,7 +2533,8 @@ document.addEventListener('change', e => {
   KT[k] = v; if (!KT.run) KT.left = tmTotal(); tmSave(); renderKos();
 });
 
-$('homeV').addEventListener('click', e => { if (e.target.closest('#anonBar')) { epostaAc(); return; } const c = e.target.closest('[data-go]'); if (!c) return; showPage(c.dataset.go); const o = c.dataset.oyac; if (o) loadOyun().then(() => { if (!$('tabOyun').hidden && !document.querySelector('.oyPlay')) KRCOyun.open(o); }).catch(() => {}); });
+$('kosV').addEventListener('click', e => { if (e.target.closest('[data-kosgeri]')) kosGeri(); });
+$('homeV').addEventListener('click', e => { if (e.target.closest('#anonBar')) { epostaAc(); return; } const c = e.target.closest('[data-go]'); if (!c) return; if (c.dataset.go === 'kos') try { history.pushState({ kos: 1 }, ''); } catch (x) {} showPage(c.dataset.go); const o = c.dataset.oyac; if (o) loadOyun().then(() => { if (!$('tabOyun').hidden && !document.querySelector('.oyPlay')) KRCOyun.open(o); }).catch(() => {}); });
 setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('appV').hidden) renderHome(); }, 60000);
 
 /* ---------- brand text ---------- */
@@ -3130,7 +3191,7 @@ start();
     return L;
   };
   const IP = {
-    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Raftan bir <b>kitaba dokunun</b>, o sınıfın dosyaları açılır.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
+    notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Bir <b>sınıfa dokunun</b>, dosyaları açılır; <b>‹ Geri</b> ile dönersiniz.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
     kos: () => ({ h: () => ilk('.kTimer'), b: 'Koş', y: 'Pomodoro, süre ya da kronometre seçin, <b>Başlat</b>\'a dokunun. LGS ve YKS\'ye kalan gün de bu sayfada.' }),
     oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı seçin</b>, sonra bir oyuna dokunun. Her oyunda 3 seviye, 3 can var.' }),
     pay: () => ({ h: () => ilk('#payFeed > .post > .day') || ilk('#payFeed') || ilk('#tabPay .blank') || ilk('#tabPay .phead'), b: 'Ödemeler', y: 'Her öğrencinin ders sayısı ve tutarı burada. Ödeme gelince <b>Ödeme al</b>\'a dokunun: sayaç sıfırlanır, tarihi not düşülür.' })
