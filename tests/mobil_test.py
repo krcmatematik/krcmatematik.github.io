@@ -94,11 +94,13 @@ def ad(p):
 YER = """f => { const F = document.getElementById(f), t = F.getBoundingClientRect().top; let b = -1, e = 1e9; const k = [...F.children]; k.forEach((p, i) => { const u = Math.abs(p.getBoundingClientRect().top - t); if (u < e) { e = u; b = i; } });
   return {i: b, kayma: Math.round(e), n: k.length, tek: new Set(k.map(p => p.dataset.day)).size, yerinde: k.every(p => !p.style.transform), cizgi: [...F.previousElementSibling.children].filter(x => x.classList.contains('on')).length}; }"""
 def parmak(cdp, x, y0, y1, ms=80, adim=5, tut=0):
-    """Gerçek dokunma: ms sürede y0'dan y1'e kaydırır, tut ms bekleyip bırakır"""
-    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y0}]})
-    for i in range(1, adim + 1): time.sleep(ms / adim / 1000); cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y0 + (y1 - y0) * i / adim}]})
+    """Gerçek dokunma: ms sürede y0'dan y1'e kaydırır, tut ms bekleyip bırakır. Olayın saati de verilir: telefonda bu saat ekrandan gelir, sayfa yavaş
+    çizilse de parmak yavaşlamış sayılmaz (verilmeyince yüklü test makinesinde hızlı kaydırma “bekletip bırakma” gibi görünüyordu)"""
+    t0 = time.time(); ol = lambda tur, dt, y=None: cdp.send('Input.dispatchTouchEvent', {'type': tur, 'touchPoints': [] if y is None else [{'x': x, 'y': y}], 'timestamp': t0 + dt / 1000})
+    ol('touchStart', 0, y0)
+    for i in range(1, adim + 1): time.sleep(ms / adim / 1000); ol('touchMove', ms * i / adim, y0 + (y1 - y0) * i / adim)
     if tut: time.sleep(tut / 1000)
-    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    ol('touchEnd', ms + tut + 8)
 def dongu(p, kim=''):
     kotu = []; T = lambda s: '#tabbar [data-page=%s]' % s; O = lambda s: '#sTabbar [data-spage=%s]' % s
     for rol, boyut, eski, F in [x for x in [('misafir_ogretmen', 'ip7', True, [(T('prog'), 'tFeed'), (T('notes'), 'nFeed'), (T('pay'), 'payFeed')]), ('kayitli_ogretmen', 'tab', False, [(T('prog'), 'tFeed'), (T('pay'), 'payFeed')]), ('bagli_ogrenci', 'ip7', True, [(O('prog'), 'sFeed'), (O('notes'), 'sNFeed')]), ('kitaplik', 'tel', False, [('', 'pFeed')])] if kim != 'ogretmen' or 'ogretmen' in x[0]][2 if kim == 'ogrenci' else 0:]:
