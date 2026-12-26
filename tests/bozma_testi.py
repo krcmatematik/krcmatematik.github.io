@@ -34,6 +34,8 @@ BOZ = [
     ('duzen', 'basılı tutunca düzenleme açılmıyor', 'app.js', 'yut = true; evAc();', 'yut = true;'),
     ('duzen', 'halka iletkinin üstüne taşınabiliyor', 'app.js', "&& n.dataset.k !== 'bugun' && -d", '&& -d'),
     ('iletki', 'halkalar ekrana göre küçülmüyor', 'app.js', "if (id === 'hFeed') gunOlc();", ''),
+    ('ad', 'ad değişince sorulmadan yeni öğrenci açılıyor', 'app.js', "if (eski && sid(eski) !== id", 'if (false'),
+    ('ad', 'başka öğrenci denince de eski kayıtlar taşınıyor', 'app.js', "if (adBit) adBit('baska');", "$('adEvet').click();"),
     ('marka', 'renk kaydedilmiyor', 'app.js', 'renk1: r1, renk2: r2, greet_name', 'greet_name'),
     ('marka', 'öğrenci rengi görmüyor', 'app.js', 'adHtml(T[0].brand1, T[0].brand2, T[0].renk1, T[0].renk2)', 'adHtml(T[0].brand1, T[0].brand2)'),
     ('marka', 'bilinmeyen renk olduğu gibi yazılıyor', 'app.js', 'RENK.some(x => x[0] === v) ? v : d', 'v || d'),

@@ -47,7 +47,8 @@ FAKE = r"""
   window.supabase = {createClient(){ return { auth: {onAuthStateChange(cb){ CB = cb; setTimeout(()=>cb('INITIAL_SESSION',user ? {user} : null),10); return {data:{subscription:{unsubscribe(){}}}} }, getSession(){return res({session:user ? {user} : null})}, refreshSession(){return res({session:user ? {user} : null})},
       signOut(){haber('SIGNED_OUT', null); return res(null)}, updateUser(){return res({user})}, resetPasswordForEmail(){return res({})}, signInWithPassword(){return Promise.resolve({data:null, error:{message:'Invalid login credentials'}})},
       signUp(o){return res({user:{id:'y1', email:o.email, user_metadata:(o.options || {}).data || {}}, session:null})}, signInAnonymously(o){ const u = {id:'u1', email:'', is_anonymous:true, user_metadata:o.options.data}; haber('SIGNED_IN', u); return res({user:u, session:{user:u}}) }},
-    from:q, rpc(n, a){ (window.__rpc = window.__rpc || []).push([n, a]); return say(gec(n in RPC ? RPC[n] : null)) },
+    from:q, rpc(n, a){ (window.__rpc = window.__rpc || []).push([n, a]); const F = (window.__RPCF || {})[n];   /* __RPCF: yanıtı verilen bilgiye göre değişen sunucu işlevleri (kayıtları okuyup yazabilir) */
+      return say(F ? bekle(10 + Math.random() * 60).then(() => { const D = oku(), c = F(a, D); yazDb(D); return {data:c, error:null}; }) : gec(n in RPC ? RPC[n] : null)) },
     storage:{from(){const D = Object.assign({createSignedUrl(){return res({signedUrl:'about:blank'})}, upload(){return res({})}, remove(){return res([])}, list(){return res([])}}, window.__depo || {}); return Object.fromEntries(Object.entries(D).map(([k, f]) => [k, (...a) => say(f(...a))]));}} } }};})();
 """
 class _Sessiz(http.server.SimpleHTTPRequestHandler):

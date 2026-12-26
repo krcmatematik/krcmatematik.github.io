@@ -938,3 +938,5 @@ html[data-theme=dark]{--tlB:#17363B;--tl2:#8FD3DE;--tlS:#FF9C90}
 html[data-theme=dark]{--r-kirmizi:#FF8A7A;--r-pembe:#FF8CC0;--r-mor:#BBA5FF;--r-mavi:#82B7FF;--r-turkuaz:#4CCBDA;--r-yesil:#5FD697;--r-sari:#FFD34D}
 .rnk{display:grid;grid-template-columns:repeat(9,minmax(0,40px));margin:8px 0 4px}.rnk label{position:relative;display:grid;place-items:center;height:40px;margin:0;cursor:pointer}.rnk input{position:absolute;left:0;top:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}.rnk i{width:26px;height:26px;border-radius:50%;box-shadow:0 0 0 1px var(--line)}.rnk input:checked+i{box-shadow:0 0 0 2.5px var(--card),0 0 0 5px var(--ink)}.rnk input:focus-visible+i{outline:3px solid var(--or);outline-offset:5px}@media (max-width:359px){.rnk i{width:20px;height:20px}}
 .hbI .pname :is(b,span){color:inherit!important}   /* Ana Sayfa başlığında ad tek renk kalır */
+/* ad değişince: aynı öğrenci mi? */
+.adB{width:100%;margin-top:14px}.adN{margin:6px 4px 0!important;font-size:14px;overflow-wrap:anywhere}#adScrim{z-index:60}

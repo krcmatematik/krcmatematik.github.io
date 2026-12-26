@@ -872,7 +872,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; const a = document.activeElement; if (a && $('edF').contains(a)) a.blur(); };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (adBit) { adVazgec(); return; } close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
 
 /* telefon: boşsa '', geçersizse null; Türkiye numarası 05XX XXX XX XX, yabancı numara + ile saklanır. Numarayı yalnızca öğretmen görür. */
 function telYaz(x) {
@@ -906,23 +906,63 @@ async function write(k, val, label) {
   if (r.error) { if (prev) slots[k] = prev; else delete slots[k]; render(); saveCache(); showMsg('Kaydedilemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'); return; }
   toast(label, () => write(k, prev, 'Geri alındı'));
 }
-$('edF').addEventListener('submit', e => {
-  e.preventDefault();
+/* Öğrenci adıyla tanınır (sid). Ad değişince “aynı öğrenci mi?” diye sorulur: aynıysa bütün kayıtları (ders, ödeme, ödev, dosya, bağlantı) sunucuda tek işlemde yeni ada geçer.
+   Yeni ad programda dersi olan başka bir öğrencininse sorulmaz, bu saat ona verilir. Dönen: 'ayni', 'baska' ya da '' (vazgeçildi) */
+let adBit = null;
+function adSor(eski, yeni) {
+  const id = sid(yeni), var2 = !!(studs[id] || fees[id] || pays.some(p => p.sid === id) || ogrIs(id).length);
+  $('adP').innerHTML = `<b>${esc(eski)}</b> yerine <b>${esc(yeni)}</b> yazdınız.`;
+  $('adA').innerHTML = `Dersleri, ödemeleri, ödevi ve bağlantısı <b>${esc(yeni)}</b> adıyla devam eder.` + (var2 ? `<br>Bu adla açılmış kayıt da onunla birleşir. Birleşen kayıtlar geri ayrılamaz.` : '');
+  $('adB').innerHTML = `<b>${esc(eski)}</b> adlı öğrencinin kayıtları durur, bu saate <b>${esc(yeni)}</b> yazılır.`;
+  $('adE').textContent = ''; adKilit(false); $('adScrim').classList.add('open'); klavOdak($('adEvet'));
+  return new Promise(ok => { adBit = v => { adBit = null; $('adScrim').classList.remove('open'); ok(v); }; });
+}
+function adKilit(v) { ['adEvet', 'adHayir', 'adVaz'].forEach(i => { $(i).disabled = v; }); $('adEvet').textContent = v ? 'Düzeltiliyor…' : 'Evet, Adını Düzelt'; }
+const adVazgec = () => { if (adBit && !$('adVaz').disabled) adBit(''); };
+/* sunucuda düzeltir, sonra bütün bilgileri yeniden yükler; olmazsa sebebini döndürür */
+async function adDuzelt(eski, yeni) {
+  const ag = 'Bunun için internet gerekiyor. Bağlantınızı kontrol edip tekrar deneyin.';
+  if (!sb || !me || navigator.onLine === false || !(await flushQ())) return ag;
+  let r, t; try { r = await Promise.race([yaz(sb.rpc('ogrenci_ad_duzelt', { p_eski: eski, p_yeni: yeni })), new Promise((_, no) => { t = setTimeout(() => no(new Error('timeout')), 20000); })]); } catch (e) { r = { error: e }; } finally { clearTimeout(t); }
+  if (r.error) return isNetErr(r.error) ? ag : 'Ad düzeltilemedi, tekrar deneyin.';
+  const yok = !!r.data && r.data.neden === 'yok';   /* önceki denemede düzelmiş ama yanıtı gelmemiş olabilir: yeniden yükleyip bakılır */
+  if (!yok && !(r.data && r.data.ok)) return 'Bu ad kullanılamıyor, başka bir ad yazın.';
+  for (let i = 0; i < 100 && loading; i++) await new Promise(ok => setTimeout(ok, 100));   /* o sırada süren yükleme eski veriyi getiriyordur, bitmesi beklenir */
+  lastSig = ''; await loadAll(true); return !yok || (slots[cur] && sid(slots[cur].name) === sid(yeni)) ? '' : 'Öğrenci bulunamadı. Sayfayı yenileyip tekrar deneyin.';
+}
+$('adHayir').onclick = () => { if (adBit) adBit('baska'); };
+$('adVaz').onclick = adVazgec; $('adScrim').addEventListener('click', e => { if (e.target === $('adScrim')) adVazgec(); });
+$('adEvet').onclick = async () => {
+  const bit = adBit; if (!bit) return; adKilit(true); $('adE').textContent = '';
+  const h = await adDuzelt(slots[cur].name, $('edN').value.trim());
+  if (adBit !== bit) return; adKilit(false); if (h) $('adE').textContent = h; else bit('ayni');
+};
+$('edF').addEventListener('submit', async e => {
+  e.preventDefault(); if (adBit) return;
   const name = $('edN').value.trim();
   if (!name) { $('edE').textContent = 'Öğrenci adını yazın ya da “Boşalt”a dokunun.'; return; }
   const phone = telYaz($('edT2').value); if (phone === null) { $('edE').textContent = 'Telefon numarasını kontrol edin. Örnek: 05XX XXX XX XX'; $('edT2').focus(); return; }
-  const k = cur;
-  const id = sid(name), prevS = studs[id] ? { ...studs[id] } : null;
-  const topic = $('edK').value.trim(), hw = $('edH').value.trim(), date = $('edD').value;
-  const sv = (topic || hw || phone) ? { name, date: topic || hw ? date : '', topic, hw, phone, hw_done: !!(prevS && prevS.hw === hw && prevS.hw_done) } : null;
+  const k = cur, id = sid(name), eski = slots[k] && slots[k].name;
+  let ayni = false;
+  if (eski && sid(eski) !== id && !Object.keys(slots).some(x => x !== k && sid(slots[x].name) === id)) { fillLast(name); const c = await adSor(eski, name); if (!c || cur !== k) return; ayni = c === 'ayni'; }
+  const prevS = studs[id] ? { ...studs[id] } : null;
+  /* adı düzeltilen öğrencide dokunulmamış kutular boş görünse de eski bilgisi korunur */
+  const kutu = (i, v) => ayni && $(i).value.trim() === ($(i).dataset.ilk || '').trim() ? v : $(i).value.trim();
+  const topic = kutu('edK', prevS ? prevS.topic : ''), hw = kutu('edH', prevS ? prevS.hw : ''), tel = ayni && $('edT2').value === $('edT2').dataset.ilk ? (prevS ? prevS.phone || '' : '') : phone;
+  const date = ayni && !$('edD').dataset.elle ? (prevS && topic === prevS.topic && hw === prevS.hw ? prevS.date : [prevS ? prevS.date : '', sonDersGunu(name)].sort().pop()) : $('edD').value;
+  const sv = (topic || hw || tel) ? { name, date: topic || hw ? date : '', topic, hw, phone: tel, hw_done: !!(prevS && prevS.hw === hw && prevS.hw_done) } : null;
   const changed = JSON.stringify(sv && [sv.date, sv.topic, sv.hw, sv.phone || '']) !== JSON.stringify(prevS && [prevS.date, prevS.topic, prevS.hw, prevS.phone || '']);
-  const slotV = { name, online: $('edO').checked, note: $('edX').value.trim() };
+  const slotV = { name, online: $('edO').checked, note: $('edX').value.trim() }, bu = slots[k];
   close();
   (async () => {
     if (changed) {
       const ok = await writeStud(id, sv); if (!ok) showMsg('Öğrenci bilgisi kaydedilemedi, tekrar deneyin.');
       /* konu geçmişi: öğrenci ekranında "işlenen konular" listesinde görünür */
       if (ok && topic && (!prevS || prevS.topic !== topic || prevS.date !== date)) dbOp({ t: 'topic_log', a: 'insert', row: { id: uuid(), user_id: me.id, sid: id, d: date || ymd(new Date()), topic: topic.slice(0, 300), hw: hw.slice(0, 300) }, key: uuid() });
+    }
+    if (ayni) {   /* adı sunucuda düzeltildi; “Geri al” yok, adı yeniden yazarak düzeltilir */
+      if (bu && (bu.online !== slotV.online || (bu.note || '') !== slotV.note)) await write(k, slotV, name + ' kaydedildi');
+      render(); saveCache(); toast('Adı düzeltildi: ' + name); return;
     }
     await write(k, slotV, name + ' kaydedildi');
     if (changed) { const f = undoFn; undoFn = async () => { await writeStud(id, prevS); render(); if (f) f(); }; }
