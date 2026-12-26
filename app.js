@@ -661,7 +661,7 @@ $('menuX').onclick = () => $('menuScrim').classList.remove('open');
 $('sMore').onclick = () => $('sMnScrim').classList.add('open');
 $('sMnScrim').addEventListener('click', e => { if (e.target === $('sMnScrim') || e.target.closest('#sMnX, .ghost')) $('sMnScrim').classList.remove('open'); });
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost:not(.alt)')) $('menuScrim').classList.remove('open'); });
-['tabNotes', 'tabPay', 'tabHome', 'tabOyun'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
+['tabNotes', 'tabPay', 'tabHome', 'tabOyun'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.poster [data-act],.hb [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
   const a = e.target.closest('[data-act]'); if (!a) return;
   const act = a.dataset.act;
@@ -1087,7 +1087,7 @@ function alignCards() {
   Object.entries(PAGES).forEach(([k, [id]]) => { if (k !== cur) $(id).hidden = true; });
   const vals = Object.values(tops); if (!vals.length) return;
   const common = Math.max(...vals);
-  Object.keys(tops).forEach(k => { $(PAGES[k][0]).style.paddingTop = Math.round(common - tops[k]) + 'px'; });
+  Object.keys(tops).forEach(k => { $(PAGES[k][0]).style.paddingTop = (k === 'home' ? 0 : Math.round(common - tops[k])) + 'px'; });   /* Ana Sayfa'da kutu yok, başlığı en üstte durur */
   alignCards.im = [innerWidth, innerHeight, document.fonts ? document.fonts.status : '', noPay(), $('msg').hidden || $('msg').textContent.length, ...Object.keys(PAGES).map(k => { const c = $(PAGES[k][0]); return [c.style.paddingTop, ...[...c.querySelectorAll('.phead,.sbars')].map(x => x.hidden ? 0 : 1)].join(''); })].join('|');
 }
 addEventListener('resize', () => { clearTimeout(alignCards.t); alignCards.t = setTimeout(() => { alignCards(); placeBars(); }, 120); });
@@ -2341,7 +2341,7 @@ function evBit() { if (!EV) return; EV = null; renderHome(); evGonder(); klavOda
 function evCiz() {
   const kalan = evHep().filter(k => !EV.o.includes(k)), sat = (k, ek) => { const [i, a] = evAd(k); return `<li class="evS" data-k="${k}">${ek ? `<button type="button" class="evE" data-evekle="${k}" aria-label="${a}: ekle"></button>` : `<button type="button" class="evX" data-evsil="${k}" aria-label="${a}: kaldır"></button>`}<span><i aria-hidden="true">${i}</i>${a}</span>${ek || k === 'bugun' ? '' : `<button type="button" class="evT" data-evt="${k}" aria-label="${a}: taşı (yukarı ve aşağı ok)"></button>`}</li>`; };
   $('homeV').innerHTML = `<div class="phead"><div class="pr1"><h1 style="--w:12.4">Ana Sayfayı Düzenle</h1></div><div class="pr2"><div class="pinfo tek">Sürükleyerek sıralayın</div><button type="button" class="btn evB" data-evbit>Bitti</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`
-    + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage evP"><h3>Ana Sayfa’da Görünenler</h3>${EV.o.length ? `<ul class="evL">${EV.o.map(k => sat(k)).join('')}</ul>` : '<p class="hEmpty">Ana Sayfa boş. Aşağıdan ekleyin.</p>'}${kalan.length ? `<h3>Ekleyebilecekleriniz</h3><ul>${kalan.map(k => sat(k, 1)).join('')}</ul>` : ''}</section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
+    + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage evP"><h3>Ana Sayfa’da Görünenler</h3>${EV.o.length ? `<ul class="evL">${EV.o.map(k => sat(k)).join('')}</ul>` : '<p class="hEmpty">Ana Sayfa boş. Aşağıdan ekleyin.</p>'}${kalan.length ? `<h3>Ekleyebilecekleriniz</h3><ul>${kalan.map(k => sat(k, 1)).join('')}</ul>` : ''}</section></div></div>`;
   feedSize('hFeed');
 }
 { /* basılı tutma (0,5 sn): düzenleme açılır; parmak kalkınca altındaki düğmeye basılmış sayılmaz */
@@ -2385,7 +2385,8 @@ function renderHome() {
   const nx = les.find(x => x.s[1] > now && !x.m);
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
-  const title = `<div class="phead"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo tek">${esc(homeDate())} · ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  const [gn, ay, gad] = homeDate().split(' ');   /* logo ve ad selamın yanında; dar ekranda sığmayan parça (önce ders sayısı, sonra gün adı) görünmez */
+  const title = `<div class="phead hb"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div class="hbX"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   /* bildirimler: üstte tek satırlık şerit; birden çoksa sırayla (düğmesindeki sayı kalanları gösterir) */
   const kp = kopuk(), B = [
     kp.length && `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join(' · ') + (kp.length > 4 ? ` ve ${kp.length - 4} ders daha` : '')}</span></button>`,
@@ -2411,7 +2412,7 @@ function renderHome() {
     return `<button type="button" class="gH k-${k}" data-ev="${k}" ${is}><span class="gD"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="z" cx="50" cy="50" r="45"/>${p > 0 ? `<circle class="p" cx="50" cy="50" r="45" transform="rotate(-90 50 50)" stroke-dasharray="${(282.74 * Math.min(1, p)).toFixed(1)} 283"/>` : ''}</svg>${v !== '' ? `<b${k === 'kos' && KT.run ? ' class="kTime"' : ''} style="--n:${Math.max(2.4, emGen(yz)).toFixed(2)}">${v}</b>` : `<svg class="ik" viewBox="0 0 24 24" aria-hidden="true">${IK[ik || k]}</svg>`}</span><span class="gL">${ad}</span><small style="--n:${(emGen(alt) * 1.07).toFixed(2)}">${alt}</small></button>`;
   }).join('');
   const govde = `${sec.includes('bugun') ? gunIletki(les, nx, nm, stu, ti) : ''}${hal ? `<div class="gHs">${hal}</div>` : ''}` || '<button type="button" class="evD" data-evac>+ Ana Sayfaya Ekle</button>';
-  box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage gun">${bi}<div class="gG">${govde}</div></section>${poster(homeDate(), 'Ana Sayfa')}</div></div>`;
+  box.innerHTML = title + `<div class="feed" id="hFeed"><div class="post" data-day="0"><section class="day hpage gun">${bi}<div class="gG">${govde}</div></section></div></div>`;
   feedSize('hFeed');
 }
 /* Gün İletkisi: günün saatleri iletkinin yayına dizilir. Dersler kendi saatinde birer yuvarlak, güneş (akşam ay) şu anki saatte durur; ortada sıradaki ya da dokunulan ders.
@@ -2454,10 +2455,7 @@ function gunIletki(les, nx, nm, stu, ti) {
 /* Ana Sayfa hiç kaymaz: iletkinin ve halkaların boyu, ekranda kalan yere en iyi sığacak biçimde seçilir. Yer azaldıkça önce “Sonra” satırı, sonra alt yazılar gizlenir;
    yan duran telefonda halkalar iletkinin yanına geçer */
 function gunOlc() {
-  const s = document.querySelector('#hFeed .gun'); if (!s || !s.offsetParent) return; const po = s.closest('.post');
-  po.classList.remove('dar'); if (!gunSig(s)) { po.classList.add('dar'); gunSig(s); }   /* çok küçük telefonda alttaki ad satırının yeri de kullanılır */
-}
-function gunSig(s) {
+  const s = document.querySelector('#hFeed .gun'); if (!s || !s.offsetParent) return;
   const q = f => s.querySelector(f), a = q('.gA'), hs = q('.gHs'), sn = q('.gSn'), bi = q('.gBi'), n = hs ? hs.children.length : 0, W = Math.floor(s.getBoundingClientRect().width), H = s.clientHeight - 10 - (bi ? bi.offsetHeight + 10 : 0), gen = W >= 600, g = 12, ust = gen ? (H < 620 ? 94 : 128) : 108;
   let en = null;
   for (let sv = 0; sv < 4 && !en; sv++) {
@@ -2479,7 +2477,6 @@ function gunSig(s) {
   s.classList.toggle('yan', !!en.yan); s.classList.toggle('s1', en.sv > 0); s.classList.toggle('s2', en.sv > 1);
   if (a) { a.style.height = en.ah + 'px'; a.style.width = (en.ah * 396 / 222).toFixed(1) + 'px'; a.style.setProperty('--fk', Math.max(1, Math.min(1.28, .95 / (en.ah / 222))).toFixed(3)); }   /* küçük iletkide yazılar oranla büyür */
   if (hs) { hs.style.setProperty('--d', en.d + 'px'); hs.style.setProperty('--cw', en.cw + 'px'); hs.style.width = en.c * en.cw + g * (en.c - 1) + 'px'; }
-  return en.sv < 3 && (!a || en.ah >= 130);
 }
 
 /* ---------- Koş: sınav sayaçları + Pomodoro / süre / kronometre ---------- */

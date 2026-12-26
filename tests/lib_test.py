@@ -157,12 +157,16 @@ with sync_playwright() as p:
             b = pg.evaluate(J)
             xs.append((pgname, a, b))
         print('more x', xs)
-        assert all(a == b for _, a, b in xs) and len(set(b for _, _, b in xs)) == 1, xs
+        # düğme ve başlık her sayfada aynı yerde; kutular da (Ana Sayfa'da kutu yok, iletki yukarıdan başlar)
+        yer = [(ad, b.split(',')) for ad, _, b in xs]
+        assert all(a == b for _, a, b in xs) and len(set((v[0], v[1], v[4]) for _, v in yer)) == 1 and len(set((v[2], v[3]) for ad, v in yer if ad != 'home')) == 1, xs
     elif MODE == 'homefit':
-        r = pg.evaluate("(() => { const d = document.querySelector('#hFeed .post>.day').getBoundingClientRect(); const po = document.querySelector('#hFeed .poster').getBoundingClientRect(); const tb = document.getElementById('tabbar').getBoundingClientRect(); return [Math.round(d.bottom), Math.round(po.bottom), Math.round(tb.top), innerHeight]; })()")
-        print('homefit card bottom, poster bottom, tabbar top, h', r)
+        r = pg.evaluate("(() => { const R = s => document.querySelector(s).getBoundingClientRect(), d = R('#hFeed .post>.day'), tb = R('#tabbar'), p = R('#homeV .hb .pav'), h = R('#homeV .hHi'), n = R('#homeV .pname'), g = R('#homeV .gDz'), m = R('#moreB'), k = (a, b, p = 0) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > p; return { alt: Math.round(d.bottom), cubuk: Math.round(tb.top), logo: [p.width, p.height].map(Math.round), logoSolda: p.right <= h.left && p.right <= n.left && p.top >= 0 && p.bottom <= d.top, ustUste: [k(h, m), k(h, n, parseFloat(getComputedStyle(document.querySelector('#homeV .hHi')).paddingBottom) + 1), k(n, g)], ad: document.querySelector('#homeV .pname').textContent, adSatiri: document.querySelectorAll('#hFeed .poster').length }; })()")
+        print('homefit', r)
         pg.screenshot(path=str(OUT / ('homefit_%sx%s.png' % (os.environ.get('VW','400'), os.environ.get('VH','860')))))
-        assert r[1] <= r[2] + 1
+        assert r['alt'] <= r['cubuk'] + 1 and r['logoSolda'] and r['logo'][0] == r['logo'][1] >= 36 and r['ustUste'] == [False] * 3 and 'Matematik' in r['ad'] and r['adSatiri'] == 0, r
+        # logoya dokununca fotoğraf, ada dokununca ad değiştirme açılır
+        for s in ('.pav', '.pname'): pg.click('#homeV .hb ' + s); pg.wait_for_function("document.querySelector('#scrim.open, #meMenu:not([hidden]), .open')"); print(s, pg.evaluate("[...document.querySelectorAll('.open')].map(e => e.id || e.className)")); pg.keyboard.press('Escape'); dur()
     elif MODE == 'barpos':
         res = []
         if os.environ.get('EMPTY'): pg.screenshot(path=str(OUT / 'barpos_e0.png'))
@@ -397,7 +401,7 @@ with sync_playwright() as p:
             assert pg.evaluate('scrollY') == 0
             cards.append(pg.evaluate("(() => { const v = [...document.querySelectorAll('#hFeed .post>.day, #tFeed .post:not(.clone)>.day, #nFeed .post:not(.clone)>.day, #payFeed .post:not(.clone)>.day')].find(x => x.offsetParent); const r = v.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; })()"))
         print('cards', cards, 'pads', pg.evaluate("['tabHome','tabProg','tabNotes','tabPay'].map(id => document.getElementById(id).style.paddingTop)"))
-        if int(os.environ.get('VW', '400')) >= 700: assert all(abs(c[0] - cards[0][0]) <= 2 and abs(c[1] - cards[0][1]) <= 2 for c in cards)
+        if int(os.environ.get('VW', '400')) >= 700: assert all(abs(c[0] - cards[1][0]) <= 2 and abs(c[1] - cards[1][1]) <= 2 for c in cards[1:]) and cards[0][0] <= cards[1][0] and cards[0][1] >= cards[1][1], cards   # Ana Sayfa'da kutu yok, başlığı en üstte; öteki sayfaların kutuları aynı yerde
     elif MODE == 'dbgw':
         pg.click('#tabbar button[data-page="prog"]'); pg.wait_for_timeout(500)
         print(pg.evaluate("[...(function(){let a=[],e=document.getElementById('tFeed');while(e){const c=getComputedStyle(e);a.push([e.id||e.className,Math.round(e.getBoundingClientRect().left),Math.round(e.getBoundingClientRect().width),c.marginLeft,c.marginRight,c.paddingLeft,c.paddingRight,c.display]);e=e.parentElement}return a})()]"))
