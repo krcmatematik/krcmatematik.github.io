@@ -34,6 +34,7 @@ BOZ = [
     ('duzen', 'basılı tutunca düzenleme açılmıyor', 'app.js', 'yut = true; evAc();', 'yut = true;'),
     ('duzen', 'halka iletkinin üstüne taşınabiliyor', 'app.js', "&& n.dataset.k !== 'bugun' && -d", '&& -d'),
     ('iletki', 'halkalar ekrana göre küçülmüyor', 'app.js', "if (id === 'hFeed') gunOlc();", ''),
+    ('iletki', 'sekmede öğretmenin fotoğrafı görünmüyor', 'app.js', "['meLogo', 'tbL'].forEach", "['meLogo'].forEach"),
     ('iletki', 'güneş yanlış saatte', 'app.js', 'sim = sa * 60 + n0.getMinutes()', 'sim = sa * 60 + n0.getMinutes() + 40'),
     ('iletki', 'derse dokunulunca bilgisi çıkmıyor', 'app.js', "gunSec = gunSec === k ? '' : k;", ''),
     ('iletki', 'Gizle açıkken iletkide ad görünüyor', 'app.js', "y2 = hide ? 'Ders' : String(sc.v.name)", 'y2 = String(sc.v.name)'),

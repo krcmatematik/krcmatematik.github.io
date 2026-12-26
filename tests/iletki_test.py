@@ -19,6 +19,8 @@ YER = """() => { const P = [], $ = s => [...document.querySelectorAll('#hFeed ' 
   B.forEach((a, i) => B.slice(i + 1).forEach(b => { const x = R(a), y = R(b); if (Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) P.push('üst üste ' + [a, b].map(e => e.dataset.ev || e.className)); }));
   const yz = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
   H.forEach(h => { const d = R(h.querySelector('.gD')), b = h.querySelector('b'), l = h.querySelector('.gL'); if (Math.abs(d.width - d.height) > 1) P.push('halka yuvarlak değil'); if (b && (yz(b).width > d.width * .84 || yz(b).height > d.height * .6)) P.push('yazı halkadan taşıyor ' + b.textContent); if (yz(l).width > R(h).width + 1) P.push('ad kesiliyor ' + l.textContent); if (parseFloat(getComputedStyle(l).fontSize) < 10) P.push('ad çok küçük'); });
+  { const b = document.querySelector('#tabbar [data-page=home]').getBoundingClientRect(), l = R(document.getElementById('tbL')), t = R(document.getElementById('tabbar')), o = (r, x, w) => r[x] + r[w] / 2;   // alttaki sekmede logo: yuvarlak, düğmenin ortasında, çubuğun içinde
+    if (l.width !== l.height || l.width < 40) P.push('sekme logosu ' + l.width + 'x' + l.height); if (Math.abs(o(l, 'left', 'width') - o(b, 'left', 'width')) > 1 || Math.abs(o(l, 'top', 'height') - o(b, 'top', 'height')) > 1) P.push('sekme logosu ortada değil'); if (l.top < t.top + 2 || l.bottom > Math.min(t.bottom, innerHeight) - 2 || l.left < t.left + 2 || l.right > t.right - 2) P.push('sekme logosu çubuktan taşıyor'); }
   let T = []; if (A) { const a = R(A), k = a.width / 396; if (Math.abs(a.width / a.height - 396 / 222) > .02) P.push('iletkinin oranı bozuk');
     const G = $('.gB').map(g => { const c = [...g.querySelectorAll('circle')].pop(), r = R(c); return { x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, o: c.closest('.gB').classList[1] || '' }; }), D = $('.gBd').map(R);
     if (G.length !== D.length) P.push('ders düğmesi eksik'); G.forEach((g, i) => { const d = D[i]; if (Math.hypot(d.left + d.width / 2 - g.x, d.top + d.height / 2 - g.y) > 2.5) P.push('ders düğmesi yerinde değil ' + i); if (i && Math.hypot(g.x - G[i - 1].x, g.y - G[i - 1].y) < (g.r + G[i - 1].r) * .97) P.push('dersler üst üste ' + i); const y = Math.hypot((g.x - a.left) / k - 198, (g.y - a.top) / k - 208); if (Math.abs(y - 166) > 2) P.push('ders yayın dışında ' + y); });
@@ -63,6 +65,10 @@ with sync_playwright() as p:
         if bek: esit('ortada', pg.evaluate(ORTA)[1], bek)
         if 'misafir' in rol: assert pg.is_visible('#anonBar')
         br.close()
+    # öğretmenin kendi fotoğrafı sekmede de görünür; yüklememişse KRC logosu
+    FOTO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='; F = copy.deepcopy(roller.DOLU); F['programs'][0]['avatar'] = FOTO
+    for db, bek in ((F, FOTO), (None, 'krc-logo.webp')):
+        br, pg, h = ac(p, 'kayitli_ogretmen', 'tel', db=db); a = pg.evaluate("getComputedStyle(document.getElementById('tbL')).backgroundImage"); assert bek in a, (bek[:20], a[:80]); hepsi += h; br.close()
     # 4) uygulama açılınca güneş günün başından yürüyerek gelir; sonraki yenilemelerde oynamaz
     br, pg, h = roller.ac(p, 'kayitli_ogretmen', 'tel', saat='2026-12-24T15:14:00', db=BES); pg.evaluate("localStorage.setItem('krcPage', 'home')"); pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
     pg.evaluate("window.__a = []; document.addEventListener('animationstart', e => __a.push(e.animationName)); document.getElementById('splash') && document.getElementById('splash').click()"); pg.wait_for_selector('#splash', state='detached'); dur(pg); n = pg.evaluate("__a.filter(x => x === 'gYol').length"); assert n >= 1, 'güneş yürümedi'

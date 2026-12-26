@@ -1020,7 +1020,7 @@ $('hF').addEventListener('submit', async e => {
 
 /* ---------- profile photo ---------- */
 function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
-function applyAvatar() { $('meLogo').style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
+function applyAvatar() { ['meLogo', 'tbL'].forEach(i => { $(i).style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }); document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
 function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
 function closePic() { $('pScrim').classList.remove('open'); }
 $('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
@@ -2385,8 +2385,8 @@ function renderHome() {
   const nx = les.find(x => x.s[1] > now && !x.m);
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
-  const [gn, ay, gad] = homeDate().split(' ');   /* logo ve ad selamın yanında; dar ekranda sığmayan parça (önce ders sayısı, sonra gün adı) görünmez */
-  const title = `<div class="phead hb"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div class="hbX"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  const [gn, ay, gad] = homeDate().split(' ');   /* altında ad, tarih ve ders sayısı (logo alttaki Ana Sayfa sekmesinde); dar ekranda sığmayan parça (önce ders sayısı, sonra gün adı) görünmez */
+  const title = `<div class="phead hb"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   /* bildirimler: üstte tek satırlık şerit; birden çoksa sırayla (düğmesindeki sayı kalanları gösterir) */
   const kp = kopuk(), B = [
     kp.length && `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join(' · ') + (kp.length > 4 ? ` ve ${kp.length - 4} ders daha` : '')}</span></button>`,
@@ -2890,7 +2890,7 @@ async function talDurum() {
 const talYeni = () => talepler.filter(t => t.status === 'yeni').length;
 function talRozet() {
   const n = talOgr() ? talYeni() : 0, b = document.querySelector('#tabbar [data-page="home"]'), k = kesBekleyen(), sk = sikYeni();
-  b.classList.toggle('nokta', n + k + sk > 0); if (n + k + sk) b.setAttribute('aria-label', 'Ana Sayfa' + (n ? `, ${n} yeni ders talebi` : '') + (k ? `, ${k} yeni öğretmen` : '') + (sk ? `, ${sk} yeni bildirim` : '')); else b.removeAttribute('aria-label');
+  b.classList.toggle('nokta', n + k + sk > 0); if (n + k + sk) b.setAttribute('aria-label', 'Ana Sayfa' + (n ? `, ${n} yeni ders talebi` : '') + (k ? `, ${k} yeni öğretmen` : '') + (sk ? `, ${sk} yeni bildirim` : '')); else b.setAttribute('aria-label', 'Ana Sayfa');
   $('talM').querySelector('span').textContent = ogrVeli() ? 'Ders Talebi Oluştur' : 'Ders Taleplerim' + (n ? ` (${n} yeni)` : '');
 }
 async function talYukle() {
