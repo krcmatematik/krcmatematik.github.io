@@ -992,3 +992,6 @@ html[data-theme=dark]{--r-kirmizi:#FF8A7A;--r-pembe:#FF8CC0;--r-mor:#BBA5FF;--r-
 @media (max-width:699px) and (max-height:740px) and (orientation:portrait){.alet{--h:54px;margin-top:0}.cet::before{inset:4px 0}.cet>svg{top:5px}.ceG button{gap:3px;padding-bottom:10px}.teB{top:8px}.teD{top:10px}.teP::before{height:8px}.teP::after{top:7px;height:34px}.teP small{top:8px}.teP b{top:22px}.raf svg{height:38px;width:85px}.dog>button{height:16px;line-height:16px}}
 @media (max-height:520px) and (orientation:landscape){.alet{display:none}}
 .pfD{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.pfD button{min-width:0;padding:10px 6px;font-size:13.5px;text-align:center}
+/* Uygulamayı Yükle: Instagram'dan Chrome'a gelince öne çıkar */
+#aInstC{display:block;box-sizing:border-box;width:100%;text-align:center;text-decoration:none}#aInstC[hidden]{display:none}
+#aInst.one{background:var(--or);color:#fff;box-shadow:0 0 0 4px var(--alI)}

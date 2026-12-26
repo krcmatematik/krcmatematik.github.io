@@ -28,14 +28,14 @@
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=218"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=219"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=218">
+<link rel="stylesheet" href="app.css?v=219">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -144,7 +144,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     </div>
     </div>
     <div id="aInstX" hidden style="margin-top:12px">
-      <button type="button" class="btn sec" id="aInst" style="width:100%">📲 Uygulamayı yükle</button>
+      <button type="button" class="btn sec" id="aInst" style="width:100%">📲 Uygulamayı Yükle</button>
+      <a class="btn sec" id="aInstC" hidden>📲 Uygulamayı Yükle</a>
       <div class="hint" id="aInstH" hidden style="text-align:left"></div>
     </div>
     <form id="recBox" hidden autocomplete="on" style="text-align:left">
@@ -262,7 +263,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
     <div class="mnH"><button type="button" class="mnG" id="mnG" aria-label="Geri" hidden>‹</button><h3 id="mnT">Menü</h3><button type="button" class="thT thRound" aria-label="Gece modu" title="Gece modu"><span class="thI" aria-hidden="true">🌙</span></button><button type="button" class="thRound" id="menuX" aria-label="Kapat">✕</button></div>
     <p id="who"></p>
     <div class="menu" id="mnA">
-      <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı yükle</span><span class="sm">Yükle</span></button>
+      <button class="ghost hot" id="installB" hidden><span class="lg">Uygulamayı Yükle</span><span class="sm">Yükle</span></button>
       <button type="button" class="ghost hot" id="epM" hidden>💾 E-postamı Ekle</button>
       <button type="button" class="ghost" id="profB">👤 Profilim</button>
       <button type="button" class="ghost" id="talM">📩 <span>Ders Taleplerim</span></button>
@@ -440,8 +441,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=218"></script>
-<script defer src="math.js?v=218"></script>
+<script defer src="app.js?v=219"></script>
+<script defer src="math.js?v=219"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

@@ -1,13 +1,13 @@
 /* KRC Ders Programı: çevrimdışı çalışma ve güncelleme.
    Listelerdeki değerler dosya içeriğinin özetidir, tools/bump.sh yazar. Yeni sürümde değişmeyen dosyalar yeniden indirilmez (eski önbellekten alınır);
    özeti tutmayan (yarım inmiş ya da ara sunucuda eski kalmış) dosya kabul edilmez: güncelleme iptal olur, eski sürüm çalışmayı sürdürür, sonra yeniden denenir. */
-const C = 'krc-ders-v218', DIS = 'krc-buyuk-1';
+const C = 'krc-ders-v219', DIS = 'krc-buyuk-1';
 const TEMEL = {
-  './': 'd659beba4f47d5ca',
-  'app.css?v=218': '016f58e7116cf7f1',
-  'app.js?v=218': '8788ceb530d8e127',
-  'math.js?v=218': '6b5925e8acf2f8e7',
-  'lib/supabase.js?v=218': 'fda9d67f80cce407',
+  './': 'e35a5128f7335723',
+  'app.css?v=219': 'cd879c8948cab344',
+  'app.js?v=219': '6ad25fff9a3b1929',
+  'math.js?v=219': '6b5925e8acf2f8e7',
+  'lib/supabase.js?v=219': 'fda9d67f80cce407',
   'lib/poppins-400.woff2': 'c37539249697e521',
   'lib/poppins-500.woff2': '4034195a97c50ff8',
   'lib/poppins-600.woff2': 'f09739f34aeb0fd0',
@@ -18,16 +18,16 @@ const TEMEL = {
 };
 /* sayfa açıldıktan sonra, boşta indirilenler */
 const EK = {
-  'oyun/oyun.css?v=218': '497469eba4ab8df5',
-  'oyun/oyun.js?v=218': '2f71541e392c3891',
-  'oyun/motor.js?v=218': '4daa6c0d1ec4239e',
-  'oyun/motor2.js?v=218': '9e5f6a4623c0607b',
-  'oyun/motor3.js?v=218': '3bd1efe84020105e',
-  'oyun/sekil.js?v=218': 'b6be96b79dcce95c',
-  'oyun/g5.js?v=218': 'b70e7f49b4f56731',
-  'oyun/g6.js?v=218': '9e21114a58ce4a18',
-  'oyun/g7.js?v=218': '43f140ce3176b91a',
-  'oyun/g8.js?v=218': 'd128c38752ce840a',
+  'oyun/oyun.css?v=219': '497469eba4ab8df5',
+  'oyun/oyun.js?v=219': '2f71541e392c3891',
+  'oyun/motor.js?v=219': '4daa6c0d1ec4239e',
+  'oyun/motor2.js?v=219': '9e5f6a4623c0607b',
+  'oyun/motor3.js?v=219': '3bd1efe84020105e',
+  'oyun/sekil.js?v=219': 'b6be96b79dcce95c',
+  'oyun/g5.js?v=219': 'b70e7f49b4f56731',
+  'oyun/g6.js?v=219': '9e21114a58ce4a18',
+  'oyun/g7.js?v=219': '43f140ce3176b91a',
+  'oyun/g8.js?v=219': 'd128c38752ce840a',
   'giris.mp3': 'a90ea4baa50349b1',
   'icon-192.png': '8950b91de41a1ce9',
   'favicon.png': 'b0031d4f5135d8ba'

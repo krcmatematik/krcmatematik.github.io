@@ -2871,17 +2871,30 @@ document.addEventListener('webkitfullscreenchange', fsUpdate);
 fsUpdate();
 let installEvt = null;
 const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-function aInstShow() { $('aInstX').hidden = standalone() || !(installEvt || isIOS); }
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installB').hidden = standalone(); aInstShow(); });
+/* Instagram, Facebook gibi uygulamaların kendi penceresi yükleme yapamaz: Android'de düğme aynı sayfayı Chrome'da açar (?yukle), orada düğme öne çıkar. Uygulama Google Play'e gelince bu düğme mağazaya götürebilir. */
+const IC_PENCERE = /Instagram|FBA[NV]|FB_IAB/.test(navigator.userAgent), CHROME_AC = IC_PENCERE && /Android/.test(navigator.userAgent);
+const YUKLE_PARAM = !CHROME_AC && (() => { try { return new URLSearchParams(location.search).has('yukle'); } catch (e) { return false; } })();
+function aInstShow() { $('aInstX').hidden = standalone() || !(installEvt || isIOS || CHROME_AC || YUKLE_PARAM); }
+if (CHROME_AC) {
+  const q = location.search.slice(1).split('&').filter(x => x && !/^yukle(=|$)/.test(x)).concat('yukle').join('&'), a = $('aInstC');
+  a.href = `intent://${location.host}${location.pathname}?${q}#Intent;scheme=https;package=com.android.chrome;end`; a.hidden = false; $('aInst').hidden = true;
+  a.onclick = () => setTimeout(() => { if (document.hidden) return; $('aInstH').textContent = 'Chrome açılmadıysa: sağ üstteki ⋮ menüsünden siteyi tarayıcıda açın, bu düğme orada da çıkar.'; $('aInstH').hidden = false; }, 1500);
+}
+if (YUKLE_PARAM) {
+  try { const q = location.search.slice(1).split('&').filter(x => x && !/^yukle(=|$)/.test(x)).join('&'); history.replaceState(history.state, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (e) {}
+  const on = () => { const x = $('aInstX'); if (!x.offsetParent) return false; $('aInst').classList.add('one'); x.scrollIntoView({ block: 'center' }); return true; };
+  let n = 0; const t = setInterval(() => { if (on() || ++n > 40) clearInterval(t); }, 250);
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; $('installB').hidden = standalone(); aInstShow(); if (!isIOS && !$('aInstH').hidden) $('aInstH').textContent = 'Şimdi hazır, düğmeye bir daha dokunun.'; });
 $('aInst').onclick = async () => {
   if (installEvt) {
     installEvt.prompt();
     try { await installEvt.userChoice; } catch (e) {}
-    installEvt = null; $('installB').hidden = true; aInstShow(); return;
+    installEvt = null; $('installB').hidden = $('aInstH').hidden = true; aInstShow(); return;
   }
   const H = $('aInstH');
   H.textContent = isIOS
-    ? 'iPhone’da: Safari’de alttaki Paylaş düğmesine (kare ve yukarı ok) dokunun → “Ana Ekrana Ekle” → “Ekle”. Uygulama ana ekranınıza gelir.'
+    ? (IC_PENCERE ? 'Önce sağ üstteki ⋯ menüsünden siteyi Safari’de (tarayıcıda) açın. ' : '') + 'iPhone’da: Safari’de alttaki Paylaş düğmesine (kare ve yukarı ok) dokunun → “Ana Ekrana Ekle” → “Ekle”. Uygulama ana ekranınıza gelir.'
     : 'Tarayıcının menüsünden (⋮) “Uygulamayı yükle” ya da “Ana ekrana ekle”yi seçin.';
   H.hidden = !H.hidden;
 };

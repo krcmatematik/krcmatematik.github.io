@@ -51,7 +51,7 @@ def eskit(css):
     return re.sub(r'(content-visibility|container-type|overscroll-behavior(-[xy])?|text-wrap|accent-color):[^;}]+;?|overflow(-[xy])?:clip;?', '', css)
 BOYUT = {'ip7plus': (414, 716), 'ip7': (375, 647), 'ipse': (320, 548), 'ip7safari': (375, 553), 'ip13safari': (390, 664), 'tel': (390, 844), 'kucuk': (360, 640), 'mini': (320, 568), 'buyuk': (430, 932), 'yatay': (844, 390), 'tab': (800, 1280), 'tabyatay': (1280, 800), 'ipad': (768, 1024), 'ipadyatay': (1024, 768), 'a9': (1340, 800)}
 _url = None
-def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek='', eski=False):
+def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek='', eski=False, yol=None):
     """Rolün ekranını telefon / tablet gibi (dokunmatik, mobil görünüm) açar: tarayıcı, sayfa, hata listesi"""
     global _url; _url = _url or sunucu(); K = ROL[rol]; w, h = BOYUT.get(boyut, boyut)
     br = p.chromium.launch(**({'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}))
@@ -65,6 +65,6 @@ def ac(p, rol, boyut='tel', koyu=False, saat='2026-12-24T15:40:00', db=None, ek=
     pg.add_init_script("window.__KUL=%s;window.__RPC=%s;try{localStorage.getItem('krcTur')||localStorage.setItem('krcTur',JSON.stringify({d:1,k:1}));%sif(!localStorage.getItem('FAKEDB'))localStorage.setItem('FAKEDB',%s)}catch(e){}" % (json.dumps(u), json.dumps(dict(RPC, **K.get('rpc', {}))),
         "localStorage.setItem('sb-krvfryxhuaiweuqzskry-auth-token',JSON.stringify({user:{id:'%s'}}));localStorage.setItem('krcRole',JSON.stringify({uid:'%s',role:'%s'}));" % (u['id'], u['id'], K['rol']) if u else '', json.dumps(json.dumps(K['db'] if db is None else db))))
     pg.add_init_script(ZAMAN); pg.add_init_script(FAKE); ek and pg.add_init_script(ek)
-    pg.goto(_url + K.get('yol', '')); olsun(pg, "() => ['appV', 'stuV', 'authV', 'pubV', 'oynV'].some(i => !document.getElementById(i).hidden) && !window.__isle", 'uygulamanın açılması')
+    pg.goto(_url + (K.get('yol', '') if yol is None else yol)); olsun(pg, "() => ['appV', 'stuV', 'authV', 'pubV', 'oynV'].some(i => !document.getElementById(i).hidden) && !window.__isle", 'uygulamanın açılması')
     pg.evaluate("(() => { const s = document.getElementById('splash'); if (s) s.click(); })()"); olsun(pg, "() => !document.getElementById('splash') && !window.__isle", 'açılış ekranının kapanması'); dur(pg)
     return br, pg, hata
