@@ -872,7 +872,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; const a = document.activeElement; if (a && $('edF').contains(a)) a.blur(); };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (adBit) { adVazgec(); return; } if (document.querySelector('#bScrim.open ~ #pScrim.open')) { closePic(); return; } close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (adBit) { adVazgec(); return; } if (bDon) { closePic(); return; } close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
 
 /* telefon: boşsa '', geçersizse null; Türkiye numarası 05XX XXX XX XX, yabancı numara + ile saklanır. Numarayı yalnızca öğretmen görür. */
 function telYaz(x) {
@@ -1062,7 +1062,8 @@ $('hF').addEventListener('submit', async e => {
 function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
 function applyAvatar() { ['meLogo', 'tbL', 'bFo'].forEach(i => { $(i).style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }); document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
 function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
-function closePic() { $('pScrim').classList.remove('open'); }
+let bDon = false;   /* fotoğraf penceresi Fotoğrafım ve İsmim'den açıldıysa kapanınca oraya dönülür */
+function closePic() { $('pScrim').classList.remove('open'); if (bDon) { bDon = false; $('bScrim').classList.add('open'); } }
 $('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
 $('pPick').onclick = () => $('pFile').click();
 $('pDel').onclick = () => { pDraft = null; showPrev(); };
@@ -2771,7 +2772,7 @@ function bAc(odak) {
   $('bScrim').classList.add('open'); if (odak) odakla('bIn1', 'bF');
 }
 $('brandBtn').onclick = () => bAc(true);
-$('bFo').onclick = $('bFoY').onclick = () => $('meLogo').click();   /* fotoğraf penceresi bunun üstünde açılır; kapanınca yazılanlar durur */
+$('bFo').onclick = $('bFoY').onclick = () => { $('bScrim').classList.remove('open'); bDon = true; $('meLogo').click(); };   /* fotoğraf penceresi bunun yerine açılır; kapanınca yazılanlarla geri gelir */
 { /* alttaki yuvarlak resme basılı tutma (0,5 sn): fotoğraf, isim ve renkler; parmak kalkınca sekmeye basılmış sayılmaz */
   const T = $('tabbar'), bu = e => e.target.closest('[data-page=home]'); let z = 0, x = 0, y = 0, yut = false; const dur = () => { clearTimeout(z); z = 0; };
   T.addEventListener('pointerdown', e => { yut = false; dur(); if (e.button || !bu(e)) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; if (!me) return; yut = true; buzz(); bAc(); }, 500); });
