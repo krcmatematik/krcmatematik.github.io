@@ -16,7 +16,7 @@ const ymd = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const fmtD = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); if (!m) return ''; return new Date(+m[1], +m[2] - 1, +m[3]).toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }); };
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-let avatar = null, pDraft = null, brand1 = null, brand2 = null, greet = null;
+let avatar = null, pDraft = null, brand1 = null, brand2 = null, renk1 = null, renk2 = null, greet = null;
 let notes = [], fees = {}, pays = [], marks = {}, adj = {}, page = 'prog';
 const weekDate = i => { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + i); return ymd(n); };
 /* uygulama her açılışta ana sayfadan başlar; arka plandan dönünce kaldığı yerde kalır */
@@ -37,7 +37,7 @@ function saveThumbs() {
   while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
 }
 function saveCache() {
-  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, greet, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
+  try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, renk1, renk2, greet, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
   saveThumbs();
 }
 function readCache() {
@@ -267,7 +267,7 @@ async function loadAll(quiet) {
     const n0 = yazN, eskidi = () => !me || me.id !== uid || uiMode !== 'teacher' ? true : yazN !== n0 ? (yine = true) : false;
     const since = new Date(); since.setDate(since.getDate() - 400);
     const [p, s, t, nt, fe, py, mk, aj] = await Promise.all([
-      sb.from('programs').select('hours,avatar,brand1,brand2,invite_code,greet_name').maybeSingle(),
+      sb.from('programs').select('hours,avatar,brand1,brand2,renk1,renk2,invite_code,greet_name').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw,hw_done,phone'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
@@ -298,12 +298,12 @@ async function loadAll(quiet) {
     setHours(noHours ? STD_HOURS : p.data.hours);
     if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
     myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
-    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
+    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; renk1 = p.data ? p.data.renk1 : null; renk2 = p.data ? p.data.renk2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done, phone: r.phone || '' }); studs = st;
     showMsg('');
     /* veri değişmediyse ekranı yeniden çizme (kaydırma yeri ve resimler yerinde kalsın) */
-    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
+    const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, renk1, renk2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
     if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
     if (!myCode) ensureCode();
     talYukle();
@@ -424,7 +424,7 @@ function render() {
 }
 
 /* ---------- gün kaydırma (sosyal medya düzeni) ---------- */
-const poster = (day, sec) => `<div class="poster"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button><small>${esc(sec || 'Programım')} · ${esc(day)}</small></div></div>`;
+const poster = (day, sec) => `<div class="poster"><button type="button" class="pav" data-act="avatar" aria-label="Profil fotoğrafı" style="${avatar ? `background-image:url('${esc(avatar)}')` : ''}"></button><div><button type="button" class="pname" data-act="brand">${adHtml(brand1, brand2, renk1, renk2)}</button><small>${esc(sec || 'Programım')} · ${esc(day)}</small></div></div>`;
 const feedPos = {};
 const SHORT = { pzt: 'Pzt', sal: 'Sal', car: 'Çar', per: 'Per', cum: 'Cum', cmt: 'Cmt', paz: 'Paz', Pazartesi: 'Pzt', Salı: 'Sal', Çarşamba: 'Çar', Perşembe: 'Per', Cuma: 'Cum', Cumartesi: 'Cmt', Pazar: 'Paz' };
 function feedHtml(idx, label, count, body, id) {
@@ -1567,7 +1567,7 @@ $('icX').onclick = () => $('icScrim').classList.remove('open');
 function openProfile() {
   $('menuScrim').classList.remove('open');
   $('pfPic').style.backgroundImage = avatar ? 'url("' + avatar + '")' : '';
-  $('pfName').innerHTML = '<b>' + esc(bTxt(brand1, 'KRC')) + '</b> ' + esc(bTxt(brand2, 'Matematik'));
+  $('pfName').innerHTML = adHtml(brand1, brand2, renk1, renk2);
   const names = Object.values(slots).map(v => sid(v.name)).filter(Boolean);
   $('pfS').textContent = new Set(names).size; $('pfF').textContent = notes.length; $('pfL').textContent = Object.keys(slots).length;
   const th = notes.filter(n => okThumb(n.thumb)).slice(0, 9);
@@ -1598,7 +1598,7 @@ async function openBos() {
   if (r.error) { $('bosL').innerHTML = '<div class="blank">Yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.</div>'; return; }
   if (!r.data) { $('bosL').innerHTML = '<div class="blank">Bu bağlantı geçerli değil.</div>'; return; }
   const d = r.data, hrs = d.hours || {}, taken = new Set(d.taken || []);
-  $('bA').textContent = bTxt(d.brand1, 'KRC'); $('bB').textContent = bTxt(d.brand2, 'Matematik');
+  $('bA').textContent = bTxt(d.brand1, 'KRC'); $('bB').textContent = bTxt(d.brand2, 'Matematik'); renkle('bA', 'bB', d.renk1, d.renk2);
   $('bLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
   const today = (new Date().getDay() + 6) % 7;
   let total = 0;
@@ -1822,7 +1822,7 @@ async function resolveRole(u) {
 }
 function openApp(user) {
   /* bu cihazda başka hesap açıldıysa öncekinin dersleri ekranda kalmasın */
-  if (me && me.id !== user.id) { slots = {}; studs = {}; setHours(null); notes = []; fees = {}; pays = []; adj = {}; marks = {}; avatar = null; brand1 = brand2 = greet = null; lastSig = ''; }
+  if (me && me.id !== user.id) { slots = {}; studs = {}; setHours(null); notes = []; fees = {}; pays = []; adj = {}; marks = {}; avatar = null; brand1 = brand2 = renk1 = renk2 = greet = null; lastSig = ''; }
   me = user; uiMode = null;
   try { if (user.is_anonymous) localStorage.setItem(GK, (user.user_metadata && user.user_metadata.kind) || 'teacher'); else localStorage.removeItem(GK); } catch (e) {}
   const cr = cachedRole(user.id);
@@ -1848,7 +1848,7 @@ const SFEED = { prog: 'sFeed', notes: 'sNFeed', kos: 'skFeed', oyun: 'soFeed' };
 /* kutunun altındaki satır: öğretmenin fotoğrafı ve adı */
 function sPoster(gun, sec) {
   const d = stuData || {}, T = Array.isArray(d.teachers) && d.teachers.length ? d.teachers : [d];
-  return `<div class="poster"><span class="pav" style="${okPic(T[0].avatar) ? `background-image:url('${esc(T[0].avatar)}')` : ''}"></span><div><span class="pname"><b>${esc(bTxt(T[0].brand1, 'KRC'))}</b> ${esc(bTxt(T[0].brand2, 'Matematik'))}${T.length > 1 ? ' +' + (T.length - 1) : ''}</span><small>${esc(sec)} · ${esc(gun)}</small></div></div>`;
+  return `<div class="poster"><span class="pav" style="${okPic(T[0].avatar) ? `background-image:url('${esc(T[0].avatar)}')` : ''}"></span><div><span class="pname">${adHtml(T[0].brand1, T[0].brand2, T[0].renk1, T[0].renk2)}${T.length > 1 ? ' +' + (T.length - 1) : ''}</span><small>${esc(sec)} · ${esc(gun)}</small></div></div>`;
 }
 function showSPage(p) {
   if (!SPAGES[p]) p = 'prog';
@@ -1874,7 +1874,7 @@ async function loadStudent(quiet) {
 }
 function renderStudent() {
   const d = stuData || {};
-  $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik');
+  $('sA').textContent = bTxt(d.brand1, 'KRC'); $('sB').textContent = bTxt(d.brand2, 'Matematik'); { const t = (d.teachers || [d])[0] || d; renkle('sA', 'sB', t.renk1, t.renk2); }
   $('sLogo').style.backgroundImage = okPic(d.avatar) ? 'url("' + d.avatar + '")' : '';
   $('sWho').textContent = tokenMode ? (d.name ? 'Öğrenci: ' + d.name : '') : (d.name ? 'Öğrenci: ' + d.name + ' · ' : '') + (me && me.email ? me.email : '');
   $('sSil').hidden = tokenMode;
@@ -2386,7 +2386,7 @@ function renderHome() {
   const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const [gn, ay, gad] = homeDate().split(' ');   /* altında ad, tarih ve ders sayısı (logo alttaki Ana Sayfa sekmesinde); dar ekranda sığmayan parça (önce ders sayısı, sonra gün adı) görünmez */
-  const title = `<div class="phead hb"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand"><b>${esc(bTxt(brand1, 'KRC'))}</b> ${esc(bTxt(brand2, 'Matematik'))}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
+  const title = `<div class="phead hb"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand">${adHtml(brand1, brand2, renk1, renk2)}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
   /* bildirimler: üstte tek satırlık şerit; birden çoksa sırayla (düğmesindeki sayı kalanları gösterir) */
   const kp = kopuk(), B = [
     kp.length && `<button type="button" class="hCard" data-hours><span class="hH">⚠️ Saati Olmayan ${kp.length} Ders <span>Düzelt ›</span></span><span class="hEmpty">${hide ? 'Bilgiler gizli.' : kp.slice(0, 4).map(k => `${ALL.find(a => a[0] === k.slice(0, 3))[1]} ${kSaat(k)} ${esc(slots[k].name)}`).join(' · ') + (kp.length > 4 ? ` ve ${kp.length - 4} ders daha` : '')}</span></button>`,
@@ -2608,15 +2608,23 @@ setInterval(() => { if (page === 'home' && !document.hidden && $('appV') && !$('
 
 /* ---------- brand text ---------- */
 const bTxt = (v, d) => typeof v === 'string' ? v : d;
-function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); document.querySelectorAll('.pname[data-act]').forEach(b => b.innerHTML = '<b>' + esc(bTxt(brand1, 'KRC')) + '</b> ' + esc(bTxt(brand2, 'Matematik'))); }
-function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); }
+/* başlık yazısının iki kısmının rengi: yalnız bu adlar; gerçek renkleri gündüz ve gece için ayrı ayrı app.css'te (--r-…) */
+const RENK = [['normal', 'Normal'], ['turuncu', 'Turuncu'], ['kirmizi', 'Kırmızı'], ['pembe', 'Pembe'], ['mor', 'Mor'], ['mavi', 'Mavi'], ['turkuaz', 'Turkuaz'], ['yesil', 'Yeşil'], ['sari', 'Sarı']];
+function renkVar(v, d) { const r = RENK.some(x => x[0] === v) ? v : d; return r === 'normal' ? 'var(--ink)' : 'var(--r-' + r + ')'; }
+function adHtml(a, b, r1, r2) { return `<b style="color:${renkVar(r1, 'turuncu')}">${esc(bTxt(a, 'KRC'))}</b> <span style="color:${renkVar(r2, 'normal')}">${esc(bTxt(b, 'Matematik'))}</span>`; }
+function renkle(i1, i2, r1, r2) { $(i1).style.color = renkVar(r1, 'turuncu'); $(i2).style.color = renkVar(r2, 'normal'); }
+function applyBrand() { $('brA').textContent = bTxt(brand1, 'KRC'); $('brB').textContent = bTxt(brand2, 'Matematik'); renkle('brA', 'brB', renk1, renk2); document.querySelectorAll('.pname[data-act]').forEach(b => b.innerHTML = adHtml(brand1, brand2, renk1, renk2)); }
+const bRenk = i => (document.querySelector(`#bR${i} input:checked`) || {}).value || (i === 1 ? 'turuncu' : 'normal');
+function bRenkSec(r1, r2) { [[1, r1 || 'turuncu'], [2, r2 || 'normal']].forEach(([i, v]) => { const x = document.querySelector(`#bR${i} input[value=${RENK.some(r => r[0] === v) ? v : i === 1 ? 'turuncu' : 'normal'}]`); x.checked = true; }); }
+[1, 2].forEach(i => { $('bR' + i).innerHTML = RENK.map(([v, ad]) => `<label title="${ad}"><input type="radio" name="bR${i}" value="${v}" aria-label="${ad}"><i style="background:var(--r-${v})"></i></label>`).join(''); $('bR' + i).addEventListener('change', bPrev); });
+function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); renkle('bPa', 'bPb', bRenk(1), bRenk(2)); }
 $('brandBtn').onclick = () => {
   if (!me) return;
-  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bPrev(); $('bE').textContent = '';
+  $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bRenkSec(renk1, renk2); bPrev(); $('bE').textContent = '';
   $('bScrim').classList.add('open'); odakla('bIn1', 'bF');
 };
 ['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
-$('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bPrev(); };
+$('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bRenkSec(); bPrev(); };
 $('bX').onclick = () => $('bScrim').classList.remove('open');
 $('bScrim').addEventListener('click', e => { if (e.target === $('bScrim')) $('bScrim').classList.remove('open'); });
 $('bF').addEventListener('submit', async e => {
@@ -2624,13 +2632,13 @@ $('bF').addEventListener('submit', async e => {
   const a = $('bIn1').value.trim(), b = $('bIn2').value.trim();
   if (!a && !b) { $('bE').textContent = 'En az bir kısmı doldur.'; return; }
   if (!sb) { $('bE').textContent = 'İnternete bağlanılamadı, birazdan tekrar deneyin.'; return; }
-  const def = a === 'KRC' && b === 'Matematik';
+  const def = a === 'KRC' && b === 'Matematik', r1 = bRenk(1) === 'turuncu' ? null : bRenk(1), r2 = bRenk(2) === 'normal' ? null : bRenk(2);
   $('bSave').disabled = true;
   const g = $('bIn3').value.trim().slice(0, 40) || null;
-  const r = await yaz(sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, greet_name: g, updated_at: new Date().toISOString() }));
+  const r = await yaz(sb.from('programs').upsert({ user_id: me.id, brand1: def ? null : a, brand2: def ? null : b, renk1: r1, renk2: r2, greet_name: g, updated_at: new Date().toISOString() }));
   $('bSave').disabled = false;
   if (r.error) { $('bE').textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
-  brand1 = def ? null : a; brand2 = def ? null : b; greet = g; applyBrand(); saveCache(); if (page === 'home') renderHome();
+  brand1 = def ? null : a; brand2 = def ? null : b; renk1 = r1; renk2 = r2; greet = g; applyBrand(); saveCache(); if (page === 'home') renderHome();
   $('bScrim').classList.remove('open'); toast('Başlık yazısı kaydedildi');
 });
 
@@ -3177,7 +3185,7 @@ else if (stuCached) {
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
-  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {}; greet = typeof cached.greet === 'string' ? cached.greet : null;
+  setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; renk1 = cached.renk1 || null; renk2 = cached.renk2 || null; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {}; greet = typeof cached.greet === 'string' ? cached.greet : null;
   me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');
@@ -3211,7 +3219,7 @@ function start() {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
         if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }
       }
-      else { const wasOut = userOut; userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; marks = {}; lastSig = ''; stuData = null; talepler = []; talYukle.s = ''; talAyar = null; talKod = ''; talDurumT = ''; kesBen = null; kesBenOk = false; kesBas = []; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {}
+      else { const wasOut = userOut; userOut = false; sessGone = false; me = null; slots = {}; studs = {}; setHours(null); avatar = null; applyAvatar(); brand1 = brand2 = renk1 = renk2 = null; applyBrand(); notes = []; fees = {}; pays = []; adj = {}; marks = {}; lastSig = ''; stuData = null; talepler = []; talYukle.s = ''; talAyar = null; talKod = ''; talDurumT = ''; kesBen = null; kesBenOk = false; kesBas = []; try { localStorage.removeItem(CK); localStorage.removeItem(SK); } catch (e) {}
         /* boş misafir hesabı sunucuda silindiyse (veri girilmeden 3 gün açılmayınca) aynı türde yeni misafir hesabı sessizce açılır */
         let k = null; try { k = wasOut ? null : localStorage.getItem(GK); if (wasOut) localStorage.removeItem(GK); } catch (e) {}
         if (k) { sb.auth.signInAnonymously({ options: { data: { role: 'teacher', kind: k, kvkk_ok: new Date().toISOString() } } }).then(r => { if (r.error) showAuth(); }).catch(() => showAuth()); }

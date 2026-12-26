@@ -28,14 +28,14 @@
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=213"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=214"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=213">
+<link rel="stylesheet" href="app.css?v=214">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -400,17 +400,19 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="scrim" id="bScrim">
   <form class="sheet" id="bF" autocomplete="off">
-    <h3>Başlık yazısı</h3><p>Sayfanın üstündeki yazıyı dilediğiniz gibi değiştirin. İlk kısım turuncu, ikinci kısım normal renkte görünür.</p>
+    <h3>Başlık Yazısı</h3><p>Yazıyı ve iki kısmının rengini dilediğiniz gibi değiştirin.</p>
     <div class="bprev" aria-live="polite"><b id="bPa"></b> <span id="bPb"></span></div>
-    <label for="bIn1">Turuncu kısım</label>
+    <label for="bIn1">Birinci kısım</label>
     <input class="inp" id="bIn1" maxlength="24" placeholder="Örn. KRC">
+    <div class="rnk" id="bR1" role="radiogroup" aria-label="Birinci kısmın rengi"></div>
     <label for="bIn2">İkinci kısım</label>
     <input class="inp" id="bIn2" maxlength="24" placeholder="Örn. Matematik">
+    <div class="rnk" id="bR2" role="radiogroup" aria-label="İkinci kısmın rengi"></div>
     <label for="bIn3">Karşılamada adınız</label>
     <input class="inp" id="bIn3" maxlength="40" placeholder="Örn. Ali">
     <p class="hint" style="text-align:left;margin:4px 0 0">Ana sayfada “Günaydın Ali Hocam” diye karşılanırsınız. Boş bırakırsanız “Günaydın Hocam” yazar.</p>
     <div class="err" id="bE"></div>
-    <div class="acts"><button class="btn" type="submit" id="bSave">Kaydet</button><button type="button" class="btn red" id="bReset">KRC Matematik’e dön</button><button type="button" class="btn sec" id="bX">Vazgeç</button></div>
+    <div class="acts"><button class="btn" type="submit" id="bSave">Kaydet</button><button type="button" class="btn red" id="bReset" title="KRC Matematik’e döner">Sıfırla</button><button type="button" class="btn sec" id="bX">Vazgeç</button></div>
   </form>
 </div>
 <div class="scrim" id="pScrim">
@@ -425,8 +427,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=213"></script>
-<script defer src="math.js?v=213"></script>
+<script defer src="app.js?v=214"></script>
+<script defer src="math.js?v=214"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>
