@@ -76,7 +76,7 @@ VERI = {
   'programs': [{'hours': {'pzt': ['17:00-17:40', '18:00-18:40'], 'sal': [], 'car': ['19:00-19:40'], 'per': [], 'cum': ['17:00-17:40', '17:50-18:30'], 'cmt': ['10:00-10:40'], 'paz': []}, 'avatar': None, 'brand1': 'Örnek', 'brand2': 'Matematik', 'invite_code': 'ornek-ogretmen-ab12', 'greet_name': 'Ayşe'}],
   'slots': [{'k': 'pzt-1700', 'name': 'Ela', 'online': False, 'note': '8. sınıf'}, {'k': 'cum-1700', 'name': 'Kerem', 'online': True, 'note': ''}, {'k': 'cmt-1000', 'name': 'Lina Nur', 'online': False, 'note': 'LGS'}],
   'students': [{'sid': 's-ela', 'name': 'Ela', 'date': '2026-12-14', 'topic': 'Üslü sayılar', 'hw': 'Test 3, 1-12. sorular', 'hw_done': True, 'phone': '0500 000 00 01'}, {'sid': 's-kerem', 'name': 'Kerem', 'date': '2026-12-18', 'topic': 'Kareköklü sayılar', 'hw': '', 'hw_done': False, 'phone': ''}],
-  'fees': [{'sid': 's-ela', 'name': 'Ela', 'monthly': None, 'per_lesson': 1000, 'pay_mode': 'aylik'}, {'sid': 's-kerem', 'name': 'Kerem', 'monthly': 5000, 'per_lesson': 1250, 'pay_mode': 'pesin'}],
+  'fees': [{'sid': 's-ela', 'name': 'Ela', 'monthly': None, 'per_lesson': 1000, 'pay_mode': 'aylik'}, {'sid': 's-kerem', 'name': 'Kerem', 'monthly': 5000, 'per_lesson': 1250, 'pay_mode': 'pesin', 'pesin_bas': '2026-12-20 1000', 'pesin_ara': [[None, '2026-12-01 1200', 1100]]}],
   'payments': [{'id': 'p%d' % i, 'sid': sd, 'name': ad, 'amount': m, 'month': g[:7], 'paid_on': g, 'note': n, 'lessons': d, 'upto': g + ' 2359', 'owed': b, 'created_at': g + 'T17:00:00Z', 'left': 0, 'rest': k} for i, (sd, ad, m, g, n, d, b, k) in enumerate([('s-ela', 'Ela', 4000, '2026-12-18', 'elden', 4, 5000, 1000), ('s-kerem', 'Kerem', 1250, '2026-12-11', '', 1, 1250, 0), ('s-ela', 'Ela', 3500, '2026-11-20', 'havale', 4, 3500, 0)])],
   'lesson_marks': [{'d': '2026-12-14', 'k': 'pzt-1700', 'sid': 's-ela', 'name': 'Ela', 'status': 'done'}, {'d': '2026-12-07', 'k': 'pzt-1700', 'sid': 's-ela', 'name': 'Ela', 'status': 'cancel'}, {'d': '2026-12-11', 'k': 'cum-1700', 'sid': 's-kerem', 'name': 'Kerem', 'status': 'done'}],
   'lesson_adjust': [{'sid': 's-ela', 'month': '2026-12', 'extra': 2}, {'sid': 's-kerem', 'month': '2026-11', 'extra': -1}],
@@ -830,7 +830,7 @@ with sync_playwright() as p:
         esit('saatler', j['saatler'], VERI['programs'][0]['hours'])
         esit('dersler', j['dersler'], {x['k']: {k: x[k] for k in ('name', 'online', 'note')} for x in VERI['slots']})
         esit('öğrenciler', j['ogrenciler'], {x['sid']: {k: x[k] for k in ('name', 'date', 'topic', 'hw', 'hw_done', 'phone')} for x in VERI['students']})
-        esit('ücretler', j['ucretler'], {x['sid']: {'name': x['name'], 'monthly': x['monthly'] or 0, 'per': x['per_lesson'], 'pesin': x['pay_mode'] == 'pesin'} for x in VERI['fees']})
+        esit('ücretler', j['ucretler'], {x['sid']: {'name': x['name'], 'monthly': x['monthly'] or 0, 'per': x['per_lesson'], 'pesin': x['pay_mode'] == 'pesin', 'bas': x.get('pesin_bas'), 'ara': x.get('pesin_ara')} for x in VERI['fees']})
         esit('ödemeler', sorted(j['odemeler'], key=lambda x: x['id']), VERI['payments']); esit('ödeme toplamı', sum(x['amount'] for x in j['odemeler']), 8750)
         esit('işaretler', j['isaretler'], {x['d'] + '|' + x['k']: {k: x[k] for k in ('sid', 'name', 'status')} for x in VERI['lesson_marks']})
         esit('ders düzeltmeleri', j['ders_duzeltme'], {x['sid'] + '|' + x['month']: x['extra'] for x in VERI['lesson_adjust']})
@@ -918,7 +918,8 @@ with sync_playwright() as p:
         pg.click('.post:not(.clone) .ppage [data-pdel]'); dur()
         print('after del', pg.locator('.post:not(.clone) .ppage .pyl2').count(), pg.input_value('.post:not(.clone) .ppage .pdone'))
         assert pg.locator('.post:not(.clone) .ppage .pyl2').count() == 0 and pg.input_value('.post:not(.clone) .ppage .pdone') == '4'
-        pg.click('.post:not(.clone) .ppage [data-pmode="pesin"]'); dur()
+        soru = []; pg.once('dialog', lambda d: (soru.append(d.message), d.accept()))   # ödenmemiş ders varken sorar; Tamam = ödendi
+        pg.click('.post:not(.clone) .ppage [data-pmode="pesin"]'); dur(); assert len(soru) == 1 and 'ödenmemiş 4 ders (₺2.400)' in soru[0], soru
         print('pesin', pg.text_content('.post:not(.clone) .ppage .chip'), pg.text_content('.post:not(.clone) .ppage .pr.big'))
         pg.screenshot(path=str(OUT / 'pay_pesin.png'))
         assert ('Peşin' in pg.text_content('.post:not(.clone) .ppage .chip') or 'Ders yok' in pg.text_content('.post:not(.clone) .ppage .chip')) and pg.locator('.post:not(.clone) .ppage >> nth=0 >> .addp').count() == 0
