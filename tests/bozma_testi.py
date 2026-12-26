@@ -36,6 +36,8 @@ BOZ = [
     ('iletki', 'halkalar ekrana göre küçülmüyor', 'app.js', "if (id === 'hFeed') gunOlc();", ''),
     ('ad', 'ad değişince sorulmadan yeni öğrenci açılıyor', 'app.js', "if (eski && sid(eski) !== id", 'if (false'),
     ('ad', 'başka öğrenci denince de eski kayıtlar taşınıyor', 'app.js', "if (adBit) adBit('baska');", "$('adEvet').click();"),
+    ('pesin', 'aylığa geçince peşin ödemeler kayboluyor', 'app.js', "yeni.ara = [...pesinAra(k), [b, [nowStamp(), ...l].sort().pop(), f.per]];", ';'),
+    ('pesin', 'peşine geçince aylık borcu kayboluyor', 'app.js', '? kes || null : simdi;', '? kes || null : null;'),
     ('marka', 'renk kaydedilmiyor', 'app.js', 'renk1: r1, renk2: r2, greet_name', 'greet_name'),
     ('marka', 'öğrenci rengi görmüyor', 'app.js', 'adHtml(T[0].brand1, T[0].brand2, T[0].renk1, T[0].renk2)', 'adHtml(T[0].brand1, T[0].brand2)'),
     ('marka', 'bilinmeyen renk olduğu gibi yazılıyor', 'app.js', 'RENK.some(x => x[0] === v) ? v : d', 'v || d'),

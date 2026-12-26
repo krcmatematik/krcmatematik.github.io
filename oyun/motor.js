@@ -242,7 +242,7 @@ const carpanAgaci = (t, A) => {
   const vur = (p, b) => { if (bitti) return; if (c === p || c % p) { b.classList.add('yanlis'); A.miss(c === p ? `${p} zaten asal.` : `${num(c)} sayısı ${p} ile tam bölünmez (kalan ${c % p}). ${bolK(p)}`, () => b.classList.remove('yanlis')); return; } P.push(p); c /= p; bitti = U.isPrime(c); A.snd.pop(); draw(); if (bitti) A.ok(`${num(N)} = ${us(P.concat(c))}`, 2600); };
   const bar = el('div', 'oyHam'), hs = t.ps.map(p => { const b = el('button', '', `<span aria-hidden="true">🔨</span><b>${p}</b>`); b.setAttribute('aria-label', p + ' ile böl'); A.tap(b, () => vur(p, b)); bar.appendChild(b); return b; });
   const asl = A.btn('Bu sayı asal', () => { if (P.length) { A.hint('Ağaca başladın; en alttaki sayıyı bölen çekiçle devam et.'); return; } if (t.asal) A.ok(`${N} asaldır: yalnız 1'e ve kendisine bölünür.`); else A.miss(`${num(N)} asal değil, 1 ve kendisinden başka böleni de var.`); }, 'sec'); A.C.append(bar, asl); draw();
-  return { wait: true, auto: ok => { if (t.asal) { (ok ? asl : hs[0]).click(); return true; } if (!ok) { const i = t.ps.findIndex(p => c % p); if (i >= 0) { hs[i].click(); return true; } } let g = 0; while (!bitti && g++ < 30) hs[t.ps.findIndex(p => c % p === 0)].click(); return ok; } };
+  return { wait: true, auto: ok => { if (t.asal) { (ok ? asl : hs[0]).click(); return true; } if (!ok) { const i = t.ps.findIndex(p => c % p); (i >= 0 ? hs[i] : asl).click(); return true; } let g = 0; while (!bitti && g++ < 30) hs[t.ps.findIndex(p => c % p === 0)].click(); return ok; } };
 };
 /* t: {n:[sayı…], ps:[asallar], asal:true/false, sor?, agac?} */
 E.kirici = (t, A) => {

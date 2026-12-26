@@ -1056,7 +1056,8 @@ with sync_playwright() as p:
         card = '#payFeed > .post:not(.clone)[data-day="%s"] .ppage' % sel
         pg.evaluate("c => { const e = document.querySelector(c).closest('.post'); const f = document.getElementById('payFeed'); f.style.scrollBehavior = 'auto'; f.scrollTop = e.offsetTop - f.offsetTop; }", card); dur()
         pg.fill(card + ' .pfee', '500'); pg.keyboard.press('Enter'); dur()
-        pg.click(card + ' [data-pmode="pesin"]'); dur()
+        soru = []; pg.once('dialog', lambda d: (soru.append(d.message), d.accept()))   # ödenmemiş ders varken sorar; Tamam = ödendi
+        pg.click(card + ' [data-pmode="pesin"]'); dur(); assert len(soru) == 1 and 'ödenmemiş 1 ders (₺500)' in soru[0], soru
         txt = pg.text_content(card); print('paypesin', ' '.join(txt.split())[:260])
         pg.screenshot(path=str(OUT / 'paypesin.png'))
         import re as _re; assert 'otomatik' in txt and _re.search(r'₺500 · \d{1,2} Ara', txt) and 'dersi' in txt and pg.locator(card + ' [data-padd]').count() == 0

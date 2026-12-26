@@ -940,3 +940,4 @@ html[data-theme=dark]{--r-kirmizi:#FF8A7A;--r-pembe:#FF8CC0;--r-mor:#BBA5FF;--r-
 .hbI .pname :is(b,span){color:inherit!important}   /* Ana Sayfa başlığında ad tek renk kalır */
 /* ad değişince: aynı öğrenci mi? */
 .adB{width:100%;margin-top:14px}.adN{margin:6px 4px 0!important;font-size:14px;overflow-wrap:anywhere}#adScrim{z-index:60}
+.otoL.iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));column-gap:16px}

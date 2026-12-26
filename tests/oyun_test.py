@@ -47,6 +47,9 @@ with sync_playwright() as p:
             i = pg.evaluate("KRCOyun._t.S.i"); pg.keyboard.press('Escape'); pg.wait_for_selector('.oyPen', state='detached'); kontrol( pg.evaluate("KRCOyun._t.S.i") == i and pg.is_visible('.oyFb.sc .ekb') and pg.evaluate("KRCOyun._t.scr") == 'play', f'pencere kapanışı {lv}')
             pg.click('.oyFb .btn:not(.ekb)'); olsun(pg, 'i => KRCOyun._t.S.i === i', f'sonraki soru {lv}', i + 1)
             pg.evaluate("KRCOyun._t.S.cur.auto(true)"); pg.wait_for_selector('.oyFb.good'); kontrol(pg.query_selector('.oyFb .ekb') is None, 'doğruda düğme çıktı')
+        # 210 bütün çekiçlere bölünür: yanlış cevap yalnız 'Bu sayı asal' düğmesidir
+        pg.evaluate("() => { KRCOyun.close(); const g = KRCOyun.games.find(x => x.id === 'g6-asal'); window.__gen = g.gen; g.gen = (lv, i) => { let t; do t = window.__gen(lv, i); while (t.asal); return Object.assign({}, t, { k: 'n210' + i, n: [210], ps: [2, 3, 5, 7], agac: 4 }); }; KRCOyun.open('g6-asal', 1); }"); pg.wait_for_selector('.oyHam button')
+        c = pg.evaluate("KRCOyun._t.S.lives"); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb'); s = pg.evaluate("[KRCOyun._t.S.lives, document.querySelector('.oyFb').textContent]"); print('210', c, s); kontrol(s[0] == c - 1 and 'asal değil' in s[1], f'210 yanlış cevap: {s}'); pg.evaluate("KRCOyun.games.find(x => x.id === 'g6-asal').gen = window.__gen")
         # Asal Kırıcı: her doğru vuruşta ağaç dallanır, uçlar asal olunca biter, yanlışta dallanmaz, ağaç ekrana sığar
         for lv in range(3):
             pg.evaluate("l => { KRCOyun.close(); KRCOyun.open('g6-asal', l); }", lv); pg.wait_for_selector('.oyHam button'); t = pg.evaluate("KRCOyun._t.S.t"); n = t['n'][0]; car = []; k = n
