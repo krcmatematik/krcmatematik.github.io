@@ -16,14 +16,14 @@ FAKE = r"""
   /* __isle: sürmekte olan sunucu işi, __bitti: biten iş sayısı (testler sabit süre yerine bunlara bakar) */
   window.__isle = 0; window.__bitti = 0; const say = p => { window.__isle++; return Promise.resolve(p).finally(() => { window.__isle--; window.__bitti++; }); };
   function q(t){
-    let op = 'select', row = null, F = [], tek = 0, bas = 0, sayi = false;
+    let op = 'select', row = null, F = [], tek = 0, bas = 0, sayi = false, kol = '*';
     const calis = async () => {
       const N = window.__net; await bekle(5 + Math.random() * 60);
       if (N.off) throw new TypeError('Failed to fetch');
       if (op !== 'select' && N.y401 > 0) { N.y401--; return {data:null, error:{message:'JWT expired', code:'PGRST301'}, status:401}; }
       if (op !== 'select' && N.y403 === t) return {data:null, error:{message:'permission denied', code:'42501'}, status:403};
       const D = oku(), T = D[t] = D[t] || [], uy = r => F.every(f => f(r)); let out = [], er = null;
-      if (op === 'select') out = T.filter(uy).map(r => Object.assign({}, r));
+      if (op === 'select') { out = T.filter(uy).map(r => Object.assign({}, r)); if (kol !== '*' && !/\bthumb\b/.test(kol)) out.forEach(r => { delete r.thumb; }); }   /* istenmeyen kapak gelmez */
       else if (op === 'delete') D[t] = T.filter(r => !uy(r));
       else if (op === 'update') { T.filter(uy).forEach(r => Object.assign(r, row)); out = T.filter(uy).map(r => Object.assign({}, r)); }
       else {
@@ -38,7 +38,7 @@ FAKE = r"""
       const n = out.length; if (op === 'select') out = out.slice(bas, bas + 1000);   /* gerçek sunucu da tek seferde en çok 1000 satır verir */
       return {data: er ? null : tek ? (out[0] || null) : out, error: er, status: er ? 409 : 200, count: sayi ? n : null};
     };
-    const b = {select(c,o){if(o&&o.count)sayi=true;return b}, range(a){bas=a;return b}, order(){return b}, limit(){return b}, abortSignal(){return b}, eq(c,v){F.push(r=>r[c]===v);return b}, gte(c,v){F.push(r=>r[c]>=v);return b}, in(c,v){F.push(r=>v.includes(r[c]));return b},
+    const b = {select(c,o){if(o&&o.count)sayi=true;if(c)kol=c;return b}, range(a){bas=a;return b}, order(){return b}, limit(){return b}, abortSignal(){return b}, eq(c,v){F.push(r=>r[c]===v);return b}, gte(c,v){F.push(r=>r[c]>=v);return b}, in(c,v){F.push(r=>v.includes(r[c]));return b},
       insert(r){op='insert';row=r;return b}, upsert(r){op='upsert';row=r;return b}, update(r){op='update';row=r;return b}, delete(){op='delete';return b}, maybeSingle(){tek=1;return b}, single(){tek=1;return b},
       then(ok,bad){return say(calis()).then(ok,bad)}};
     return b;

@@ -29,11 +29,13 @@ const CK = 'krcCache', TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
 const THK = 'krcThumbs';
 const okThumb = t => typeof t === 'string' && t.length < 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t) ? t : null;
 let thumbMap = (() => { try { return JSON.parse(localStorage.getItem(THK) || '{}') || {}; } catch (e) { return {}; } })();
-const withThumbs = L => L.map(n => n.thumb || !thumbMap[n.id] ? n : Object.assign({}, n, { thumb: thumbMap[n.id] }));
+/* saklanan kapak hangi dosyanınsa yalnız onunla gösterilir: { f: dosya, t: kapak ya da 0 }; dosya başka cihazda değiştirildiyse kapak yeniden indirilir */
+const kapakOf = n => { const c = thumbMap[n.id]; return c && c.f && c.f === n.file_path ? c : null; };
+const withThumbs = L => L.map(n => { const c = kapakOf(n); return n.thumb || !(c && c.t) ? n : Object.assign({}, n, { thumb: c.t }); });
 function saveThumbs() {
-  notes.forEach(n => { if (n.thumb) thumbMap[n.id] = n.thumb; });
+  notes.forEach(n => { if (n.thumb) thumbMap[n.id] = { f: n.file_path, t: n.thumb }; });
   const ids = new Set(notes.map(n => n.id)); Object.keys(thumbMap).forEach(k => { if (!ids.has(k)) delete thumbMap[k]; });
-  let keys = notes.filter(n => thumbMap[n.id]).map(n => n.id);
+  let keys = notes.filter(n => (kapakOf(n) || {}).t).map(n => n.id);
   while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
 }
 function saveCache() {
@@ -282,11 +284,11 @@ async function loadAll(quiet) {
     if (!nt.error) {
       notes = withThumbs(nt.data || []);
       /* yalnızca henüz elimizde olmayan kapakları indir */
-      const miss = notes.filter(n => n.file_path && !n.thumb && thumbMap[n.id] !== 0).map(n => n.id);
+      const miss = notes.filter(n => n.file_path && !n.thumb && !kapakOf(n)).map(n => n.id);
       if (miss.length) {
         const th = await sb.from('notes').select('id,thumb').in('id', miss.slice(0, 60));
         if (eskidi()) return;
-        if (!th.error) { (th.data || []).forEach(r => { thumbMap[r.id] = r.thumb || 0; }); notes = withThumbs(notes); }
+        if (!th.error) { (th.data || []).forEach(r => { const n = notes.find(x => x.id === r.id); if (n) thumbMap[r.id] = { f: n.file_path, t: r.thumb || 0 }; }); notes = withThumbs(notes); }
       }
     }
     loadPubNotes();
@@ -1418,7 +1420,7 @@ async function loadPubNotes() {
   if (r.error || !Array.isArray(r.data)) return;
   const mine = new Set(notes.map(n => n.id));
   const next = r.data.filter(x => !mine.has(x.id)).map(x => ({ ...x, body: x.body || '', student: '', share: 'all', _pub: true }));
-  const sig = a => a.map(x => x.id + (x.topic || '') + (x.thumb ? 1 : 0)).join('|');
+  const sig = a => a.map(x => x.id + (x.topic || '') + (x.file_path || '') + (x.thumb ? 1 : 0)).join('|');
   if (sig(next) === sig(pubNotes)) return;
   pubNotes = next; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {}
 }
@@ -2766,16 +2768,15 @@ const bRenk = i => (document.querySelector(`#bR${i} input:checked`) || {}).value
 function bRenkSec(r1, r2) { [[1, r1 || 'turuncu'], [2, r2 || 'normal']].forEach(([i, v]) => { const x = document.querySelector(`#bR${i} input[value=${RENK.some(r => r[0] === v) ? v : i === 1 ? 'turuncu' : 'normal'}]`); x.checked = true; }); }
 [1, 2].forEach(i => { $('bR' + i).innerHTML = RENK.map(([v, ad]) => `<label title="${ad}"><input type="radio" name="bR${i}" value="${v}" aria-label="${ad}"><i style="background:var(--r-${v})"></i></label>`).join(''); $('bR' + i).addEventListener('change', bPrev); });
 function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); renkle('bPa', 'bPb', bRenk(1), bRenk(2)); }
-function bAc(odak) {
+$('brandBtn').onclick = () => {
   if (!me) return;
   $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bRenkSec(renk1, renk2); bPrev(); $('bE').textContent = '';
-  $('bScrim').classList.add('open'); if (odak) odakla('bIn1', 'bF');
-}
-$('brandBtn').onclick = () => bAc(true);
+  $('bScrim').classList.add('open'); odakla('bIn1', 'bF');
+};
 $('bFo').onclick = $('bFoY').onclick = () => { $('bScrim').classList.remove('open'); bDon = true; $('meLogo').click(); };   /* fotoğraf penceresi bunun yerine açılır; kapanınca yazılanlarla geri gelir */
-{ /* alttaki yuvarlak resme basılı tutma (0,5 sn): fotoğraf, isim ve renkler; parmak kalkınca sekmeye basılmış sayılmaz */
+{ /* alttaki yuvarlak resme basılı tutma (0,5 sn): Profilim açılır; parmak kalkınca sekmeye basılmış sayılmaz */
   const T = $('tabbar'), bu = e => e.target.closest('[data-page=home]'); let z = 0, x = 0, y = 0, yut = false; const dur = () => { clearTimeout(z); z = 0; };
-  T.addEventListener('pointerdown', e => { yut = false; dur(); if (e.button || !bu(e)) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; if (!me) return; yut = true; buzz(); bAc(); }, 500); });
+  T.addEventListener('pointerdown', e => { yut = false; dur(); if (e.button || !bu(e)) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; if (!me) return; yut = true; buzz(); $('profB').click(); }, 500); });
   T.addEventListener('pointermove', e => { if (z && Math.hypot(e.clientX - x, e.clientY - y) > 10) dur(); });
   ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { dur(); if (yut) setTimeout(() => { yut = false; }, 400); }, true)); T.addEventListener('pointerleave', dur);
   T.addEventListener('contextmenu', e => { if (bu(e)) e.preventDefault(); });
