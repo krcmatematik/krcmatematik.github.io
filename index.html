@@ -28,14 +28,14 @@
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=219"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=220"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=219">
+<link rel="stylesheet" href="app.css?v=220">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -197,7 +197,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   </section>
 </main>
 <nav class="tabbar" id="tabbar" hidden aria-label="Sayfalar">
-  <button type="button" data-page="home" aria-label="Ana Sayfa" title="Ana Sayfa"><span class="tbL" id="tbL"></span></button>
+  <button type="button" data-page="home" aria-label="Ana Sayfa" title="Ana Sayfa · Basılı tutun: fotoğraf ve isim"><span class="tbL" id="tbL"></span></button>
   <button type="button" data-page="prog"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Programım</button>
   <button type="button" data-page="oyun"><svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="11.5" rx="5.75"/><path d="M7.6 10.4v4.7M5.2 12.75H10M15.4 11.2h.01M18.2 14.2h.01"/></svg>Oyunlarım</button>
   <button type="button" data-page="notes"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>Kitaplık</button>
@@ -414,8 +414,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="scrim" id="bScrim">
   <form class="sheet" id="bF" autocomplete="off">
-    <h3>Başlık Yazısı</h3><p>Yazıyı ve iki kısmının rengini dilediğiniz gibi değiştirin.</p>
-    <div class="bprev" aria-live="polite"><b id="bPa"></b> <span id="bPb"></span></div>
+    <h3>Fotoğrafım ve İsmim</h3><p>Fotoğrafınızı, isminizi ve iki kısmının rengini değiştirin.</p>
+    <div class="bprev"><button type="button" class="bFo" id="bFo" aria-label="Fotoğrafı değiştir"></button><div><div class="bPy" aria-live="polite"><b id="bPa"></b> <span id="bPb"></span></div><button type="button" class="lnk" id="bFoY">📷 Fotoğrafı Değiştir</button></div></div>
     <label for="bIn1">Birinci kısım</label>
     <input class="inp" id="bIn1" maxlength="24" placeholder="Örn. KRC">
     <div class="rnk" id="bR1" role="radiogroup" aria-label="Birinci kısmın rengi"></div>
@@ -431,7 +431,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="scrim" id="pScrim">
   <form class="sheet" id="pF" autocomplete="off">
-    <h3>Profil fotoğrafınız</h3><p>Programınızın üstünde KRC logosu yerine sizin fotoğrafınız görünür.</p>
+    <h3>Profil fotoğrafınız</h3><p>Alttaki yuvarlak düğmede ve öğrencilerinizin ekranında KRC logosu yerine fotoğrafınız görünür.</p>
     <div class="pv" id="pPrev" role="img" aria-label="Fotoğraf önizlemesi"></div>
     <input type="file" id="pFile" accept="image/*" hidden>
     <div class="acts" style="justify-content:center"><button type="button" class="btn sec" id="pPick">Fotoğraf seç</button><button type="button" class="btn red" id="pDel">KRC logosuna dön</button></div>
@@ -441,8 +441,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=219"></script>
-<script defer src="math.js?v=219"></script>
+<script defer src="app.js?v=220"></script>
+<script defer src="math.js?v=220"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

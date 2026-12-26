@@ -872,7 +872,7 @@ $('edN').addEventListener('change', () => fillLast($('edN').value.trim()));
 const close = () => { $('scrim').classList.remove('open'); cur = null; const a = document.activeElement; if (a && $('edF').contains(a)) a.blur(); };
 $('edX2').onclick = close;
 $('scrim').addEventListener('click', e => { if (e.target === $('scrim')) close(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (adBit) { adVazgec(); return; } close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (adBit) { adVazgec(); return; } if (document.querySelector('#bScrim.open ~ #pScrim.open')) { closePic(); return; } close(); closeTel(); closeHours(); closePic(); $('bScrim').classList.remove('open'); $('nScrim').classList.remove('open'); $('ntScrim').classList.remove('open'); $('pyScrim').classList.remove('open'); } });
 
 /* telefon: boşsa '', geçersizse null; Türkiye numarası 05XX XXX XX XX, yabancı numara + ile saklanır. Numarayı yalnızca öğretmen görür. */
 function telYaz(x) {
@@ -1060,7 +1060,7 @@ $('hF').addEventListener('submit', async e => {
 
 /* ---------- profile photo ---------- */
 function okPic(v) { return typeof v === 'string' && v.length <= 300000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(v); }
-function applyAvatar() { ['meLogo', 'tbL'].forEach(i => { $(i).style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }); document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
+function applyAvatar() { ['meLogo', 'tbL', 'bFo'].forEach(i => { $(i).style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''; }); document.querySelectorAll('.pav[data-act]').forEach(b => b.style.backgroundImage = avatar ? 'url("' + avatar + '")' : ''); }
 function showPrev() { $('pPrev').style.backgroundImage = pDraft ? 'url("' + pDraft + '")' : ''; $('pDel').hidden = !pDraft; }
 function closePic() { $('pScrim').classList.remove('open'); }
 $('meLogo').onclick = () => { if (!me) return; pDraft = avatar; showPrev(); $('pE').textContent = ''; $('pScrim').classList.add('open'); };
@@ -2765,11 +2765,21 @@ const bRenk = i => (document.querySelector(`#bR${i} input:checked`) || {}).value
 function bRenkSec(r1, r2) { [[1, r1 || 'turuncu'], [2, r2 || 'normal']].forEach(([i, v]) => { const x = document.querySelector(`#bR${i} input[value=${RENK.some(r => r[0] === v) ? v : i === 1 ? 'turuncu' : 'normal'}]`); x.checked = true; }); }
 [1, 2].forEach(i => { $('bR' + i).innerHTML = RENK.map(([v, ad]) => `<label title="${ad}"><input type="radio" name="bR${i}" value="${v}" aria-label="${ad}"><i style="background:var(--r-${v})"></i></label>`).join(''); $('bR' + i).addEventListener('change', bPrev); });
 function bPrev() { $('bPa').textContent = $('bIn1').value.trim(); $('bPb').textContent = $('bIn2').value.trim(); renkle('bPa', 'bPb', bRenk(1), bRenk(2)); }
-$('brandBtn').onclick = () => {
+function bAc(odak) {
   if (!me) return;
   $('bIn1').value = bTxt(brand1, 'KRC'); $('bIn2').value = bTxt(brand2, 'Matematik'); $('bIn3').value = greet || ''; bRenkSec(renk1, renk2); bPrev(); $('bE').textContent = '';
-  $('bScrim').classList.add('open'); odakla('bIn1', 'bF');
-};
+  $('bScrim').classList.add('open'); if (odak) odakla('bIn1', 'bF');
+}
+$('brandBtn').onclick = () => bAc(true);
+$('bFo').onclick = $('bFoY').onclick = () => $('meLogo').click();   /* fotoğraf penceresi bunun üstünde açılır; kapanınca yazılanlar durur */
+{ /* alttaki yuvarlak resme basılı tutma (0,5 sn): fotoğraf, isim ve renkler; parmak kalkınca sekmeye basılmış sayılmaz */
+  const T = $('tabbar'), bu = e => e.target.closest('[data-page=home]'); let z = 0, x = 0, y = 0, yut = false; const dur = () => { clearTimeout(z); z = 0; };
+  T.addEventListener('pointerdown', e => { yut = false; dur(); if (e.button || !bu(e)) return; x = e.clientX; y = e.clientY; z = setTimeout(() => { z = 0; if (!me) return; yut = true; buzz(); bAc(); }, 500); });
+  T.addEventListener('pointermove', e => { if (z && Math.hypot(e.clientX - x, e.clientY - y) > 10) dur(); });
+  ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { dur(); if (yut) setTimeout(() => { yut = false; }, 400); }, true)); T.addEventListener('pointerleave', dur);
+  T.addEventListener('contextmenu', e => { if (bu(e)) e.preventDefault(); });
+  document.addEventListener('click', e => { if (yut && e.detail) { yut = false; e.preventDefault(); e.stopPropagation(); } }, true);
+}
 ['bIn1', 'bIn2'].forEach(id => $(id).addEventListener('input', () => { bPrev(); $('bE').textContent = ''; }));
 $('bReset').onclick = () => { $('bIn1').value = 'KRC'; $('bIn2').value = 'Matematik'; bRenkSec(); bPrev(); };
 $('bX').onclick = () => $('bScrim').classList.remove('open');
@@ -2786,7 +2796,7 @@ $('bF').addEventListener('submit', async e => {
   $('bSave').disabled = false;
   if (r.error) { $('bE').textContent = 'Kaydedilemedi, tekrar deneyin.'; return; }
   brand1 = def ? null : a; brand2 = def ? null : b; renk1 = r1; renk2 = r2; greet = g; applyBrand(); saveCache(); if (page === 'home') renderHome();
-  $('bScrim').classList.remove('open'); toast('Başlık yazısı kaydedildi');
+  $('bScrim').classList.remove('open'); toast('İsim ve renkler kaydedildi');
 });
 
 /* ---------- morning notification ---------- */

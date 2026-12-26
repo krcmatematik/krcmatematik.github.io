@@ -43,6 +43,8 @@ BOZ = [
     ('alet', 'terazi bekleyeni saymıyor', 'app.js', "$('teT').textContent = hide ? H : money(top);", "$('teT').textContent = hide ? H : money(got);"),
     ('alet', 'raf son açılanı unutuyor', 'app.js', 'localStorage.setItem(SDK, n.id);', ';'),
     ('alet', 'kutu aletin üstüne biniyor', 'app.js', '- aletBoy(id) - 10)', '- 10)'),
+    ('marka', 'yuvarlak resme basılı tutma çalışmıyor', 'app.js', 'yut = true; buzz(); bAc();', 'yut = true;'),
+    ('marka', 'basılı tutunca sekme de değişiyor', 'app.js', "if (yut && e.detail) { yut = false; e.preventDefault(); e.stopPropagation(); }", ';'),
     ('marka', 'renk kaydedilmiyor', 'app.js', 'renk1: r1, renk2: r2, greet_name', 'greet_name'),
     ('marka', 'öğrenci rengi görmüyor', 'app.js', 'adHtml(T[0].brand1, T[0].brand2, T[0].renk1, T[0].renk2)', 'adHtml(T[0].brand1, T[0].brand2)'),
     ('marka', 'bilinmeyen renk olduğu gibi yazılıyor', 'app.js', 'RENK.some(x => x[0] === v) ? v : d', 'v || d'),
