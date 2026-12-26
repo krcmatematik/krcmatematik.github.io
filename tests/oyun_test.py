@@ -1,7 +1,7 @@
 """Oyunlarım testleri.
   oyun_test.py kontrol          her oyundan yüzlerce soru üretir, cevaplarını bağımsız hesaplayıp karşılaştırır (oyun_kontrol.js)
   oyun_test.py oyna g5 [g6 …]   oyunları tarayıcıda baştan sona oynar: bir yanlış, gerisi doğru; takılma, hata, taşma arar
-  oyun_test.py ozel             Küp Açınımı “Açınımı gör” penceresi, Asal Kırıcı ağacı, balon hızları, Hacim Merdiveni'nde cevap yazma
+  oyun_test.py ozel             Küp Açınımı “Açınımı gör” penceresi, Asal Kırıcı ağacı, balon hızları, Hacim Merdiveni'nde cevap yazma, yeniden oynayınca aynı soruların gelmemesi
 Ortam: ADET (kontrolde seviye başına soru), VW, VH, CS (ekran boyu, dark/light)"""
 import os, sys, pathlib
 from bekle import ZAMAN, dur, olsun
@@ -18,7 +18,7 @@ def serve(r):
     f = ROOT / u
     r.fulfill(status=200, content_type=CT.get(f.suffix, 'application/octet-stream'), body=f.read_bytes()) if f.is_file() else r.fulfill(status=404, body='')
 
-TASMA = """() => { const R = document.querySelector('.oyPlay'), o = []; if (!R) return ['ekran yok']; const M = R.querySelector('.oyMain'); if (!M) return o; if (M.classList.contains('shake')) return o; if (R.scrollWidth > innerWidth + 1) o.push('yatay taşma ' + R.scrollWidth); const mr = M.getBoundingClientRect(); if (mr.bottom > innerHeight + 1) o.push('alt taşma ' + Math.round(mr.bottom)); if (/undefined|NaN|\\[object/.test(R.textContent)) o.push('bozuk metin'); return o; }"""
+TASMA = """() => { const R = document.querySelector('.oyPlay'), o = []; if (!R) return ['ekran yok']; const M = R.querySelector('.oyMain'); if (!M) return o; if (M.classList.contains('shake')) return o; if (R.scrollWidth > innerWidth + 1) o.push('yatay taşma ' + R.scrollWidth); const mr = M.getBoundingClientRect(); if (mr.bottom > innerHeight + 1) o.push('alt taşma ' + Math.round(mr.bottom)); if (/undefined|NaN|\\[object/.test(R.textContent)) o.push('bozuk metin'); const kk = [...R.querySelectorAll('.kk, .fr, .ov')].find(e => e.getBoundingClientRect().height > 4 * parseFloat(getComputedStyle(e).fontSize)); if (kk) o.push('dağılmış ' + kk.className + ' ' + Math.round(kk.getBoundingClientRect().height)); return o; }"""
 
 mod, on = sys.argv[1], sys.argv[2:]
 hata, js = [], []
@@ -94,8 +94,17 @@ with sync_playwright() as p:
             if ek == '' and (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / 'tests/out/oyunyaz.png'))
             pg.click('.oyPad .ac'); pg.wait_for_selector('.oyFb.good, .oyFb.bad'); s = pg.evaluate("document.querySelector('.oyFb').className"); print('yazılan', c, s); kontrol(bek in s, f'yazılan {c}: {s}')
         if (ROOT / 'tests/out').is_dir(): dur(pg); pg.screenshot(path=str(ROOT / 'tests/out/oyunyanlis.png'))
+        # aynı oyun yeniden açılınca aynı sorular gelmemeli; sayfa kapanıp açılsa da hatırlanır
+        OYNA = """([id, lv]) => { KRCOyun.close(); KRCOyun.open(id, lv); const T = KRCOyun._t, L = []; for (let i = 0; i < T.S.n; i++) { if (i) T.git(i); L.push(String(T.S.t.k || T.S.t.q)); } KRCOyun.close(); return L; }"""
+        pg.evaluate("localStorage.removeItem('krcGor')"); pg.reload(); olsun(pg, '() => window.KRCOyun && KRCOyun.games.length > 0', 'oyunların yüklenmesi', sure=20000)
+        for id, lv, kac, en_az in [('g8-oznel', 0, 4, 32), ('g5-pizza', 0, 5, 40), ('g7-yardimci', 2, 3, 24), ('g8-ebobekok', 0, 3, 24), ('g5-sans', 1, 4, 30), ('g6-devir', 0, 2, 20)]:
+            K = [k for _ in range(2) for k in pg.evaluate(OYNA, [id, lv])]
+            pg.reload(); olsun(pg, '() => window.KRCOyun && KRCOyun.games.length > 0', 'oyunların yeniden yüklenmesi', sure=20000)
+            K += [k for _ in range(kac - 2) for k in pg.evaluate(OYNA, [id, lv])]; print('tekrar', id, len(K), 'soruda', len(set(K)), 'farklı'); kontrol(len(set(K)) >= en_az, f'{id}: {len(K)} soruda yalnız {len(set(K))} farklı soru')
+        ilk, iki = pg.evaluate(OYNA, ['g6-dortgen', 1]), pg.evaluate(OYNA, ['g6-dortgen', 1]); tum = set(ilk) | set(iki); kontrol(len(set(iki)) == 6 and len(tum) == 7, f'havuz bitince en eski soru gelmeli: {ilk} / {iki}')
+        kontrol(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('krcGor'))).length") == 7, 'sorulan sorular kaydedilmemiş')
     elif mod == 'kontrol':
-        if n != 100 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
+        if n != 112 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js'))
         top = 0
         for s in on or ['g5', 'g6', 'g7', 'g8']:
@@ -103,7 +112,7 @@ with sync_playwright() as p:
             for k, d in r['dag'].items():
                 if sum(d) >= 200 and max(d) > sum(d) * 0.42: hata.append(f'{k}: doğru cevap hep aynı yerde {d}')
         # denetleyicinin kendisi çalışıyor mu: doğru şık kaydırılınca yakalamalı
-        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
+        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
         if y: hata.append('denetleyici bozuk cevabı kaçırdı: ' + ', '.join(y))
         print('denetlenen soru', top)
     else:

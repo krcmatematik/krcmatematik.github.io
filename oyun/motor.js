@@ -13,7 +13,7 @@ O.H = { el, sim, dc };
 
 /* ---------- görsel + seçenekler ---------- */
 E.soru = (t, A) => {
-  if (t.fig) A.S.innerHTML = t.fig; else A.S.classList.add('bos');
+  if (t.fig) A.S.innerHTML = /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig) : t.fig; else A.S.classList.add('bos');
   if (t.start) t.start(A);
   const box = A.opts(t.opts, i => {
     const good = i === t.a; if (t.pick) t.pick(i, A, good);
@@ -140,13 +140,13 @@ E.pizza = (t, A) => {
 
 /* ---------- sıralama merdiveni ---------- */
 E.sirala = (t, A) => {
-  const n = t.cards.length, dir = t.dir || 1, left = t.cards.slice(), st = el('div', 'oyStairs' + (dir < 0 ? ' ters' : '')); if (t.fig) { const f = el('div', 'oyFig', t.fig); A.S.classList.add(t.ust ? 'ustte' : 'iki'); A.S.appendChild(f); }
+  const n = t.cards.length, dir = t.dir || 1, left = t.cards.slice(), st = el('div', t.adim ? 'oyAdim' : 'oyStairs' + (dir < 0 ? ' ters' : '')); if (t.fig) { const f = el('div', 'oyFig', /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig) : t.fig); A.S.classList.add(t.ust ? 'ustte' : 'iki'); A.S.appendChild(f); }
   for (let i = 0; i < n; i++) { const d = el('div', 'bs', `<span></span><i style="height:${dir > 0 ? 14 + i * 11 : 14 + (n - 1 - i) * 11}%"></i>`); st.appendChild(d); } A.S.appendChild(st);
   let k = 0; const box = A.opts(t.cards.map(c => c.h), (i, b) => {
     const c = t.cards[i]; if (b.disabled) return; const best = left.reduce((x, y) => (y.v - x.v) * dir < 0 ? y : x);
     if (Math.abs(c.v - best.v) < 1e-9) { left.splice(left.indexOf(c), 1); b.disabled = true; b.classList.add('gitti'); const d = st.children[k]; d.firstElementChild.innerHTML = c.h; d.classList.add('dolu'); k++; A.snd.hop(); A.part(k / (n + (t.then ? 1 : 0))); if (k === n) { if (t.then) sor(); else { const L = t.cards.slice().sort((x, y) => (x.v - y.v) * dir), ar = dir > 0 ? ' &lt; ' : ' &gt; '; A.ok(t.ok || L.map(x => x.h).join(ar) + (L.every(x => x.d) ? `<p>${L.map(x => x.d).join(ar)}</p>` : ''), 2600); } } }
-    else { b.classList.add('yanlis'); A.miss(`${best.h} ${best.d ? '= ' + best.d : ''} <br>${c.h} ${c.d ? '= ' + c.d : ''}<br>Sıradaki ${dir > 0 ? 'en küçük' : 'en büyük'} olan ${best.h}. ${t.why || ''}`, () => b.classList.remove('yanlis')); }
-  }, 'kart ' + (t.cls || ''));
+    else { b.classList.add('yanlis'); A.miss(t.adim ? `Sıradaki adım: <b>${best.h}</b> ${t.why || ''}` : `${best.h} ${best.d ? '= ' + best.d : ''} <br>${c.h} ${c.d ? '= ' + c.d : ''}<br>Sıradaki ${dir > 0 ? 'en küçük' : 'en büyük'} olan ${best.h}. ${t.why || ''}`, () => b.classList.remove('yanlis')); }
+  }, (t.adim ? 'adim' : 'kart ') + (t.cls || ''));
   A.C.appendChild(box); let sub = null;
   const sor = () => { A.C.innerHTML = ''; A.q(t.then.q); sub = E.soru(Object.assign({ fig: A.S.innerHTML }, t.then), A); };
   return { auto: ok => { if (sub) { sub.auto(ok); return; } if (!ok) { const w = left.reduce((x, y) => (y.v - x.v) * dir > 0 ? y : x); box.children[t.cards.indexOf(w)].click(); return; } const o = t.cards.map((c, i) => [c.v, i]).sort((x, y) => (x[0] - y[0]) * dir); o.forEach(x => box.children[x[1]].click()); if (sub) sub.auto(true); } };

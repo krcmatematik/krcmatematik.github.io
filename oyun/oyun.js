@@ -48,7 +48,7 @@ const mix = (w, n, d) => { const neg = w < 0; w = Math.abs(w); return `<span cla
 /* Q → tam sayı ya da kesir (tam: bileşikse tam sayılı yaz) */
 const qh = (x, tam) => { if (x.d === 1) return num(x.n); const a = Math.abs(x.n); if (tam && a > x.d) return mix((x.n < 0 ? -1 : 1) * Math.floor(a / x.d), a % x.d, x.d); return fr(x.n, x.d); };
 const up = (b, e) => `${b}<sup>${typeof e === 'number' ? num(e) : e}</sup>`;
-const kok = (x, k) => `<span class="kk">${k === undefined || k === 1 ? '' : k}<span class="ks">√</span><span class="ko">${x}</span></span>`;
+const kok = (x, k) => `<span class="kk">${k === undefined || k === 1 ? '' : k}<span class="kks">√</span><span class="ko">${x}</span></span>`;
 const yuz = x => '%' + num(x);
 const dev = (a, b) => `${a}<span class="ov">${b}</span>`; /* devirli ondalık: 0,3̅ */
 /* cebirsel terim: 3x, −x, x² */
@@ -96,7 +96,16 @@ const sfr = (x, y, n, d, s, cls) => { s = s || 13; const neg = n < 0; n = Math.a
 /* açı yayı + etiketi: köşe V, iki yön (derece) */
 const angMark = (vx, vy, a1, a2, r, label, cls, lr) => { while (a2 < a1) a2 += 360; const m = (a1 + a2) / 2, [lx, ly] = P2(vx, vy, lr || r + 16, m); if (Math.abs(a2 - a1 - 90) < 0.01 && label === 'dik') { const p = P2(vx, vy, 14, a1), s = P2(vx, vy, 14, a2), c = [p[0] + s[0] - vx, p[1] + s[1] - vy]; return `<path d="M${f1(p[0])} ${f1(p[1])}L${f1(c[0])} ${f1(c[1])}L${f1(s[0])} ${f1(s[1])}" class="ar ${cls || ''}"/>`; } return `<path d="${sector(vx, vy, r, a1, a2)}" class="af ${cls || ''}"/><path d="${arc(vx, vy, r, a1, a2)}" class="ar ${cls || ''}"/>${label ? txt(lx, ly, label, 'tx al ' + (cls || '')) : ''}`; };
 
-O.U = { rnd, int, pick, shuf, take, gcd, lcm, isPrime, factors, divisors, range, sum, Q, q, num, par, fr, mix, qh, up, kok, yuz, dev, term, poly, X, opts, oku, ek, iye, esc, NB,
+/* ---------- son sorulan sorular: aynı oyun yeniden açılınca önce hiç sorulmamışlar gelir (yalnız bu cihazda) ---------- */
+const GKEY = 'krcGor', GMAX = 160, GSEV = 60;
+let gor = (() => { try { const o = JSON.parse(localStorage.getItem(GKEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
+const kisa = s => { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+const gorL = () => { const L = S && S.g ? gor[S.g.id + '/' + S.lv] : null; return Array.isArray(L) ? L : []; };
+const gorE = k => { const a = S.g.id + '/' + S.lv, h = kisa(k), L = gorL().filter(x => x !== h); L.push(h); delete gor[a]; gor[a] = L.slice(-GMAX); const K = Object.keys(gor); K.slice(0, Math.max(0, K.length - GSEV)).forEach(x => { delete gor[x]; }); try { localStorage.setItem(GKEY, JSON.stringify(gor)); } catch (e) {} };
+/* hazır listeyi karıştırır, daha önce sorulmamışları öne alır; f: soru anahtarı (görevin k'si) */
+const az = (L, f) => { const G0 = gorL(), k = f || (z => Array.isArray(z) ? z[0] : z), P = shuf(L); return G0.length ? P.map((z, i) => [z, G0.indexOf(kisa(k(z))), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]) : P; };
+
+O.U = { rnd, int, pick, shuf, take, az, gcd, lcm, isPrime, factors, divisors, range, sum, Q, q, num, par, fr, mix, qh, up, kok, yuz, dev, term, poly, X, opts, oku, ek, iye, esc, NB,
   svg, P2, f1, sector, arc, txt, line, poly2, dot, sfr, angMark, seed: s => { seed = s === null ? null : s >>> 0; } };
 
 /* ---------- kayıt: yıldızlar bu cihazda tutulur ---------- */
@@ -222,13 +231,16 @@ const later = (fn, ms) => { const s = S, tok = s.tok, id = setTimeout(() => { if
 function next() {
   stop(); hideFb(); S.lock = false; S.part = 0; prog();
   if (S.i >= S.n) { finish(true); return; }
-  let t, k, c = 0; do { t = G.gen(S.lv, S.i, S); k = t.k || t.q; } while (S.keys.has(k) && ++c < 60); S.keys.add(k); S.t = t;
+  /* bu oyunda çıkmamış ve daha önce de sorulmamış soru aranır; hepsi sorulduysa en eskisi gelir */
+  const L = gorL(); let t, k, by = 1e9, ayni = 0, on; for (let c = 0; c < 60 && ayni < 6; c++) { const y = G.gen(S.lv, S.i, S), z = y.k || y.q; ayni = z === on ? ayni + 1 : 0; on = z; const p = S.keys.has(z) ? 1e8 : L.indexOf(kisa(z)); if (p < by) { by = p; t = y; k = z; } if (p < 0) break; }
+  S.keys.add(k); S.t = t; gorE(k);
   const Q0 = $q('.oyQ'), St = $q('.oyS'), Co = $q('.oyC'); Q0.innerHTML = ''; St.innerHTML = ''; Co.innerHTML = ''; St.className = 'oyS'; Co.className = 'oyC'; St.removeAttribute('style'); $q('.oyMain').className = 'oyMain e-' + (t.e || G.e);
   if (t.q) Q0.innerHTML = bag(t.q);
   S.cur = O.E[t.e || G.e](t, api(S.tok)) || {};
 }
 /* sayı ile birimi satır sonunda ayrılmasın */
 const bag = h => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0');
+O.bag = bag;
 function hideFb() { const f = $q('.oyFb'); if (f) { f.className = 'oyFb'; f.innerHTML = ''; } }
 /* ek: { ad, fn } yanlış cevapta çıkan ikinci düğme (ör. “Açınımı gör”); oyunu ilerletmez */
 function fb(cls, title, msg, btn, cb, auto, ek) {
@@ -263,7 +275,7 @@ function api(tok) {
     /* düğme */
     btn(label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn oyGo ' + (cls || ''); b.innerHTML = label; A.tap(b, fn); return b; },
     /* seçenek düğmeleri */
-    opts(L, fn, cls) { const d = document.createElement('div'); d.className = 'oyOpts ' + (cls || ''); L.forEach((h, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'oyOp'; b.innerHTML = `<span>${h}</span>`; b.dataset.i = i; A.tap(b, () => fn(i, b, d)); d.appendChild(b); }); return d; },
+    opts(L, fn, cls) { const d = document.createElement('div'); d.className = 'oyOpts ' + (cls || '') + (L.length === 2 ? ' ik' : ''); L.forEach((h, i) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'oyOp'; b.innerHTML = `<span>${h}</span>`; b.dataset.i = i; A.tap(b, () => fn(i, b, d)); d.appendChild(b); }); return d; },
     /* − değer + ayarlayıcı */
     step(o) { const d = document.createElement('div'); d.className = 'oyStep ' + (o.cls || ''); let v = o.v; d.innerHTML = `${o.label ? `<span class="etk">${o.label}</span>` : ''}<button type="button" aria-label="azalt">−</button><output>${o.f ? o.f(v) : num(v)}</output><button type="button" aria-label="artır">+</button>`; const bs = d.querySelectorAll('button'), out = d.querySelector('output'); const set = (x, quiet) => { v = Math.max(o.min, Math.min(o.max, Math.round(x / (o.by || 1)) * (o.by || 1))); out.innerHTML = o.f ? o.f(v) : num(v); bs[0].disabled = v <= o.min; bs[1].disabled = v >= o.max; if (!quiet && o.on) o.on(v); }; /* basılı tutunca hızlı sayar */
       let hz = 0, ht = null; const dur = () => { clearTimeout(ht); ht = null; }; [[bs[0], -1], [bs[1], 1]].forEach(([b, k]) => { A.tap(b, () => { if (hz) { hz = 0; return; } snd.tap(); set(v + k * (o.by || 1)); }); b.addEventListener('pointerdown', () => { hz = 0; dur(); const don = () => { if (!A.live() || !b.isConnected || b.disabled) { dur(); return; } hz++; snd.tap(); set(v + k * (o.by || 1)); ht = setTimeout(don, 85); }; ht = setTimeout(don, 420); }); ['pointerup', 'pointercancel', 'pointerleave'].forEach(n => b.addEventListener(n, dur)); }); set(v, true); d.val = () => v; d.set = set; d.up = bs[1]; d.down = bs[0]; return d; },

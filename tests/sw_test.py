@@ -67,7 +67,7 @@ with sync_playwright() as p:
     ctx.set_offline(True); pg.reload(); pg.wait_for_selector('#authV:not([hidden])'); denetle('bozuk güncellemede eski sürüm internetsiz açıldı', surum(pg) == v and pg.evaluate("!!document.getElementById('authV') && !document.getElementById('authV').hidden"), surum(pg))
     ctx.set_offline(False); bozuk.clear(); pg.reload(); bekle(lambda: surum(pg) == v + 1, 'düzelen sürüm'); denetle('dosya düzelince güncellendi', True)
     # 8) internetsiz: sayfa, oyunlar; bağlantılı sayfalar da aynı uygulamayı açar
-    bekle(lambda: onb_say() == 13, 'oyunların yeni sürüme taşınması'); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == 100, n)
+    bekle(lambda: onb_say() == 13, 'oyunların yeni sürüme taşınması'); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == 112, n)
     denetle('sayfa hatası yok', not hata, hata[:3]); b.close()
 srv.shutdown(); shutil.rmtree(SITE.parent, ignore_errors=True)
 print('errors:', kotu); sys.exit(1 if kotu else 0)
