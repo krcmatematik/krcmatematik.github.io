@@ -731,7 +731,7 @@ with sync_playwright() as p:
         pg.select_option('#ntG', '5'); pg.set_input_files('#ntFile', os.environ['PDF']); olana("() => { const i = document.getElementById('ntTh'); return !i.hidden && i.naturalWidth > 100; }", 'kapak resmi', sure=20000)
         pg.evaluate("document.querySelector('#ntF button[type=submit]').click()"); pg.wait_for_selector('#ntScrim', state='hidden')
         n = [x[1] for x in pg.evaluate('window.__ins || []') if x[0] == 'notes']; assert len(n) == 1 and n[0]['grade'] == 5, n; n = n[0]
-        olana("id => { try { return String(JSON.parse(localStorage.getItem('krcThumbs'))[id]).startsWith('data:image/'); } catch (e) { return false; } }", 'kapağın telefonda saklanması', n['id'])
+        olana("([id, dosya]) => { try { const c = JSON.parse(localStorage.getItem('krcThumbs'))[id]; return !!dosya && c.f === dosya && c.t.startsWith('data:image/'); } catch (e) { return false; } }", 'kapağın telefonda saklanması', [n['id'], n['file_path']])
         esit('kapaklar program verisinin içine yazıldı mı', pg.evaluate("(localStorage.getItem('krcCache') || '').includes('data:image')"), False)   # yer kaplar, program verisi sığmaz olur
         # yeniden açılış: sunucu dosyayı kapaksız döndürür
         pg.add_init_script('window.VERI = {notes: %s}' % json.dumps([dict({k: n.get(k) for k in NOTES[0]}, id=n['id'], created_at='2026-12-20T10:00:00Z')] + NOTES)); pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
