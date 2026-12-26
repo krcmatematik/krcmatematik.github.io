@@ -153,8 +153,11 @@ function list(el, keep) {
     else if (b) open(b.dataset.oy);
   }); }
   if (keep) { el.scrollTop = sc; if (el.parentElement) el.parentElement.scrollTop = sp; }
+  if (O.degis) O.degis();
 }
 O.mount = el => list(el, true);
+/* seçili sınıfın yıldızları ve sıradaki oyun: önce hiç yıldızı olmayan, hepsi oynandıysa yıldızı eksik ilk oyun (listedeki sırayla) */
+O.ozet = () => { const L = O.games.filter(x => x.g === grade), S = [].concat(...O.T[grade].map(t => L.filter(x => x.t === t.k))), n = S.find(x => !starSum(x.id)) || S.find(x => starSum(x.id) < 9); return { g: grade, s: sum(L.map(x => starSum(x.id))), m: L.length * 9, sira: n ? { id: n.id, ad: n.ad } : null }; };
 O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade, n: L.length, s: sum(L.map(x => starSum(x.id))) }; };
 
 /* ---------- oyun ekranı ---------- */

@@ -645,9 +645,9 @@ html[data-theme=dark] body{background:
     radial-gradient(42vmax 36vmax at 12% 60%, rgba(150,85,25,.20), transparent 70%),
     #0A0806;background-attachment:fixed}
 /* cam görünüm (az buzlu): kartlar, alt menü, yan düğmeler ve arama yarı saydam + bulanık; arkadaki parıltı içinden görünür */
-:root{--glass:rgba(255,255,255,.38);--cam:rgba(255,255,241,.34);--glassB:rgba(255,255,255,.80);--glassSh:0 18px 28px -16px rgba(150,90,30,.24)}   /* gölge yalnız alta düşer: yanlara taşsaydı kutunun kenarında kesik çizgi görünürdü */
-@media (prefers-color-scheme:dark){html:not([data-theme=light]){--glass:rgba(34,27,20,.36);--cam:rgba(36,26,8,.26);--glassB:rgba(255,255,255,.10);--glassSh:0 18px 28px -16px rgba(0,0,0,.62)}}
-html[data-theme=dark]{--glass:rgba(34,27,20,.36);--cam:rgba(36,26,8,.26);--glassB:rgba(255,255,255,.10);--glassSh:0 18px 28px -16px rgba(0,0,0,.62)}
+:root{--glass:rgba(255,255,255,.38);--cam:rgba(255,255,241,.34);--glassB:rgba(255,255,255,.80);--glassSh:0 18px 28px -16px rgba(150,90,30,.24);--alZ:rgba(255,253,247,.82);--alK:#fffaf2;--alI:rgba(255,214,160,.66);--alG:rgba(122,74,16,.18)}   /* gölge yalnız alta düşer: yanlara taşsaydı kutunun kenarında kesik çizgi görünürdü */
+@media (prefers-color-scheme:dark){html:not([data-theme=light]){--glass:rgba(34,27,20,.36);--cam:rgba(36,26,8,.26);--glassB:rgba(255,255,255,.10);--glassSh:0 18px 28px -16px rgba(0,0,0,.62);--alZ:rgba(255,255,255,.06);--alK:#3a2c1f;--alI:rgba(227,145,59,.24);--alG:rgba(0,0,0,.5)}}
+html[data-theme=dark]{--glass:rgba(34,27,20,.36);--cam:rgba(36,26,8,.26);--glassB:rgba(255,255,255,.10);--glassSh:0 18px 28px -16px rgba(0,0,0,.62);--alZ:rgba(255,255,255,.06);--alK:#3a2c1f;--alI:rgba(227,145,59,.24);--alG:rgba(0,0,0,.5)}
 .tabbar,.abar button,#moreB,.hmore{background:var(--glass);-webkit-backdrop-filter:blur(9px) saturate(150%);backdrop-filter:blur(9px) saturate(150%)}
 /* kartların arkasında yalnız düz parıltı var: bulanıklık göze görünmez ama kaydırırken telefonu yorar; aynı görünüm hazır renkle verilir */
 .day,#hFeed .hpage,.search,.pstats div,.blank,.skel,:is(#kFeed,#skFeed) .hpage,:is(#oFeed,#soFeed) .hpage{background:var(--cam);isolation:isolate}
@@ -941,3 +941,54 @@ html[data-theme=dark]{--r-kirmizi:#FF8A7A;--r-pembe:#FF8CC0;--r-mor:#BBA5FF;--r-
 /* ad değişince: aynı öğrenci mi? */
 .adB{width:100%;margin-top:14px}.adN{margin:6px 4px 0!important;font-size:14px;overflow-wrap:anywhere}#adScrim{z-index:60}
 .otoL.iki{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));column-gap:16px}
+/* ---------- Matematik Çantası: kutunun altındaki aletler ---------- */
+.alet{--h:64px;position:relative;box-sizing:border-box;height:var(--h);width:100%;max-width:var(--col);margin:2px auto 0;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+.alet[hidden]{display:none}.alet button{font-family:inherit;color:inherit;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
+.alet button:not(:disabled){cursor:pointer}.alet button:focus-visible{outline:2px solid var(--or);outline-offset:2px;border-radius:10px}
+.alet small{color:var(--soft);font-weight:600}
+/* cetvel */
+.cet{touch-action:none;--g:0}
+.cet::before{content:'';position:absolute;inset:6px 0;border-radius:11px;background:var(--alZ);border:1px solid var(--glassB);box-shadow:0 5px 12px -4px var(--alG)}
+.cet>svg{position:absolute;left:0;top:7px;width:100%;height:12px;overflow:visible;pointer-events:none}.cet>svg line{stroke:var(--soft);stroke-width:1;stroke-opacity:.5}.cet>svg .b{stroke-opacity:1}
+.ceI{position:absolute;left:0;top:0;bottom:0;width:calc(100% / 7);transform:translateX(calc(var(--g) * 100%));transition:transform .34s cubic-bezier(.3,1.25,.5,1);pointer-events:none}.cek .ceI{transition:none}
+.ceI::before{content:'';position:absolute;inset:0 1px;border-radius:13px;border:1.8px solid var(--or);background:var(--alI);box-shadow:0 5px 12px -3px var(--alG)}
+.ceI::after{content:'';position:absolute;left:calc(50% - 1px);top:3px;width:2px;height:13px;border-radius:2px;background:var(--or)}
+.ceG{position:relative;height:100%;display:flex}
+.ceG button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;padding:0 1px 14px;touch-action:none}
+.ceG b{font-size:13px;line-height:1.15;font-weight:600;color:var(--soft)}.ceG .bug b{color:var(--orD);font-weight:700}.ceG [aria-current] b{color:var(--ink);font-weight:800}
+.ceG span{display:flex;align-items:center;justify-content:center;gap:2.5px;height:6px;width:100%}
+.ceG i{flex:none;width:6px;height:6px;box-sizing:border-box;border-radius:50%;border:1.3px solid var(--or)}.ceG .yp{background:var(--or)}.ceG .ip{opacity:.4}
+.ceG :is(.n7,.n8,.n9){gap:1.5px}.ceG :is(.n7,.n8,.n9) i{width:4px;height:4px;border-width:1px}.ceG .n9 i:nth-child(n+10){display:none}
+.ceG s{width:10px;height:1.6px;border-radius:2px;background:var(--soft);opacity:.45}
+/* terazi */
+.teO{--b:62px;position:relative;height:100%;max-width:440px;margin:0 auto}
+.teD{position:absolute;left:calc(50% - 15px);top:13px;bottom:2px;width:30px;background:linear-gradient(#F0A95A,#D97F24);-webkit-clip-path:polygon(50% 0,100% 100%,0 100%);clip-path:polygon(50% 0,100% 100%,0 100%);transition:filter .4s}
+.teB{position:absolute;left:var(--b);right:var(--b);top:11px;height:4px;border-radius:4px;background:var(--ink);transform:rotate(calc(var(--a,0deg) * -1));z-index:1}
+.teB::after{content:'';position:absolute;left:calc(50% - 7px);top:-5px;width:14px;height:14px;box-sizing:border-box;border-radius:50%;background:var(--or);border:2px solid var(--alK)}
+.teP{position:absolute;top:2px;left:0;width:0;height:0;transform:rotate(var(--a,0deg))}.teP+.teP{left:100%}
+.teP::before{content:'';position:absolute;left:-46px;top:0;width:92px;height:10px;background:linear-gradient(to bottom right,transparent calc(50% - .8px),var(--soft) 50%,transparent calc(50% + .8px)) left/50% 100% no-repeat,linear-gradient(to bottom left,transparent calc(50% - .8px),var(--soft) 50%,transparent calc(50% + .8px)) right/50% 100% no-repeat;opacity:.6}
+.teP::after{content:'';position:absolute;z-index:-1;left:-55px;top:9px;width:110px;height:33px;border-radius:5px 5px 24px 24px;background:var(--alK);border:1px solid var(--glassB);box-sizing:border-box;box-shadow:0 5px 12px -3px var(--alG);transition:border-color .4s}
+.teP small,.teP b{position:absolute;left:-55px;width:110px;text-align:center;white-space:nowrap}.teP small{top:11px;font-size:11px;line-height:14px}.teP b{top:24px;font-size:14px;line-height:16px;font-weight:800;color:var(--ink)}
+.denk .teP::after{border-color:#3FA66B}.denk .teP b{color:var(--mbY)}
+/* sayı doğrusu */
+.dog{--y:0%}
+.dog>button{position:absolute;right:2px;top:0;max-width:100%;height:20px;font-size:13px;line-height:20px;font-weight:700;color:var(--ink)!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dog>button b{color:var(--orD)}
+.doC{position:absolute;left:18px;right:18px;top:calc(var(--h) - 26px);height:0;opacity:0;transition:opacity .3s}.var .doC{opacity:1}
+.doC::before{content:'';position:absolute;left:-14px;right:-14px;top:-1px;height:2px;border-radius:2px;background:var(--soft);opacity:.7}
+.doO{position:absolute;left:-14px;top:-4px;width:8px;height:8px;box-sizing:border-box;border:solid var(--soft);border-width:0 0 2px 2px;transform:rotate(45deg);opacity:.8}.doO.sag{left:auto;right:-14px;border-width:2px 2px 0 0}
+.doC svg{position:absolute;left:0;width:100%;overflow:visible}.doT{top:-6px;height:12px}.doT line{stroke:var(--soft);stroke-opacity:.5;stroke-width:1.5;vector-effect:non-scaling-stroke}.doT .b{stroke-opacity:.9}
+.doA{top:-17px;height:12px}.doA path{fill:none;stroke:var(--or);stroke-width:1.8;stroke-linecap:round;stroke-dasharray:.1 4.5;vector-effect:non-scaling-stroke}
+.doD{position:absolute;left:0;top:-2px;height:4px;width:var(--y);border-radius:4px;background:var(--or);transition:width .8s cubic-bezier(.3,1,.4,1)}
+.doY{position:absolute;left:calc(var(--y) - 12px);top:-12px;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(#F0A95A,#D97F24);color:#fff;font:normal 13px/1 sans-serif;box-shadow:0 3px 8px var(--alG);transition:left .8s cubic-bezier(.3,1,.4,1)}
+.doC small,.doC b{position:absolute;top:11px;width:44px;margin-left:-22px;text-align:center;font-size:12px;line-height:15px}.doC b{left:var(--y);font-size:13px;font-weight:800;color:var(--ink);transition:left .8s cubic-bezier(.3,1,.4,1)}#do0{left:0}#doM{left:100%}
+/* raf */
+.raf::after{content:'';position:absolute;left:0;right:0;bottom:4px;height:6px;border-radius:3px;background:linear-gradient(#F0A95A,#D97F24);box-shadow:0 4px 9px -2px var(--alG)}
+.raf button{position:absolute;left:12px;right:8px;top:0;bottom:10px;display:flex;align-items:flex-end;gap:12px;text-align:left}
+.raf svg{flex:none;height:44px;width:98px}.raY{display:flex;flex-direction:column;min-width:0;flex:1;padding-bottom:4px}.raY small{font-size:12px;line-height:16px}
+.raY b{display:flex;font-size:14.5px;line-height:20px;font-weight:700;color:var(--ink);white-space:nowrap;min-width:0}.raY b span{overflow:hidden;text-overflow:ellipsis}.raY em{flex:none;font-style:normal;white-space:pre;color:var(--soft);font-weight:600}.raY i{flex:none;font-style:normal;color:var(--orD);margin-left:6px}
+@media (max-width:699px){#tabProg>.alet{width:auto;margin-right:-64px}}   /* yan düğmelerin sütunu cetvelin üstünde biter */
+@media (max-width:340px){.ceG b{font-size:12px}.ceG span{gap:1.5px}.ceG i{width:5px;height:5px}.raf svg{width:80px;height:36px}}
+/* kısa telefon: alet de kısalır */
+@media (max-width:699px) and (max-height:740px) and (orientation:portrait){.alet{--h:54px;margin-top:0}.cet::before{inset:4px 0}.cet>svg{top:5px}.ceG button{gap:3px;padding-bottom:10px}.teB{top:8px}.teD{top:10px}.teP::before{height:8px}.teP::after{top:7px;height:34px}.teP small{top:9px}.teP b{top:22px}.raf svg{height:38px;width:85px}.dog>button{height:16px;line-height:16px}}
+@media (max-height:520px) and (orientation:landscape){.alet{display:none}}
+.pfD{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}.pfD button{min-width:0;padding:10px 6px;font-size:13.5px;text-align:center}

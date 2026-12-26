@@ -715,7 +715,7 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / 'tabs.png')); print('tabs ok')
     elif MODE == 'lpost':
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(700)
-        print(pg.evaluate("(()=>{const f=document.getElementById('nFeed'),p=f.children[0],po=p.querySelector('.poster');const fr=f.getBoundingClientRect(),pr=po.getBoundingClientRect();return {feedBottom:Math.round(fr.bottom),posterBottom:Math.round(pr.bottom),postH:p.scrollHeight,feedH:f.clientHeight,tab:Math.round(document.querySelector('#tabbar').getBoundingClientRect().top)}})()"))
+        print(pg.evaluate("(()=>{const f=document.getElementById('nFeed'),p=f.children[0],po=document.querySelector('#alRaf');const fr=f.getBoundingClientRect(),pr=po.getBoundingClientRect();return {feedBottom:Math.round(fr.bottom),posterBottom:Math.round(pr.bottom),postH:p.scrollHeight,feedH:f.clientHeight,tab:Math.round(document.querySelector('#tabbar').getBoundingClientRect().top)}})()"))
         pg.screenshot(path=str(OUT / 'lpost.png'))
     elif MODE == 'gest':
         # fare tekerleği: her çevirişte tam bir sayfa, ileri ve geri; ikinci sayfaya atlamaz
@@ -857,7 +857,7 @@ with sync_playwright() as p:
         # her dosya doğru klasörde ve hiçbiri kayıp değil; klasörler tek tek açılır
         pg.click('#tabbar button[data-page="notes"]'); dur(); yer = {}
         for k in pg.eval_on_selector_all('#nFeed .kl', 'e => e.map(x => x.dataset.kl)'):
-            klasor(k); d = pg.eval_on_selector_all('#nFeed .ncard', 'e => e.map(x => x.dataset.id)'); ad = pg.text_content('#nFeed h2'); esit('altındaki satır', pg.text_content('#nFeed .poster small'), 'Kitaplık · ' + ad)
+            klasor(k); d = pg.eval_on_selector_all('#nFeed .ncard', 'e => e.map(x => x.dataset.id)'); ad = pg.text_content('#nFeed h2'); esit('klasörde raf', pg.is_visible('#alRaf'), True)
             if d: yer[ad] = d
             pg.click('[data-klgeri]'); dur()
         esit('dosyaların yeri', yer, {'5. Sınıf': ['a5'], '8. Sınıf · LGS': ['a2', 'a1'], '12. Sınıf': ['a3'], 'Genel': ['a4']}); pg.screenshot(path=str(OUT / 'lib1.png'))
@@ -994,7 +994,7 @@ with sync_playwright() as p:
         pg.click('#tabbar button[data-page="prog"]'); dur()
         r = pg.evaluate("() => [...document.querySelectorAll('#tFeed > .post:not(.clone) .slot.hm')].map(s => { const q = s.getBoundingClientRect(), a = s.querySelector('.mb.ok').getBoundingClientRect(), b = s.querySelector('.mb.no').getBoundingClientRect(); return [a.left - q.left, q.right - b.right, q.bottom - a.bottom, q.bottom - b.bottom, b.left - a.right, s.scrollWidth - s.clientWidth].map(Math.round); })")
         print('işaretler', r); assert r and all(2 <= x[0] <= 14 and 2 <= x[1] <= 14 and 2 <= x[2] <= 14 and x[2] == x[3] and x[4] >= 2 and x[5] <= 1 for x in r)
-        c = pg.evaluate("() => { document.documentElement.dataset.theme = 'dark'; const f = () => getComputedStyle(document.querySelector('#tFeed .pname')).color, d = f(); document.documentElement.dataset.theme = 'light'; return [d, f()]; }"); print('Matematik yazısı', c); assert c == ['rgb(246, 238, 228)', 'rgb(27, 31, 42)']
+        c = pg.evaluate("() => { document.documentElement.dataset.theme = 'dark'; const f = () => getComputedStyle(document.querySelector('#tFeed .day h2')).color, d = f(); document.documentElement.dataset.theme = 'light'; return [d, f()]; }"); print('başlık yazısı', c); assert c == ['rgb(246, 238, 228)', 'rgb(27, 31, 42)']
     elif MODE == 'tur':
         vw = pg.viewport_size; ek = '%dx%d_%s' % (vw['width'], vw['height'], os.environ.get('CS', 'light'))
         ic = lambda: pg.evaluate("() => { const k = document.querySelector('.turK').getBoundingClientRect(), i = document.querySelector('.turI').getBoundingClientRect(), y = document.querySelector('#tur').classList.contains('yok'); return [k.left >= 0 && k.top >= 0 && k.right <= innerWidth + 1 && k.bottom <= innerHeight + 1, y, Math.max(0, Math.min(k.bottom, i.bottom) - Math.max(k.top, i.top)) * Math.max(0, Math.min(k.right, i.right) - Math.max(k.left, i.left)) / Math.max(1, i.width * i.height)]; }")

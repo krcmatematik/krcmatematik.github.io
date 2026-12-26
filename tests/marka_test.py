@@ -1,4 +1,4 @@
-"""Başlık yazısı ve fotoğraf: iki kısmın rengi ayrı ayrı seçilir, her sayfada ve öğrencide görünür, kaydedilir; renkler gündüz ve gece okunur. Fotoğraf Programım'dan değiştirilir."""
+"""Başlık yazısı ve fotoğraf: iki kısmın rengi ayrı ayrı seçilir, her sayfada ve öğrencide görünür, kaydedilir; renkler gündüz ve gece okunur. Fotoğraf ve isim ⋯ → Profilim'den değiştirilir."""
 import copy, struct, zlib
 from playwright.sync_api import sync_playwright
 import roller
@@ -16,23 +16,25 @@ def png(r, g, b, n=40):   # tek renkli küçük resim
     ham = b''.join(b'\0' + bytes((r, g, b)) * n for _ in range(n)); k = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
     return b'\x89PNG\r\n\x1a\n' + k(b'IHDR', struct.pack('>IIBBBBB', n, n, 8, 2, 0, 0, 0)) + k(b'IDAT', zlib.compress(ham)) + k(b'IEND', b'')
 def git(pg, s): pg.click('#tabbar [data-page=%s]' % s); dur(pg)
-def ada(pg): pg.locator('#todayV .post:not(.clone) .pname[data-act]').locator('visible=true').first.click(); pg.wait_for_selector('#bScrim.open'); dur(pg)
+def profil(pg): pg.click('#moreB'); pg.click('#profB'); pg.wait_for_selector('#profScrim.open'); dur(pg)   # hangi sekmede olursa olsun: ⋯ → Profilim
+def ada(pg): profil(pg); pg.click('#pfAd'); pg.wait_for_selector('#bScrim.open'); dur(pg); assert not pg.query_selector('#profScrim.open')
+def adi(pg): profil(pg); a = pg.evaluate(AD, '#pfName')[0]; pg.click('#profX'); dur(pg); return a
 with sync_playwright() as p:
     for boyut, koyu in (('tel', 0), ('mini', 1), ('a9', 1), ('yatay', 0)):   # seçim her ekranda tek satır, renkler okunur
         br, pg, h = roller.ac(p, 'kayitli_ogretmen', boyut, koyu=bool(koyu)); git(pg, 'home'); pg.click('#homeV .hb .pname'); pg.wait_for_selector('#bScrim.open'); dur(pg); esit(boyut, pg.evaluate(YER), []); k = pg.evaluate(KONTRAST); print(boyut, [(a, round(b, 1)) for a, b in k])
         assert all(b >= (2.2 if a == 'turuncu' else 4.5) for a, b in k), k; hepsi += h; br.close()   # turuncu: markanın kendi rengi, büyük ve kalın yazıda
     br, pg, h = roller.ac(p, 'kayitli_ogretmen', 'tel'); R = lambda v: pg.evaluate(RENK, v); git(pg, 'prog')
-    esit('başta', pg.evaluate(AD, '#todayV .pname')[0], [['Ayşe', R('turuncu')], ['Matematik', R('normal')]])
+    esit('başta', adi(pg), [['Ayşe', R('turuncu')], ['Matematik', R('normal')]])
     ada(pg); esit('seçili renkler', [pg.input_value('#bR%d input:checked' % i) for i in (1, 2)], ['turuncu', 'normal']); pg.click('#bR1 input[value=mavi]'); pg.click('#bR2 input[value=yesil]')
     esit('önizleme', pg.evaluate(AD, '#bF .bprev')[0], [['Ayşe', R('mavi')], ['Matematik', R('yesil')]]); pg.click('#bSave'); pg.wait_for_selector('#bScrim:not(.open)', state='attached'); dur(pg)
     esit('kaydedilen', [vt(pg)['programs'][0].get(k) for k in ('renk1', 'renk2', 'brand1')], ['mavi', 'yesil', 'Ayşe'])
-    for s, ic in (('prog', '#todayV'), ('notes', '#tabNotes'), ('pay', '#tabPay')): git(pg, s); a = pg.evaluate(AD, ic + ' .poster .pname'); assert a and all(x == [['Ayşe', R('mavi')], ['Matematik', R('yesil')]] for x in a), (s, a)
+    for s, ic in (('prog', '#todayV'), ('notes', '#tabNotes'), ('pay', '#tabPay')): git(pg, s); esit(s, adi(pg), [['Ayşe', R('mavi')], ['Matematik', R('yesil')]]); assert not pg.query_selector(ic + ' .poster'), s
     git(pg, 'home'); a = pg.evaluate(AD, '#homeV .hb .pname')[0]; soft = pg.evaluate("getComputedStyle(document.querySelector('#homeV .hbI')).color"); esit('Ana Sayfa sade', [x[1] for x in a], [soft, soft])
-    pg.reload(); pg.wait_for_selector('#appV:not([hidden])'); pg.evaluate("document.getElementById('splash') && document.getElementById('splash').click()"); pg.wait_for_selector('#splash', state='detached'); dur(pg); git(pg, 'prog'); esit('yeniden açınca', [x[1] for x in pg.evaluate(AD, '#todayV .pname')[0]], [R('mavi'), R('yesil')])
-    ada(pg); esit('yeniden açılan seçim', [pg.input_value('#bR%d input:checked' % i) for i in (1, 2)], ['mavi', 'yesil']); pg.click('#bReset'); pg.click('#bSave'); pg.wait_for_selector('#bScrim:not(.open)', state='attached'); dur(pg); esit('sıfırlanınca', [vt(pg)['programs'][0].get(k) for k in ('renk1', 'renk2', 'brand1')], [None] * 3); esit('eski renkler', [x[1] for x in pg.evaluate(AD, '#todayV .pname')[0]], [R('turuncu'), R('normal')])
-    # fotoğraf Programım'daki logodan değiştirilir; alttaki sekmede de yenilenir
-    pg.locator('#todayV .post:not(.clone) .pav[data-act]').locator('visible=true').first.click(); pg.wait_for_selector('#pScrim.open'); pg.set_input_files('#pFile', {'name': 'foto.png', 'mimeType': 'image/png', 'buffer': png(20, 120, 200)}); pg.wait_for_function("getComputedStyle(document.getElementById('pPrev')).backgroundImage.includes('data:image')"); pg.click('#pSave'); pg.wait_for_selector('#pScrim:not(.open)', state='attached'); dur(pg)
-    a = vt(pg)['programs'][0]['avatar']; assert a and a.startswith('data:image/'); esit('fotoğraf', pg.evaluate("a => ['#tbL', '#todayV .post:not(.clone) .pav'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage.includes(a))", a), [True, True]); hepsi += h; br.close()
+    pg.reload(); pg.wait_for_selector('#appV:not([hidden])'); pg.evaluate("document.getElementById('splash') && document.getElementById('splash').click()"); pg.wait_for_selector('#splash', state='detached'); dur(pg); git(pg, 'prog'); esit('yeniden açınca', [x[1] for x in adi(pg)], [R('mavi'), R('yesil')])
+    ada(pg); esit('yeniden açılan seçim', [pg.input_value('#bR%d input:checked' % i) for i in (1, 2)], ['mavi', 'yesil']); pg.click('#bReset'); pg.click('#bSave'); pg.wait_for_selector('#bScrim:not(.open)', state='attached'); dur(pg); esit('sıfırlanınca', [vt(pg)['programs'][0].get(k) for k in ('renk1', 'renk2', 'brand1')], [None] * 3); esit('eski renkler', [x[1] for x in adi(pg)], [R('turuncu'), R('normal')])
+    # fotoğraf Programım'dayken ⋯ → Profilim'den değiştirilir; alttaki sekmede de yenilenir
+    profil(pg); pg.click('#pfFo'); pg.wait_for_selector('#pScrim.open'); assert not pg.query_selector('#profScrim.open'); pg.set_input_files('#pFile', {'name': 'foto.png', 'mimeType': 'image/png', 'buffer': png(20, 120, 200)}); pg.wait_for_function("getComputedStyle(document.getElementById('pPrev')).backgroundImage.includes('data:image')"); pg.click('#pSave'); pg.wait_for_selector('#pScrim:not(.open)', state='attached'); dur(pg)
+    a = vt(pg)['programs'][0]['avatar']; assert a and a.startswith('data:image/'); profil(pg); esit('fotoğraf', pg.evaluate("a => ['#tbL', '#pfPic'].map(s => getComputedStyle(document.querySelector(s)).backgroundImage.includes(a))", a), [True, True]); hepsi += h; br.close()
     # öğrenci de aynı renkleri görür; bilinmeyen değer eski renge döner, sayfaya karışamaz
     for r1, r2, b1, b2 in (('pembe', 'mor', 'pembe', 'mor'), ('red;background:url(x)', '"><img src=x>', 'turuncu', 'normal'), (None, None, 'turuncu', 'normal')):
         K = roller.ROL['ogrenci_linki']; es = K['rpc']; v = copy.deepcopy(es['token_view']); [t.update(renk1=r1, renk2=r2) for t in [v] + (v.get('teachers') or [])]; K['rpc'] = {'token_view': v}
