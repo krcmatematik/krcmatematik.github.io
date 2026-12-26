@@ -77,7 +77,7 @@ BOZ = [
     ('mobil dongu ogrenci', 'kutunun içi kaymadan sonraki kutuya geçiliyor', 'app.js', 'const icKayar = (el, son, yon) => { for', 'const icKayar = (el, son, yon) => { return false; for'),
     ('mobil iphone', 'küçük düğmelerde simge sağa kaçıyor', 'app.css', 'button{align-items:normal;padding:1px 6px}', 'button{align-items:normal}'),
     ('mobil iphone', 'sayaç rakamları halkadan taşıyor', 'app.css', '.kIn2 .kTime{font-size:calc(var(--d) * .25)', '.kIn2 .kTime{font-size:calc(var(--d) * .36)'),
-    ('mobil iphone', 'kutular ekranı doldurmuyor', 'app.js', '(tbH > innerHeight / 2 ? 0 : tbH) - 10))', '(tbH > innerHeight / 2 ? 0 : tbH) - 210))'),
+    ('mobil iphone', 'kutular ekranı doldurmuyor', 'app.js', '- aletBoy(id) - 10)', '- aletBoy(id) - 210)'),
     ('mobil iphone', 'uzun başlık “…” ile kesiliyor', 'app.css', 'font-size:clamp(16px,calc((100vw - var(--yan,98px)) / var(--w,1)),clamp(24px,5.2vw,32px))', 'font-size:clamp(24px,5.2vw,32px)'),
     ('fgrid', 'kapaklar program verisinin içine yazılıyor', 'app.js', 'notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees,', 'notes, fees,'),
 ]
