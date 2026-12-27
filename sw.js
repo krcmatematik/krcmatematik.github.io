@@ -4,7 +4,7 @@
 const C = 'krc-ders-v229', DIS = 'krc-buyuk-1';
 const TEMEL = {
   './': 'b513637029ff86d3',
-  'app.css?v=229': '2b459c5121c714a6',
+  'app.css?v=229': 'a0552e082d4128d5',
   'app.js?v=229': 'a398d5303109b91f',
   'math.js?v=229': '6b5925e8acf2f8e7',
   'lib/supabase.js?v=229': 'fda9d67f80cce407',
@@ -18,7 +18,7 @@ const TEMEL = {
 };
 /* sayfa açıldıktan sonra, boşta indirilenler */
 const EK = {
-  'oyun/oyun.css?v=229': 'dc7db5ffce45b034',
+  'oyun/oyun.css?v=229': '6acd57eb7aef637f',
   'oyun/oyun.js?v=229': '1a9ab4967014d0b4',
   'oyun/motor.js?v=229': 'd7fa7e997a767046',
   'oyun/motor2.js?v=229': '9e5f6a4623c0607b',
@@ -30,7 +30,7 @@ const EK = {
   'oyun/g8.js?v=229': 'd86b67de688cf680',
   'oyun/karsi.js?v=229': 'ae355b8ffbed98f7',
   'oyun/karakter.js?v=229': '64ea69a04a55b210',
-  'oyun/macera.js?v=229': 'fda26d02b9da4111',
+  'oyun/macera.js?v=229': '8fe09ad82f61234b',
   'oyun/ali.webp': '14886f9ec5bc1889',
   'giris.mp3': 'a90ea4baa50349b1',
   'icon-192.png': '8950b91de41a1ce9',

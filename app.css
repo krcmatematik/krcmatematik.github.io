@@ -756,7 +756,7 @@ html[data-theme=light]{color-scheme:light}html[data-theme=dark]{color-scheme:dar
 .aTile:hover{transform:translateY(-2px)}.aTile:active{transform:scale(.98)}
 .aTile .aIc{font-size:30px;line-height:1.2}.aTile b{font-size:16px}.aTile small{font-size:12.5px;line-height:1.35;color:var(--soft)}
 @media (max-height:700px) and (max-width:700px){#authV .logo{width:84px;height:84px;margin-bottom:8px}.aSub{margin-bottom:12px}.aTiles{margin-top:12px}.aTile{padding:10px 8px}.aTile .aIc{font-size:25px}}
-#oynV .lhead,#oynL{max-width:800px;margin-left:auto;margin-right:auto}#oynV .lhead h1{margin-right:auto}#oynV .lhead .pav{width:42px;height:42px;cursor:default;margin-right:4px}#oynBack{flex:none;min-height:40px;padding:0 14px}
+#oynV .lhead,#oynL{max-width:800px;margin-left:auto;margin-right:auto}/* geniş ekranda macera haritası iki sütun ada için yer ister */@media (min-width:1100px){#tabOyun,#sOyun{--col:1110px;max-width:1110px}#oynV .lhead,#oynL,#stuV:has(#sOyun:not([hidden]))>header{max-width:1110px}}#oynV .lhead h1{margin-right:auto}#oynV .lhead .pav{width:42px;height:42px;cursor:default;margin-right:4px}#oynBack{flex:none;min-height:40px;padding:0 14px}
 .aSub,.aTile small{text-wrap:balance}#aPick .pick2 .btn{font-size:14.5px;padding-left:8px;padding-right:8px;white-space:nowrap}
 @media (max-width:380px){#aPick .pick2 .btn{font-size:13px;padding-left:4px;padding-right:4px}}#authV .aTiles{margin-top:4px}
 
