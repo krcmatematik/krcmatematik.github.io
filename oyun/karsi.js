@@ -20,9 +20,9 @@ const DON = [
 const donSor = () => { const [k, q, c, L, br, w] = pick(DON)(); return Object.assign({ k, q, why: w }, say(c, L.filter(x => x > 0), x => num(x) + br)); };
 const CV = {
   soru: t => t.start || !t.q || !t.opts || /\bpn\b/.test(t.cls || '') ? null : { q: t.q, fig: t.fig, opts: t.opts, a: t.a, why: t.why, cls: t.cls },
-  sepet: t => ({ q: String(t.q || '').replace(/: hangi kutu\?/, ': hangisi?').replace(/, sonra kutusuna at\./, ': hangisi?').replace(/hangi kutuya girer/, 'hangisi'), fig: svgli(t.item) ? t.item : soz(t.item, t.cls === 'say' ? 'iri' : ''), opts: t.bins, a: t.a, why: t.why }),
+  sepet: t => ({ q: String(t.q || '').replace(/: hangi kutu\?/, ': hangisi?').replace(/, sonra kutusuna at\./, ': hangisi?').replace(/hangi kutuya girer/, 'hangisi').replace(/^([^?]+)$/, '$1 Bu hangisidir?'), fig: svgli(t.item) ? t.item : soz(t.item, t.cls === 'say' ? 'iri' : ''), opts: t.bins, a: t.a, why: t.why }),
   esle: t => { const j = int(0, t.pairs.length - 1), p = t.pairs[j], i = svgli(p[1]) ? 1 : 0; if (svgli(p[1 - i])) return null; const s = sec(p[1 - i], shuf(t.pairs.filter((x, n) => n !== j)).map(x => x[1 - i])); return s && Object.assign(s, { k: t.k + duz(p[0]) + j, q: /ifadelerin değerini bul/.test(t.q) ? t.q.replace('ifadelerin değerini bul.', 'bu ifadenin değeri kaçtır?') : 'Bunun eşi hangisi?', fig: svgli(p[i]) ? p[i] : soz(p[i], duz(p[i]).length < 14 ? 'iri' : ''), why: String(p[2] || '').replace(/<svg[\s\S]*?<\/svg>/g, '').trim() }); },
-  sirala: t => { if (t.then || t.adim) return null; const L = t.cards.slice().sort((a, b) => a.v - b.v), b = U.rnd() < 0.5, d = b ? L[L.length - 1] : L[0], s = sec(d.h, shuf(t.cards.filter(c => c !== d)).map(c => c.h)), ad = /\|/.test(d.h) ? ['uzun', 'kısa', 'kenar'] : /açısı/.test(d.h) ? ['büyük', 'küçük', 'açı'] : ['büyük', 'küçük', '']; return s && Object.assign(s, { k: t.k + b, q: `<b>En ${ad[b ? 0 : 1]}</b> ${ad[2] ? ad[2] + ' ' : 'olan '}hangisi?`, fig: t.fig, why: `${L.map(c => c.h).join(' &lt; ')}${L.every(c => c.d) ? `<p>${L.map(c => c.d).join(' &lt; ')}</p>` : ''}` }); },
+  sirala: t => { if (t.then || t.adim) return null; const L = t.cards.slice().sort((a, b) => a.v - b.v), b = U.rnd() < 0.5, d = b ? L[L.length - 1] : L[0], s = sec(d.h, shuf(t.cards.filter(c => c !== d)).map(c => c.h)), ad = /\|[A-Z]{2}\|/.test(d.h) ? ['uzun', 'kısa', 'kenar'] : /açısı/.test(d.h) ? ['büyük', 'küçük', 'açı'] : ['büyük', 'küçük', '']; return s && Object.assign(s, { k: t.k + b, q: `<b>En ${ad[b ? 0 : 1]}</b> ${ad[2] ? ad[2] + ' ' : 'olan '}hangisi?`, fig: t.fig, why: `${L.map(c => c.h).join(' &lt; ')}${L.every(c => c.d) ? `<p>${L.map(c => c.d).join(' &lt; ')}</p>` : ''}` }); },
   balon: t => { const d = t.make(true), Y = []; for (let i = 0; i < 40 && Y.length < 3; i++) { const y = t.make(false); if (y.h !== d.h && !Y.some(z => z.h === y.h)) Y.push(y); } const s = sec(d.h, Y.map(y => y.h)); return s && Object.assign(s, { k: t.k + Y.map(y => y.v).concat(d.v).sort().join(), q: t.q.replace(/ sayıları patlat!.*$/, ' sayı hangisi?').replace(/ sadeleşenleri patlat!.*$/, ' sadeleşen hangisi?'), why: `<b>${d.h}</b> kurala uyuyor.`, neden: s.opts.map(h => (Y.find(y => y.h === h) || {}).why || '') }); },
   tavsan: t => Object.assign(say(t.L, [t.a * t.b, t.a + t.b, t.L * 2, t.L + t.a, t.L - Math.min(t.a, t.b)].filter(x => x > 0)), { q: t.q, why: `${t.a} ve ${t.b}${ek(t.b, 'in')} en küçük ortak katı <b>${t.L}</b>.` }),
   serit: t => Object.assign(say(t.g, [t.g * 2, t.g / 2, t.g + 1, Math.min(t.a, t.b), t.g + 2].filter(x => Number.isInteger(x) && x > 0), x => x + ' cm'), { q: t.q, why: `En büyük ortak bölen <b>${t.g}</b>: ${t.a} ÷ ${t.g} = ${t.a / t.g}, ${t.b} ÷ ${t.g} = ${t.b / t.g}` }),
@@ -76,33 +76,33 @@ const figur = f => !f ? '' : `<div class="krF${svgli(f) ? ' sv' : ''}">${/oySoz/
 /* ================= Ali Hoca'yı Yen ================= */
 const LAF = {
   bas: ['Isındım daha yeni! Gel bakalım.', 'Kahvemi içtim, hazırım!', 'Bugün kolay kolay yenilmem.', 'Defteri kalemi al, başlıyoruz!'],
-  vur: ['Ah! İyi vurdun.', 'Demek bunu biliyordun.', 'Dur, kalemim düştü!', 'Şans mı, bilgi mi? Göreceğiz.', 'Kim öğretti sana bunu? Ben!', 'Hmm, çalışmışsın.', 'Bir tane daha bilemezsin!'],
-  seri: ['Yavaş, tahtayı devireceksin!', 'Üst üste mi? Bu kadarı fazla!', 'Biri şunu durdursun!', 'Terledim resmen!'],
+  vur: ['Ah! İyi attın.', 'Brrr, buz gibiymiş!', 'Üşüdüm, üşüdüm!', 'Dur, gömleğim ıslandı!', 'Şans mı, bilgi mi? Göreceğiz.', 'Kim öğretti sana bunu? Ben!', 'Havlum nerede benim?', 'Bir tane daha bilemezsin!'],
+  seri: ['Kovayı kim verdi buna?', 'Üst üste mi? Bu kadarı fazla!', 'Biri şunu durdursun!', 'Sırılsıklam oldum!', 'Brrr, dondum burada!'],
   az: ['Tamam tamam, teneffüs verelim mi?', 'Az kaldı… sakın bilme!', 'Galiba fazla iyi anlatmışım.'],
-  yan: ['Eee, bunu derste anlatmıştım! 😄', 'Hop! Çözüme bir bak.', 'Az kaldı ama olmadı.', 'Acele ettin, bir daha oku.', 'İşte şimdi keyfim yerine geldi!'],
+  yan: ['Eee, bunu derste anlatmıştım! 😄', 'Şlap! Çözüme bir bak.', 'Az kaldı ama olmadı.', 'Acele ettin, bir daha oku.', 'Kaşlarımı çattım, bak!'],
   yen: ['Helal olsun, yendin beni!', 'Pes! Kupayı hak ettin.', 'Benden bile iyisin!'], kay: ['Bu tur benim! Çözümlere bak, rövanşa gel.', 'Bu sefer olmadı. Rövanşı bekliyorum!'] };
 const CAN = 10; let P = null; /* sürmekte olan karşılaşma */
 const kupaV = (g, k) => (O.kayit().kupa || {})[g + '-' + k] || 0;
 function patron(g, k) {
   const T = tema(g, k); if (!T) return; const R = O.ekran("Ali Hoca'yı Yen", T.c, { geri: () => P && P.scr === 'oyun' ? (giris(), true) : false, tus, tik, kapat: dur }); R.classList.add('ptn'); P = { g, k, T, scr: '', tm: [], tok: 0 }; giris();
 }
-const dur = () => { if (P) { P.tm.forEach(clearTimeout); P.tm = []; P.tok++; } };
+const dur = () => { O.su.bitir(true); if (P) { P.tm.forEach(clearTimeout); P.tm = []; P.tok++; } };
 const sonra = (f, ms) => { const z = P, t = P.tok; P.tm.push(setTimeout(() => { if (P === z && z.tok === t && O.kok()) f(); }, ms)); };
 const ust = (ad, alt) => `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Çık">✕</button><div class="krAd"><b>${ad}</b><small>${alt}</small></div>${O.sndBtn()}</div>`;
 function giris() {
   dur(); P.scr = 'giris'; O.kok().classList.remove('oyn', 'sik', 'gen', 'ak'); const v = kupaV(P.g, P.k); O.kok().innerHTML = `<div class="ptI" aria-hidden="true"></div>${ust("Ali Hoca'yı Yen", `${P.g}. Sınıf · ${P.T.ad}`)}
-    <div class="ptG"><div class="ptBal">${v ? 'Yine mi sen? Rövanşı istiyorum!' : 'Kupamı kolay kolay vermem!'}</div>${ali('ptA')}<div class="ptK"><p>⚔️ Her doğru cevap bir vuruş.</p><p>🔥 3 doğru üst üste gelirse <b>çift vuruş</b>.</p><p>❤️ 3 canın var, yanlışta biri gider.</p><button type="button" class="btn oyGo" data-kr="basla">Başla</button></div></div>`;
+    <div class="ptG"><div class="ptBal">${v ? 'Yine mi sen? Rövanşı istiyorum!' : 'Kupamı kolay kolay vermem!'}</div>${ali('ptA')}<div class="ptK"><p>🎈 Her doğru cevap Ali Hoca'ya <b>bir su balonu</b>.</p><p>🔥 3 doğru üst üste gelirse <b>bir kova su</b>, çift vuruş.</p><p>❤️ 3 canın var, yanlışta ıslanan sen olursun.</p><button type="button" class="btn oyGo" data-kr="basla">Başla</button></div></div>`;
   odak('[data-kr=basla]');
 }
 const odak = s => { const b = O.kok().querySelector(s); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} };
-function basla() { dur(); Object.assign(P, { scr: 'oyun', can: CAN, ben: 3, seri: 0, enS: 0, d: 0, y: 0, n: 0, cik: new Set(), kilit: false });
+function basla() { dur(); O.su.hazirla(); Object.assign(P, { scr: 'oyun', can: CAN, ben: 3, seri: 0, enS: 0, d: 0, y: 0, n: 0, cik: new Set(), kilit: false });
   O.kok().classList.add('oyn'); O.kok().innerHTML = `<div class="ptI" aria-hidden="true"></div>${ust("Ali Hoca'yı Yen", `${P.g}. Sınıf · ${P.T.ad}`)}<div class="ptC" role="img"></div>
-    <div class="ptS"><div class="ptBal" role="status" aria-live="polite"></div>${ali('ptA')}<span class="ptV" aria-hidden="true"></span></div><div class="ptQ"><div class="ptB"><span class="oyLife" role="img"></span><span class="ptR"></span></div><div class="ptX"></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
+    <div class="ptS"><div class="ptBal" role="status" aria-live="polite"></div>${ali('ptA')}</div><span class="ptV" aria-hidden="true"></span><div class="ptQ"><div class="ptB"><span class="oyLife" role="img"></span><span class="ptR"></span></div><div class="ptX"></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
   durum(); laf('bas'); yeniSoru(); }
 const laf = t => { P.lf = P.lf || {}; const L = LAF[t], s = pick(L.filter(x => x !== P.lf[t])); P.lf[t] = s; O.kok().querySelector('.ptBal').textContent = s; };
-function durum() { const R = O.kok(), c = R.querySelector('.ptC'); c.innerHTML = range(1, CAN).map(i => `<i class="${i <= P.can ? '' : 'bos'}"></i>`).join(''); c.setAttribute('aria-label', `Ali Hoca'nın canı ${P.can} / ${CAN}`); const l = R.querySelector('.oyLife'); l.innerHTML = range(1, 3).map(i => `<i class="${i <= P.ben ? '' : 'off'}">❤️</i>`).join(''); l.setAttribute('aria-label', P.ben + ' can'); const r = R.querySelector('.ptR'); r.textContent = P.seri >= 2 ? `🔥 ${P.seri} Doğru! Şimdi Çift Vuruş` : ''; r.classList.toggle('sc', P.seri >= 2); }
+function durum() { const R = O.kok(), c = R.querySelector('.ptC'); c.innerHTML = range(1, CAN).map(i => `<i class="${i <= P.can ? '' : 'bos'}"></i>`).join(''); c.setAttribute('aria-label', `Ali Hoca'nın canı ${P.can} / ${CAN}`); const l = R.querySelector('.oyLife'); l.innerHTML = range(1, 3).map(i => `<i class="${i <= P.ben ? '' : 'off'}">❤️</i>`).join(''); l.setAttribute('aria-label', P.ben + ' can'); const r = R.querySelector('.ptR'); r.textContent = P.seri >= 2 ? `🔥 ${P.seri} Doğru! Sırada Kova Var` : ''; r.classList.toggle('sc', P.seri >= 2); }
 function yeniSoru() {
-  const R = O.kok(), z = P.can > 6 ? 0 : P.can > 3 ? 1 : 2, Qe = R.querySelector('.ptX'); fbKapat(); P.kilit = false; let s = null;
+  const R = O.kok(), z = P.can > 6 ? 0 : P.can > 3 ? 1 : 2, Qe = R.querySelector('.ptX'), im = R.querySelector('.ptS .ptA'); fbKapat(); im.classList.remove('usu'); O.su.yuz(im, ''); P.kilit = false; let s = null;
   const el = P.cik; let t = false; for (let i = 0; i < 24 && !t; i++) { s = soruBul(P.g, P.k, z, false, el); if (!s) return O.close(); Qe.innerHTML = soruH(s); t = olc(R, i < 14 ? 0.8 : 0.62); } if (!t) olc(R, 0.3); s.kabul();
   P.s = s; P.n++; Qe.querySelectorAll('.oyOp').forEach((b, i) => { b.onclick = () => cevap(i); });
 }
@@ -113,12 +113,15 @@ function olc(R, enk) { const S = R.querySelector('.ptS'), Q = R.querySelector('.
 function cevap(i) {
   if (!P || P.kilit || P.scr !== 'oyun') return; P.kilit = true; const R = O.kok(), s = P.s, ok = i === s.a, im = R.querySelector('.ptA'), v = R.querySelector('.ptV');
   R.querySelectorAll('.ptQ .oyOp').forEach((b, k) => b.classList.add(k === s.a ? 'dogru' : k === i ? 'yanlis' : 'sonuk'));
-  if (ok) { P.d++; P.seri++; P.enS = Math.max(P.enS, P.seri); const g = P.seri >= 3 ? 2 : 1; P.can = Math.max(0, P.can - g); snd.ok(); sonra(() => snd.pop(), 120); v.textContent = '−' + g; v.style.left = im.offsetLeft + im.offsetWidth * 0.72 + 'px'; oyn(v, 'git'); oyn(im, g > 1 ? 'vur2' : 'vur'); durum(); laf(P.can && P.can <= 3 ? 'az' : g > 1 ? 'seri' : 'vur'); sonra(P.can ? yeniSoru : () => bitir(true), P.can ? 1250 : 900); }
-  else { P.y++; P.seri = 0; P.ben--; snd.no(); oyn(im, 'gul'); durum(); laf('yan'); const w = (s.neden && s.neden[i]) || s.why || ''; fbAc(`<b>Doğru Cevap: ${svgli(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}</b><div>${O.bag(w)}</div>`, P.ben ? 'Anladım, Devam' : 'Sonucu Gör', () => P.ben ? yeniSoru() : bitir(false)); }
+  if (ok) { P.d++; P.seri++; P.enS = Math.max(P.enS, P.seri); const g = P.seri >= 3 ? 2 : 1; P.can = Math.max(0, P.can - g); snd.ok();
+    /* öğrencinin balonu (çift vuruşta kova) Ali Hoca'ya çarpınca can düşer */
+    const vur = () => { v.textContent = '−' + g; const B = R.getBoundingClientRect(), r = im.getBoundingClientRect(); v.style.left = r.left - B.left + r.width * 0.74 + 'px'; v.style.top = Math.max(60, r.top - B.top + r.height * 0.22) + 'px'; oyn(v, 'git'); oyn(im, g > 1 ? 'vur2' : 'vur'); im.classList.add('usu'); O.su.yuz(im, 'usur'); durum(); laf(P.can && P.can <= 3 ? 'az' : g > 1 ? 'seri' : 'vur'); }, ms = O.su[g > 1 ? 'kova' : 'aliye'](R, R.querySelectorAll('.ptQ .oyOp')[i], im, vur);
+    sonra(P.can ? yeniSoru : () => bitir(true), ms); }
+  else { P.y++; P.seri = 0; P.ben--; snd.no(); O.su.yuz(im, 'catik'); if (!O.su.canli()) oyn(im, 'gul'); durum(); laf('yan'); const w = (s.neden && s.neden[i]) || s.why || ''; fbAc(`<b>Doğru Cevap: ${svgli(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}</b><div>${O.bag(w)}</div>`, P.ben ? 'Anladım, Devam' : 'Sonucu Gör', () => P.ben ? yeniSoru() : bitir(false)); O.su.ekran(R, R.querySelector('.oyFb'), im); }
 }
-const oyn = (e, c) => { e.classList.remove('vur', 'vur2', 'gul', 'git'); void e.offsetWidth; e.classList.add(c); };
+const oyn = (e, c) => { e.classList.remove('vur', 'vur2', 'gul', 'git', 'usu'); void e.offsetWidth; e.classList.add(c); };
 function fbAc(h, ad, f) { const e = O.kok().querySelector('.oyFb'); e.innerHTML = `<div class="oyFbI"><div class="oyFbT">${h}</div><button type="button" class="btn">${ad}</button></div>`; e.className = 'oyFb sc bad'; /* dikey ekranda yer varsa çözüm kartın altına girer, soru görünür kalır; yoksa üstüne biner */ const R = O.kok(), S = R.querySelector('.ptS'); if (S && innerHeight > innerWidth) { const d = () => { S.classList.toggle('dar', S.clientHeight < 188); }; R.classList.add('ak'); d(); if (R.scrollHeight > R.clientHeight + 1) { R.classList.remove('ak'); d(); } } const b = e.querySelector('.btn'); let t = 0; b.onclick = () => { if (!t++) f(); }; try { b.focus({ preventScroll: true }); } catch (x) {} }
-function fbKapat() { const e = O.kok().querySelector('.oyFb'); O.kok().classList.remove('ak'); if (e) { e.className = 'oyFb'; e.innerHTML = ''; } }
+function fbKapat() { O.su.bitir(); const e = O.kok().querySelector('.oyFb'); O.kok().classList.remove('ak'); if (e) { e.className = 'oyFb'; e.innerHTML = ''; } }
 function bitir(w) {
   dur(); P.scr = 'son'; O.kok().classList.remove('oyn', 'sik', 'gen', 'ak'); const once = O.krk.topla(), K = O.kayit(), a = P.g + '-' + P.k, yeni = w && P.ben > ((K.kupa || {})[a] || 0); if (yeni) { K.kupa = Object.assign({}, K.kupa, { [a]: P.ben }); O.kaydet(); } const sus = O.krk.susK(once); if (w) snd.win(); else snd.end();
   O.kok().innerHTML = `<div class="ptI" aria-hidden="true"></div>${ust("Ali Hoca'yı Yen", `${P.g}. Sınıf · ${P.T.ad}`)}<div class="ptG son${sus ? ' ys' : ''}"><div class="ptBal">${pick(LAF[w ? 'yen' : 'kay'])}</div>${ali('ptA' + (w ? ' uz' : ''))}
@@ -136,16 +139,17 @@ function duello(g, k) {
   const T = tema(g, k); if (!T) return; const K = O.kayit().du || {}; dDur();
   const R = O.ekran('Düello', T.c, { geri: () => D && (D.scr === 'oyun' || D.scr === 'say') ? (dGiris(), true) : false, tus: dTus, tik: dTik, kapat: dDur }); R.classList.add('ptn'); D = { g, k, T, scr: '', tm: [], tok: 0, kisi: [0, 1].map(i => ({ ad: (K.ad || [])[i] || '', s: SIM.includes((K.s || [])[i]) ? K.s[i] : !i && O.kayit().sus ? 'ben' : SIM[i] })) }; dGiris();
 }
-const dDur = () => { if (D) { D.tm.forEach(clearTimeout); D.tm = []; D.tok++; } };
+const dDur = () => { O.su.bitir(true); if (D) { D.tm.forEach(clearTimeout); D.tm = []; D.tok++; } };
 const dSonra = (f, ms) => { const z = D, t = D.tok; D.tm.push(setTimeout(() => { if (D === z && z.tok === t && O.kok()) f(); }, ms)); };
 const adi = i => D.kisi[i].ad.trim() || (D.kisi[i].s === 'ali' ? 'Ali Hoca' : `${i + 1}. Oyuncu`);
 function dGiris() {
   dDur(); D.scr = 'giris'; O.kok().classList.remove('dlO'); O.kok().innerHTML = `<div class="ptI" aria-hidden="true"></div>${ust('Düello', `${D.g}. Sınıf · ${D.T.ad}`)}
     <div class="ptG dlG"><div class="dlK">${[0, 1].map(i => `<div class="dlP p${i}"><button type="button" class="dlS" data-dl="sim" data-i="${i}" aria-label="${i + 1}. oyuncunun simgesini değiştir">${sim(D.kisi[i].s)}</button><input type="text" maxlength="12" value="${esc(D.kisi[i].ad)}" placeholder="${i + 1}. Oyuncu" aria-label="${i + 1}. oyuncunun adı" autocomplete="off" data-ad="${i}"></div>`).join('<b class="dlV">VS</b>')}</div>
-    <div class="ptK"><p>👆 Resme dokununca simge değişir.</p><p>⚡ Doğruyu <b>ilk bulan</b> puanı alır.</p><p>🧊 Yanlış yapan <b>2 saniye donar</b>.</p><button type="button" class="btn oyGo" data-dl="basla">Başla</button></div></div>`;
+    <div class="ptK"><p>👆 Resme dokununca simge değişir.</p><p>⚡ Doğruyu <b>ilk bulan</b> puanı alır.</p><p>💦 Yanlış yapan ıslanır, <b>2 saniye bekler</b>.</p><button type="button" class="btn oyGo" data-dl="basla">Başla</button></div></div>`;
   O.kok().querySelectorAll('input').forEach(e => { e.oninput = () => { D.kisi[+e.dataset.ad].ad = e.value; }; });
 }
 function dBasla() {
+  O.su.hazirla();
   const K = O.kayit(); K.du = { ad: D.kisi.map(x => x.ad.trim()), s: D.kisi.map(x => x.s) }; O.kaydet(); if (document.activeElement) document.activeElement.blur(); dDur(); Object.assign(D, { scr: 'say', p: [0, 0], i: 0, cik: new Set(), don: [0, 0], kilit: true, altin: false });
   O.kok().classList.add('dlO'); O.kok().innerHTML = `<div class="dl">${[0, 1].map(i => `<div class="dlY p${i}" data-y="${i}"><div class="dlB"><span class="dlS">${sim(D.kisi[i].s)}</span><b>${esc(adi(i))}</b><em>0</em></div><div class="dlQ"></div></div>`).join('')}<div class="dlC" aria-hidden="true"></div><button type="button" class="dlT" data-dl="menu" aria-label="Duraklat"><span></span></button><div class="dlSay" aria-live="assertive"></div></div>`;
   O.kok().querySelectorAll('.dlY').forEach(y => { y.addEventListener('pointerdown', e => { const b = e.target.closest('.oyOp'); if (b) { e.preventDefault(); dCevap(+y.dataset.y, +b.dataset.i); } else if (D.gec) D.gec(); }); y.addEventListener('click', e => { const b = e.target.closest('.oyOp'); if (b && !e.detail) dCevap(+y.dataset.y, +b.dataset.i); }); });
@@ -161,11 +165,12 @@ function dSoru() {
 }
 function dCevap(y, i) {
   if (!D || D.scr !== 'oyun' || D.kilit || D.don[y]) return; const Y = O.kok().querySelectorAll('.dlY'), b = Y[y].querySelector(`.oyOp[data-i="${i}"]`), n = Y[y].querySelector('.dlN'); if (!b || b.disabled) return;
-  if (i !== D.s.a) { b.disabled = true; b.classList.add('yanlis'); D.don[y] = 1; snd.no(); n.className = 'dlN buz'; n.innerHTML = '<div><span>🧊</span><b>Yanlış! 2 Saniye Dondun</b></div>'; const s = D.s; dSonra(() => { if (D.s === s && !D.kilit) { D.don[y] = 0; n.className = 'dlN'; n.innerHTML = ''; } }, DON_MS); return; }
+  if (i !== D.s.a) { b.disabled = true; b.classList.add('yanlis'); D.don[y] = 1; snd.no(); n.className = 'dlN islak'; n.innerHTML = '<div><span>💦</span><b>Islandın! 2 Saniye Bekle</b></div>'; O.su.yari(Y[y], y, Y[1 - y]); const s = D.s; dSonra(() => { if (D.s === s && !D.kilit) { D.don[y] = 0; n.className = 'dlN'; n.innerHTML = ''; } }, DON_MS); return; }
   D.kilit = true; D.p[y]++; snd.ok(); dGoster(`${esc(adi(y))} Bildi!`, y); Y[y].querySelector('em').textContent = D.p[y]; oyn(Y[y].querySelector('em'), 'vur');
 }
 /* iki tarafta da doğru şık ve kısa çözüm görünür; dokununca ya da birazdan sıradaki soru gelir */
 function dGoster(bas, y) {
+  O.su.bitir();
   O.kok().querySelectorAll('.dlY').forEach((e, k) => { e.querySelectorAll('.oyOp').forEach((b, j) => { b.classList.remove('yanlis'); b.classList.add(j === D.s.a ? 'dogru' : 'sonuk'); }); const n = e.querySelector('.dlN'); n.className = 'dlN sonuc' + (k === y ? ' iyi' : ''); n.innerHTML = `<div><b>${k === y ? '✓ ' : ''}${bas}</b><p>Cevap: <b>${D.s.opts[D.s.a]}</b></p><div class="nd">${D.s.why || ''}</div></div>`; });
   const s = D.s; let t = 0; const git = () => { if (t++ || D.s !== s || D.scr !== 'oyun') return; D.gec = null; D.i++; if (D.altin || (D.i >= TUR && D.p[0] !== D.p[1])) return dBitir(); if (D.i >= TUR) D.altin = true; dSoru(); }; dSonra(() => { D.gec = git; }, 700); dSonra(git, 4200);
 }

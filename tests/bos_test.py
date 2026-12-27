@@ -8,7 +8,7 @@ def serve_assets(page):
     for name, ct in (('app.js', 'application/javascript'), ('math.js', 'application/javascript'), ('app.css', 'text/css')):
         page.route('http://local.test/' + name + '*', lambda r, *_a, n=name, c=ct: r.fulfill(status=200, content_type=c, body=(root / n).read_text()))
     page.route(re.compile(r'^http://local\.test/lib/(?!supabase)'), lambda r: r.fulfill(status=200, content_type='font/woff2' if '.woff2' in r.request.url else 'application/javascript', body=(root / r.request.url.split('?')[0].split('local.test/')[1]).read_bytes()))
-    page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type={'.css': 'text/css', '.webp': 'image/webp'}.get(p.suffix, 'application/javascript'), body=p.read_bytes()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
+    page.route('http://local.test/oyun/*', lambda r: (lambda p: r.fulfill(status=200, content_type={'.css': 'text/css', '.webp': 'image/webp', '.mp3': 'audio/mpeg'}.get(p.suffix, 'application/javascript'), body=p.read_bytes()) if p.exists() else r.fulfill(status=404, body=''))(root / 'oyun' / r.request.url.split('?')[0].rsplit('/', 1)[-1]))
 
 import pathlib
 import json

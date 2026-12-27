@@ -135,7 +135,7 @@ Object.assign(G, {
 /* ---- karşılaşmalar (karsi.js): seçmeli soruya çevrilen görevin cevabı ekrandaki sorudan yeniden hesaplanır ---- */
 const BS = s => V(M(s.opts[s.a]).replace(/ (birim\S*|ölçek)$/, ''));
 const KS = {
-  sirala: s => { const v = s.opts.map(h => V(M(h))), b = /uzun|büyük/.test(M(s.q)); if (v.some(isNaN)) return K(s.t.cards.find(c => c.h === s.opts[s.a]).v === (b ? Math.max : Math.min)(...s.t.cards.map(c => c.v)), 'uç kart'); return K(v[s.a] === (b ? Math.max(...v) : Math.min(...v)) && v.filter(x => YK(x, v[s.a])).length === 1, 'uç değer ' + v); },
+  sirala: s => { const v = s.opts.map(h => V(M(h))), b = /uzun|büyük/.test(M(s.q)), tur = s.opts.every(h => /^\|[A-Z]{2}\|$/.test(M(h))) ? /^En (uzun|kısa) kenar hangisi\?$/ : s.opts.every(h => /^[A-Z] açısı$/.test(M(h))) ? /^En (büyük|küçük) açı hangisi\?$/ : /^En (büyük|küçük) olan hangisi\?$/; if (!tur.test(M(s.q))) return `soru cümlesi şıklara uymuyor: ${M(s.q)} ${s.opts.map(M)}`; if (v.some(isNaN)) return K(s.t.cards.find(c => c.h === s.opts[s.a]).v === (b ? Math.max : Math.min)(...s.t.cards.map(c => c.v)), 'uç kart'); return K(v[s.a] === (b ? Math.max(...v) : Math.min(...v)) && v.filter(x => YK(x, v[s.a])).length === 1, 'uç değer ' + v); },
   esle: s => { const f = V(M(s.fig), 1.7), o = s.opts.map(h => V(M(h), 1.7)), x = /= (-?\d+) için/.exec(M(s.q)), y = x ? V(M(s.fig), +x[1]) : f; if (isNaN(y) || o.some(isNaN)) return ''; return K(YK(o[s.a], y) && o.filter(v => YK(v, y)).length === 1, `eş ${y}: ${o}`); },
   balon: s => { const q = M(s.q), n = say(s.q), kural = v => /Tam kare/.test(q) ? Number.isInteger(Math.sqrt(v)) : /Karekökü/.test(q) ? Math.abs(Math.sqrt(v) * 10 - Math.round(Math.sqrt(v) * 10)) < 1e-9 : /sadeleşen/.test(q) ? (() => { for (let k = 2; k * k <= v; k++) if (v % (k * k) === 0) return true; return false; })() : /ama/.test(q) ? v % n[0] === 0 && v % n[1] !== 0 : n.every(k => v % k === 0); return K(s.opts.every((h, i) => kural(V(M(h).replace(/KOK\((.*)\)/, '$1'))) === (i === s.a)), q + s.opts.map(M)); },
   tavsan: s => { const [a, b] = say(s.q); return ES(V(M(s.opts[s.a])), a * b / OB(a, b), s.q); }, serit: s => { const [a, b] = say(s.q); return ES(V(M(s.opts[s.a])), OB(a, b), s.q); },
@@ -156,6 +156,7 @@ const denetSoru = (s, iki) => {
   const yz = M(s.q) + ' ' + M(s.fig) + ' ' + s.opts.map(M) + ' ' + M(s.why);
   if (/undefined|NaN|\[object/.test([s.q, s.fig, s.why].concat(s.opts).join(' '))) return 'bozuk metin ' + yz.slice(0, 120);
   if (/patlat|eşleştir|dokun|kaydır|sürükle|sırala\b|kutuya|kutusuna|hazırla|yerleştir|göster\.|cevabı yaz/i.test(M(s.q) + ' ' + M(s.fig))) return 'başka oyunun yönergesi: ' + yz.slice(0, 120);
+  if (!/\?|çöz\.$|”$/i.test(M(s.q))) return 'soru cümlesi yok: ' + M(s.q);
   if (iki && (s.opts.length > 4 || s.opts.some(o => /<svg/.test(o)))) return 'düelloya uymayan şık';
   return E.soru(s) || (KS[s.e] ? KS[s.e](s) : '');
 };

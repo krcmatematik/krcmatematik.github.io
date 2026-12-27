@@ -2630,7 +2630,7 @@ function kosCard() {
       ${set}</div>`;
 }
 /* ---------- Oyunlarım: oyun dosyaları (oyun/) yalnızca bu sekme ilk açılınca iner, app.js ile aynı sürüm numarasını taşır ---------- */
-const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi', 'karakter', 'macera'];
+const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'su', 'karsi', 'karakter', 'macera'];
 let oyP = null, oyHazir = false;
 function loadOyun() {
   if (oyP) return oyP;
