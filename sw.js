@@ -1,13 +1,13 @@
 /* KRC Ders Programı: çevrimdışı çalışma ve güncelleme.
    Listelerdeki değerler dosya içeriğinin özetidir, tools/bump.sh yazar. Yeni sürümde değişmeyen dosyalar yeniden indirilmez (eski önbellekten alınır);
    özeti tutmayan (yarım inmiş ya da ara sunucuda eski kalmış) dosya kabul edilmez: güncelleme iptal olur, eski sürüm çalışmayı sürdürür, sonra yeniden denenir. */
-const C = 'krc-ders-v229', DIS = 'krc-buyuk-1';
+const C = 'krc-ders-v230', DIS = 'krc-buyuk-1';
 const TEMEL = {
-  './': 'b513637029ff86d3',
-  'app.css?v=229': 'a0552e082d4128d5',
-  'app.js?v=229': 'a398d5303109b91f',
-  'math.js?v=229': '6b5925e8acf2f8e7',
-  'lib/supabase.js?v=229': 'fda9d67f80cce407',
+  './': '229e1a2ca205850c',
+  'app.css?v=230': '2b459c5121c714a6',
+  'app.js?v=230': 'a398d5303109b91f',
+  'math.js?v=230': '6b5925e8acf2f8e7',
+  'lib/supabase.js?v=230': 'fda9d67f80cce407',
   'lib/poppins-400.woff2': 'c37539249697e521',
   'lib/poppins-500.woff2': '4034195a97c50ff8',
   'lib/poppins-600.woff2': 'f09739f34aeb0fd0',
@@ -18,19 +18,19 @@ const TEMEL = {
 };
 /* sayfa açıldıktan sonra, boşta indirilenler */
 const EK = {
-  'oyun/oyun.css?v=229': '6acd57eb7aef637f',
-  'oyun/oyun.js?v=229': '1a9ab4967014d0b4',
-  'oyun/motor.js?v=229': 'd7fa7e997a767046',
-  'oyun/motor2.js?v=229': '9e5f6a4623c0607b',
-  'oyun/motor3.js?v=229': '3bd1efe84020105e',
-  'oyun/sekil.js?v=229': '2541f0603ab5d9c7',
-  'oyun/g5.js?v=229': '3bd7f29a4cb8b4ac',
-  'oyun/g6.js?v=229': '59dcb4c9927fec92',
-  'oyun/g7.js?v=229': 'c0f8945babd84c0c',
-  'oyun/g8.js?v=229': 'd86b67de688cf680',
-  'oyun/karsi.js?v=229': 'ae355b8ffbed98f7',
-  'oyun/karakter.js?v=229': '64ea69a04a55b210',
-  'oyun/macera.js?v=229': '8fe09ad82f61234b',
+  'oyun/oyun.css?v=230': '2ee9c7a3faaf1b4c',
+  'oyun/oyun.js?v=230': '1a9ab4967014d0b4',
+  'oyun/motor.js?v=230': 'd7fa7e997a767046',
+  'oyun/motor2.js?v=230': '9e5f6a4623c0607b',
+  'oyun/motor3.js?v=230': '3bd1efe84020105e',
+  'oyun/sekil.js?v=230': '2541f0603ab5d9c7',
+  'oyun/g5.js?v=230': '3bd7f29a4cb8b4ac',
+  'oyun/g6.js?v=230': '59dcb4c9927fec92',
+  'oyun/g7.js?v=230': 'c0f8945babd84c0c',
+  'oyun/g8.js?v=230': 'd86b67de688cf680',
+  'oyun/karsi.js?v=230': 'ae355b8ffbed98f7',
+  'oyun/karakter.js?v=230': '64ea69a04a55b210',
+  'oyun/macera.js?v=230': '776846f5f0a3e817',
   'oyun/ali.webp': '14886f9ec5bc1889',
   'giris.mp3': 'a90ea4baa50349b1',
   'icon-192.png': '8950b91de41a1ce9',
