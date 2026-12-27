@@ -29,10 +29,10 @@ add({ id: 'g6-balon', t: 's1', ic: '🎈', ad: 'Bölen Balonları', konu: '2, 3,
 
 const ASL = range(11, 97).filter(isPrime);
 add({ id: 'g6-asal', t: 's1', ic: '🔨', ad: 'Asal Kırıcı', konu: 'Asal sayılar ve asal çarpanlar', kod: 'MAT.6.1.3', e: 'kirici', n: 7, run: '🔨',
-  nasil: 'Sayıyı tam bölen asal çekice vur, <b>çarpan ağacı</b> dallansın. Dalların ucunda yalnız asal sayılar kalınca biter. Sayı asalsa <b>Bu sayı asal</b> düğmesine dokun.',
+  nasil: 'Taşı, sayısını tam bölen asal çekiçle kır. Kopan her asal parça yukarı çıkar, <b>çarpan ağacı</b> dallanır. Taş altın olunca (asal kalınca) biter. Sayı baştan asalsa <b>Bu sayı asal</b> düğmesine dokun.',
   hatirla: ['Asal sayının yalnızca iki böleni vardır: 1 ve kendisi. En küçük asal sayı 2\'dir; 1 asal değildir.', 'Her sayı asal çarpanlarının çarpımı olarak yazılır: 60 = 2² · 3 · 5'],
   lv: ['2, 3, 5 ve 7', 'Daha büyük sayılar', '11 ve 13 de var'],
-  gen(lv, i) { const ps = lv === 2 ? [2, 3, 5, 7, 11, 13] : [2, 3, 5, 7]; if (i % 4 === 2) { const p = pick(ASL.filter(x => !ps.includes(x) && x <= [47, 79, 97][lv])); return { k: 'p' + p, n: [p], ps, agac: [3, 4, 4][lv], asal: true, q: 'Çarpan ağacını yap ya da asal olduğunu söyle.' }; } let n, f; do { const c = [int(2, 4), int(3, 5), int(3, 5)][lv]; f = range(1, c).map(() => pick([[2, 2, 3, 3, 5, 7], [2, 2, 2, 3, 3, 5, 7], [2, 2, 3, 3, 5, 7, 11, 13]][lv])); n = f.reduce((a, b) => a * b, 1); } while (n < [12, 40, 90][lv] || n > [150, 420, 900][lv]); return { k: 'n' + n, n: [n], ps, agac: [3, 4, 4][lv], asal: false, q: 'Çarpan ağacını tamamla.', d: { n } }; } });
+  gen(lv, i) { const ps = lv === 2 ? [2, 3, 5, 7, 11, 13] : [2, 3, 5, 7]; if (i % 4 === 2) { const p = pick(ASL.filter(x => !ps.includes(x) && x <= [47, 79, 97][lv])); return { k: 'p' + p, n: [p], ps, agac: [3, 4, 4][lv], asal: true, q: 'Taşı kır ya da asal olduğunu söyle.' }; } let n, f; do { const c = [int(2, 4), int(3, 5), int(3, 5)][lv]; f = range(1, c).map(() => pick([[2, 2, 3, 3, 5, 7], [2, 2, 2, 3, 3, 5, 7], [2, 2, 3, 3, 5, 7, 11, 13]][lv])); n = f.reduce((a, b) => a * b, 1); } while (n < [12, 40, 90][lv] || n > [150, 420, 900][lv]); return { k: 'n' + n, n: [n], ps, agac: [3, 4, 4][lv], asal: false, q: 'Taşı kır ya da asal olduğunu söyle.', d: { n } }; } });
 
 add({ id: 'g6-tavsan', t: 's1', ic: '🐇', ad: 'Tavşan ile Kurbağa', konu: 'Katlar ve ortak katlar', kod: 'MAT.6.1.1 · MAT.6.1.4', e: 'tavsan', n: 5, run: '🐇',
   nasil: 'Tavşan ve kurbağa 0\'dan başlar, hep kendi adımları kadar zıplar. İkisini de zıplat; <b>ilk kez</b> aynı sayıda buluştuklarında haber ver.',

@@ -81,6 +81,8 @@ BOZ = [
     ('oyun ozel', 'sünger yalnız şıklı oyunlarda çıkıyor', 'oyun/oyun.js', "|| m.querySelector('.oyS').firstElementChild);", "|| null);"),
     ('oyun ozel', 'Tekrar Dene deyince silinen yazı geri gelmiyor', 'oyun/oyun.js', "if (O.sungerGeri) O.sungerGeri();", ""),
     ('oyun ozel', 'iki ağaçta da olan asal ★ almıyor', 'oyun/motor.js', "q === p && !e[1].has(k)", "q === p && k === i"),
+    ('oyun ozel', 'çarpan ağacının altında taş yok', 'oyun/motor.js', 'sub = null, tas = true;', 'sub = null, tas = false;'),
+    ('oyun ozel', 'taşta kalan sayı yazmıyor', 'oyun/motor.js', '${num(z.c)}</text>', '${num(z.N)}</text>'),
     ('oyun kontrol', '8. sınıfta çarpan ağacı yok', 'oyun/g8.js', "agac: Math.max(4, f.length - 1), ", ""),
     ('oyun ozel', 'sünger bitince açıklama açılmıyor', 'oyun/sunger.js', "acik = true; bitir(false);", "acik = true;"),
     ('oyun ozel', 'süngere dokununca geçilmiyor', 'oyun/sunger.js', "return; bitir(true); };", "return; };"),

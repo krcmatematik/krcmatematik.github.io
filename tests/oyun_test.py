@@ -77,6 +77,9 @@ with sync_playwright() as p:
         # 210 bütün çekiçlere bölünür: yanlış cevap yalnız 'Bu sayı asal' düğmesidir
         pg.evaluate("() => { KRCOyun.close(); const g = KRCOyun.games.find(x => x.id === 'g6-asal'); window.__gen = g.gen; g.gen = (lv, i) => { let t; do t = window.__gen(lv, i); while (t.asal); return Object.assign({}, t, { k: 'n210' + i, n: [210], ps: [2, 3, 5, 7], agac: 4 }); }; KRCOyun.open('g6-asal', 1); }"); pg.wait_for_selector('.oyHam button')
         c = pg.evaluate("KRCOyun._t.S.lives"); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb'); s = pg.evaluate("[KRCOyun._t.S.lives, document.querySelector('.oyFb').textContent]"); print('210', c, s); kontrol(s[0] == c - 1 and 'asal değil' in s[1], f'210 yanlış cevap: {s}'); pg.evaluate("KRCOyun.games.find(x => x.id === 'g6-asal').gen = window.__gen")
+        TAS = "() => { const S = document.querySelector('.oyS').getBoundingClientRect(), t = [...document.querySelectorAll('.ts')].map(e => { const r = e.getBoundingClientRect(); return { v: +e.querySelector('.tsT').textContent.replace(/\\D/g, ''), as: e.classList.contains('as'), boy: Math.round(r.height), ic: r.left >= S.left - 1 && r.right <= S.right + 1 && r.bottom <= S.bottom + 1, alt: [...document.querySelectorAll('.ag')].every(a => a.getBoundingClientRect().bottom <= r.top + 2) }; }); return t; }"
+        def tas(kalan, ne):   # altta taş durur; üstünde kalan sayı yazar, asal kalınca altın olur, ağacın altında ve sahnenin içindedir
+            dur(pg); s = pg.evaluate(TAS); kontrol([x['v'] for x in s] == kalan and all(x['ic'] and x['alt'] and x['boy'] >= 26 for x in s) and [x['as'] for x in s] == [all(v % q for q in range(2, v)) for v in kalan], f'taş {ne}: {kalan} {s}')
         # Asal Kırıcı: her doğru vuruşta ağaç dallanır, uçlar asal olunca biter, yanlışta dallanmaz, ağaç ekrana sığar
         for lv in range(3):
             pg.evaluate("l => { KRCOyun.close(); KRCOyun.open('g6-asal', l); }", lv); pg.wait_for_selector('.oyHam button'); t = pg.evaluate("KRCOyun._t.S.t"); n = t['n'][0]; car = []; k = n
@@ -86,6 +89,9 @@ with sync_playwright() as p:
             if kot: pg.click(f'.oyHam button[aria-label="{kot[0]} ile böl"]'); pg.wait_for_selector('.oyFb .btn'); kontrol(pg.evaluate("document.querySelectorAll('.agA').length") == 0, 'yanlış çarpanda dallandı'); pg.click('.oyFb .btn'); pg.wait_for_function("!document.querySelector('.oyHam .yanlis')"); dur(pg)
             for j, p in enumerate(car[:-1]):
                 pg.click(f'.oyHam button[aria-label="{p} ile böl"]'); olsun(pg, 'j => document.querySelectorAll(".agA").length > j', f'ağacın dallanması {n} {j}', j); s = pg.evaluate("() => [document.querySelectorAll('.agA').length, document.querySelectorAll('.ag.son').length]"); son = j == len(car) - 2; kontrol(s == [j + 1 + (1 if son else 0), 0 if son else 1], f'ağaç adımı {n} {j}: {s}')
+                k = n
+                for q in car[:j + 1]: k //= q
+                if not son: tas([k], f'{n} {j}')
                 if j == 0 and (ROOT / 'tests/out').is_dir(): dur(pg); pg.screenshot(path=str(ROOT / f'tests/out/agac{lv}a.png'))
             pg.wait_for_selector('.oyFb.good'); dur(pg); uc = pg.evaluate("[...document.querySelectorAll('.agA + text')].map(e => +e.textContent).sort((a, b) => a - b)"); kontrol(uc == sorted(car) and pg.query_selector('.oyFb.good') is not None, f'ağaç sonu {n}: {uc}')
             d = pg.evaluate("() => { const s = document.querySelector('.oyS').getBoundingClientRect(), g = [...document.querySelectorAll('.ag,.oyLad p')].map(e => e.getBoundingClientRect()); return [g.every(r => r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1), Math.round(g[0].height)]; }"); print('ağaç', n, uc, d); kontrol(d[0] and d[1] >= 24, f'ağaç sığmıyor {d}'); kontrol(len(set(pg.evaluate("[...document.querySelectorAll('.oyHam button')].map(b => Math.round(b.getBoundingClientRect().top))"))) == 1, 'çekiçler tek sırada değil')
@@ -104,8 +110,8 @@ with sync_playwright() as p:
             while True:
                 p = next((p for p in reversed(t['ps']) if any(x != p and x % p == 0 for x in k)), None)
                 if not p: break
-                pg.click(f'.oyHam button[aria-label="{p} ile böl"]'); k = [x // p if x != p and x % p == 0 else x for x in k]
-            pg.wait_for_selector('.oyMain .oyOp'); dur(pg); ort = [p for p in (2, 3, 5, 7) for _ in range(min(c.count(p) for c in car))] if lv else []
+                pg.click(f'.oyHam button[aria-label="{p} ile böl"]'); k = [x // p if x != p and x % p == 0 else x for x in k]; tas(k, N)
+            pg.wait_for_selector('.oyMain .oyOp'); dur(pg); kontrol(pg.query_selector('.ts') is None, 'soru gelince taş kaldı'); ort = [p for p in (2, 3, 5, 7) for _ in range(min(c.count(p) for c in car))] if lv else []
             s = pg.evaluate("() => { const u = q => [...document.querySelectorAll(q)].map(e => +e.textContent).sort((a, b) => a - b), S = document.querySelector('.oyS').getBoundingClientRect(), g = [...document.querySelectorAll('.ag')].map(e => e.getBoundingClientRect()); return { uc: u('.agA + text'), or: u('.ag.or > .agA + text'), sig: g.every(r => r.left >= S.left - 1 && r.right <= S.right + 1 && r.top >= S.top - 1 && r.bottom <= S.bottom + 1), boy: Math.min(...g.map(r => r.height)), cak: g.some((a, i) => g.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)) }; }"); print('iki ağaç', N, s)
             kontrol(s['uc'] == sorted(sum(car, [])), f'8. sınıf ağacı {N}: uçlar {s}'); kontrol(s['or'] == sorted(ort * 2), f'8. sınıf ağacı {N}: ★ {s}'); kontrol(s['sig'] and not s['cak'] and s['boy'] >= 17, f'8. sınıf ağacı {N}: yerleşim {s}')
             if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/ikiagac{lv}.png'))
