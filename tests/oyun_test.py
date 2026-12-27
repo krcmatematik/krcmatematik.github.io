@@ -2,6 +2,7 @@
   oyun_test.py kontrol          her oyundan yüzlerce soru üretir, cevaplarını bağımsız hesaplayıp karşılaştırır (oyun_kontrol.js)
   oyun_test.py oyna g5 [g6 …]   oyunları tarayıcıda baştan sona oynar: bir yanlış, gerisi doğru; takılma, hata, taşma arar
   oyun_test.py karsi [7 …]      Ali Hoca'yı Yen ve Düello: soruların doğruluğu, bütün üniteler baştan sona
+  oyun_test.py macera           Macera Haritası, Karakterim ve Günün 5 Sorusu: harita düzeni, yıldızla açılan süsler, günlük sorular, gün serisi
   oyun_test.py ozel             Küp Açınımı “Açınımı gör” penceresi, Asal Kırıcı ağacı, balon hızları, Hacim Merdiveni'nde cevap yazma, yeniden oynayınca aynı soruların gelmemesi
 Ortam: ADET (kontrolde seviye başına soru), VW, VH, CS (ekran boyu, dark/light)"""
 import os, sys, time, pathlib
@@ -10,7 +11,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 CT = {'.webp': 'image/webp', '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html'}
-JS = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi']
+JS = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi', 'karakter', 'macera']
 SAYFA = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="oyun/oyun.css"></head><body><div id="L" class="kosBox no-math"></div>' + ''.join(f'<script src="oyun/{x}.js"></script>' for x in JS) + '</body></html>'
 
 def serve(r):
@@ -20,6 +21,15 @@ def serve(r):
     r.fulfill(status=200, content_type=CT.get(f.suffix, 'application/octet-stream'), body=f.read_bytes()) if f.is_file() else r.fulfill(status=404, body='')
 
 TASMA = """() => { const R = document.querySelector('.oyPlay'), o = []; if (!R) return ['ekran yok']; const M = R.querySelector('.oyMain'); if (!M) return o; if (M.classList.contains('shake')) return o; if (R.scrollWidth > innerWidth + 1) o.push('yatay taşma ' + R.scrollWidth); const mr = M.getBoundingClientRect(); if (mr.bottom > innerHeight + 1) o.push('alt taşma ' + Math.round(mr.bottom)); if (/undefined|NaN|\\[object/.test(R.textContent)) o.push('bozuk metin'); const kk = [...R.querySelectorAll('.kk, .fr, .ov')].find(e => e.getBoundingClientRect().height > 4 * parseFloat(getComputedStyle(e).fontSize)); if (kk) o.push('dağılmış ' + kk.className + ' ' + Math.round(kk.getBoundingClientRect().height)); return o; }"""
+
+# karşılaşma ve günün soruları ekranı: taşma, ekran dışında kalan düğme, okunmayan şekil yazısı
+BAK = """() => { const R = document.querySelector('.oyPlay'), o = [], gor = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; if (R.scrollHeight > R.clientHeight + 1 || R.scrollWidth > R.clientWidth + 1) o.push('taşma ' + [R.scrollHeight - R.clientHeight, R.scrollWidth - R.clientWidth]); if (/undefined|NaN/.test(R.textContent)) o.push('bozuk metin');
+  for (const b of R.querySelectorAll('.oyOp, .btn, .ptBal, .oyQ, .dlB, .dlT')) { if (!gor(b)) continue; const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) { o.push('ekran dışında ' + b.className + ' ' + b.textContent.slice(0, 20)); break; } if (!b.matches('.dlB, .dlT') && b.scrollWidth > b.clientWidth + 2) { o.push('yazı sığmıyor ' + b.textContent.slice(0, 24)); break; } }
+  for (const e of R.querySelectorAll('.krF svg')) { const v = e.viewBox.baseVal, k = e.getBoundingClientRect().width / v.width, t = [...e.querySelectorAll('text')].find(t => t.textContent.trim() && parseFloat(getComputedStyle(t).fontSize) * k < 6.8); if (t) { o.push('okunmayan yazı ' + t.textContent + ' ' + (parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1)); break; } }
+  const kk = R.querySelectorAll('.dlY'); kk.forEach((y, i) => { if (y.scrollHeight > y.clientHeight + 1) o.push(i + '. taraf taşıyor ' + (y.scrollHeight - y.clientHeight)); }); return o; }"""
+
+# yanlıştan sonra çözüm: 1 kartın altında (soru görünür), 0 yer yok, üstüne biniyor; −1 yer varmış gibi yapıp üst üste binmiş
+USTUNE = "() => { const R = document.querySelector('.oyPlay'), a = R.querySelector('.ptQ').getBoundingClientRect(), b = R.querySelector('.oyFb').getBoundingClientRect(); return !R.classList.contains('ak') ? 0 : a.bottom <= b.top + 1 && b.bottom <= innerHeight + 1 ? 1 : -1; }"
 
 mod, on = sys.argv[1], sys.argv[2:]
 hata, js = [], []
@@ -32,8 +42,11 @@ with sync_playwright() as p:
     # geri bildirim beklemeleri kısalsın diye zamanlayıcılar 8 kat hızlı
     if mod in ('oyna', 'karsi'): pg.add_init_script("{ const s = window.setTimeout.bind(window); window.setTimeout = (f, t, ...a) => s(f, (t || 0) / 8, ...a); try { localStorage.setItem('krcOyun', '{\"s\":{},\"mute\":1}'); } catch (e) {} }")
     if mod == 'ozel': pg.add_init_script(ZAMAN)
+    if mod == 'macera': pg.add_init_script("{ const s = window.setTimeout.bind(window); window.setTimeout = (f, t, ...a) => s(f, (t || 0) / 8, ...a); }")
     pg.goto('http://o.test/'); olsun(pg, '() => window.KRCOyun && KRCOyun.games.length > 0', 'oyunların yüklenmesi', sure=20000)
     n = pg.evaluate('KRCOyun.games.length')
+    def bak(ad):
+        for o in pg.evaluate(BAK): hata.append(f'{ad}: {o}')
     if mod == 'ozel':
         pg.set_default_timeout(15000)
         def kontrol(k, ad):
@@ -122,14 +135,8 @@ with sync_playwright() as p:
         if max(r['dag']) > sum(r['dag']) * 0.34: hata.append(f"doğru cevap hep aynı yerde {r['dag']}")
         for k, v in r['fark'].items():
             if v < min(25, int(os.environ.get('ADET', 40)) * 0.6): hata.append(f'{k}: yalnız {v} farklı soru')
-        BAK = """() => { const R = document.querySelector('.oyPlay'), o = [], gor = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; }; if (R.scrollHeight > R.clientHeight + 1 || R.scrollWidth > R.clientWidth + 1) o.push('taşma ' + [R.scrollHeight - R.clientHeight, R.scrollWidth - R.clientWidth]); if (/undefined|NaN/.test(R.textContent)) o.push('bozuk metin');
-          for (const b of R.querySelectorAll('.oyOp, .btn, .ptBal, .oyQ, .dlB, .dlT')) { if (!gor(b)) continue; const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > innerWidth + 1 || r.top < -1 || r.bottom > innerHeight + 1) { o.push('ekran dışında ' + b.className + ' ' + b.textContent.slice(0, 20)); break; } if (!b.matches('.dlB, .dlT') && b.scrollWidth > b.clientWidth + 2) { o.push('yazı sığmıyor ' + b.textContent.slice(0, 24)); break; } }
-          for (const e of R.querySelectorAll('.krF svg')) { const v = e.viewBox.baseVal, k = e.getBoundingClientRect().width / v.width, t = [...e.querySelectorAll('text')].find(t => t.textContent.trim() && parseFloat(getComputedStyle(t).fontSize) * k < 6.8); if (t) { o.push('okunmayan yazı ' + t.textContent + ' ' + (parseFloat(getComputedStyle(t).fontSize) * k).toFixed(1)); break; } }
-          const kk = R.querySelectorAll('.dlY'); kk.forEach((y, i) => { if (y.scrollHeight > y.clientHeight + 1) o.push(i + '. taraf taşıyor ' + (y.scrollHeight - y.clientHeight)); }); return o; }"""
-        def bak(ad):
-            for o in pg.evaluate(BAK): hata.append(f'{ad}: {o}')
         T = pg.evaluate("[5, 6, 7, 8].flatMap(g => KRCOyun.T[g].map(t => [g, t.k]))"); print('ünite', len(T)); kontrol = lambda k, ad: None if k else hata.append(ad)
-        T = [x for x in T if not on or any(f'{x[0]}{x[1]}'.startswith(o) for o in on)]
+        T = [x for x in T if not on or any(f'{x[0]}{x[1]}'.startswith(o) for o in on)]; acikta = 0
         for g, k in T:
             pg.evaluate('([g, k]) => KRCOyun.patron(g, k)', [g, k]); bak(f'{g}{k} giriş'); pg.evaluate("document.querySelector('[data-kr=basla]').click()"); y = 0; son = time.time() + 30
             while time.time() < son:
@@ -137,7 +144,7 @@ with sync_playwright() as p:
                 if s[0] != 'oyun': break
                 if s[1]: pg.wait_for_timeout(15); continue
                 if not y or s[2] > y: y = s[2]; bak(f'{g}{k} soru {y}')
-                if s[2] == 2 and s[4] == 3: pg.evaluate("KRCOyun._k.cevap((KRCOyun._k.P.s.a + 1) % KRCOyun._k.P.s.opts.length)"); pg.wait_for_timeout(260); bak(f'{g}{k} yanlış'); kontrol(pg.evaluate("KRCOyun._k.P.can") == s[3], 'yanlışta can azaldı'); pg.evaluate("document.querySelector('.oyFb .btn').click()")
+                if s[2] == 2 and s[4] == 3: pg.evaluate("KRCOyun._k.cevap((KRCOyun._k.P.s.a + 1) % KRCOyun._k.P.s.opts.length)"); pg.wait_for_timeout(260); bak(f'{g}{k} yanlış'); a = pg.evaluate(USTUNE); acikta += a == 1; kontrol(a >= 0, f'{g}{k}: çözüm sorunun üstünde'); kontrol(pg.evaluate("KRCOyun._k.P.can") == s[3], 'yanlışta can azaldı'); pg.evaluate("document.querySelector('.oyFb .btn').click()")
                 else: pg.evaluate("KRCOyun._k.cevap(KRCOyun._k.P.s.a)")
                 pg.wait_for_timeout(20)
             for _ in range(80):
@@ -158,12 +165,71 @@ with sync_playwright() as p:
                 if s[2] == 0: bak(f'{g}{k} düello sonuç')
             s = pg.evaluate("[KRCOyun._k.D.scr, KRCOyun._k.D.p[0] + KRCOyun._k.D.p[1]]"); kontrol(s == ['son', 10], f'{g}{k} düello bitmedi {s}'); bak(f'{g}{k} düello son'); pg.evaluate('KRCOyun.close()')
             if js: hata.append(f'{g}{k} JS: ' + js[0][:200]); js.clear()
+        print('çözümü sorunun altında duran', acikta, '/', len(T)); kontrol(pg.viewport_size['height'] < 700 or pg.viewport_size['width'] > pg.viewport_size['height'] or acikta > len(T) * 0.4, f'dikey ekranda çözüm hep sorunun üstüne biniyor ({acikta})')
         # seçim düğmesi, geri tuşu, rövanş ve kaybetme
         pg.evaluate("() => { const e = document.getElementById('L'); e.className = 'oyWrap'; KRCOyun.mount(e); }"); pg.click('[data-oyk="2"]'); kontrol(pg.evaluate("[document.querySelectorAll('[data-oyd]').length === KRCOyun.T[KRCOyun.ozet().g].length + 1, !document.querySelector('[data-oy]')]") == [True, True], 'İki Kişilik listesi'); pg.click('[data-oyd="*"]'); kontrol(pg.evaluate("KRCOyun._k.D.k") == '*', 'karışık düello açılmadı')
         pg.fill('[data-ad="0"]', 'Defne <b>'); pg.click('.dlP.p1 .dlS'); pg.click('[data-dl=basla]'); pg.wait_for_function("KRCOyun._k.D.scr === 'oyun'"); kontrol(pg.evaluate("document.querySelector('.dlB b').textContent") == 'Defne <b>', 'oyuncu adı'); pg.evaluate('history.back()'); pg.wait_for_function("KRCOyun._k.D.scr === 'giris'"); pg.evaluate('history.back()'); pg.wait_for_function("!document.querySelector('.oyPlay')")
         pg.click('[data-oyk="1"]'); kontrol(pg.evaluate("document.querySelectorAll('[data-oyp]').length === KRCOyun.T[KRCOyun.ozet().g].length"), 'ünite kartları'); pg.locator('[data-oyp]').first.click(); pg.click('[data-kr=basla]')
         for _ in range(3): pg.wait_for_function("KRCOyun._k.P.scr === 'oyun' && !KRCOyun._k.P.kilit"); pg.evaluate("KRCOyun._k.cevap((KRCOyun._k.P.s.a + 1) % KRCOyun._k.P.s.opts.length)"); pg.click('.oyFb .btn')
         pg.wait_for_function("KRCOyun._k.P.scr === 'son'"); kontrol('Canı Kaldı' in pg.inner_text('.ptK h2'), 'kaybetme ekranı'); pg.click('[data-kr=kupa]'); kontrol(pg.evaluate("document.querySelectorAll('.kpL > div').length === KRCOyun.T[KRCOyun._k.P.g].length"), 'kupa penceresi'); pg.keyboard.press('Escape'); pg.click('[data-kr=don]'); pg.wait_for_function("!document.querySelector('.oyPlay')")
+    elif mod == 'macera':
+        pg.set_default_timeout(15000); kontrol = lambda k, ad: None if k else hata.append(ad)
+        pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js')); r = pg.evaluate('n => gunKontrol(n)', int(os.environ.get('ADET', 40))); hata += r['hata']; print('günün soruları', r['top'], 'şıklara dağılım', r['dag'], 'iki hafta içinde yinelenen', r['yinelenen'])
+        kontrol(r['top'] > 0 and r['yinelenen'] < r['top'] * 0.05, f"günün soruları çok yineleniyor {r['yinelenen']}"); kontrol(max(r['dag']) < sum(r['dag']) * 0.34, f"doğru cevap hep aynı yerde {r['dag']}")
+        KUR = "k => { const O = KRCOyun, s = O.kayit(), e = document.getElementById('L'); O.close(); Object.keys(s).forEach(x => delete s[x]); Object.assign(s, { s: {}, mute: 1 }, k); O.kaydet(); e.className = 'oyWrap'; O._t.setGrade(k.g || 5); O.mount(e); }"
+        AL = "a => a.split('.').reduce((o, k) => (o || {})[k], JSON.parse(localStorage.getItem('krcOyun')))"; al = lambda a: pg.evaluate(AL, a); yazi = lambda s: ' '.join(pg.text_content(s).split())
+        dursun = lambda: pg.wait_for_function("() => document.fonts.status === 'loaded' && !document.querySelector('.hrT').getAnimations().length")
+        # --- harita: bütün oyunlar ve kupalar yerinde mi, üst üste binen ya da adadan taşan var mı, yol düğümlerin ortasından geçiyor mu, karakter sıradaki oyunda mı
+        HRT = """() => { const o = [], O = KRCOyun, H = document.querySelector('.hr'), g = +H.dataset.g, m = r => [r.left + r.width / 2, r.top + r.height / 2], cak = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1, sr = L => L.slice().sort().join();
+          if (sr([...H.querySelectorAll('[data-oy]')].map(e => e.dataset.oy)) !== sr(O.games.filter(x => x.g === g).map(x => x.id))) o.push('haritada eksik ya da fazla oyun'); if ([...H.querySelectorAll('[data-oyp]')].map(e => e.dataset.oyp).join() !== O.T[g].map(t => t.k).join()) o.push('kupa durakları'); if (document.documentElement.scrollWidth > innerWidth + 1) o.push('yana taşma');
+          const K = [...H.querySelectorAll('.hrN')].map(n => ({ n, ad: n.querySelector('b').textContent, r: n.querySelector('.hrI').getBoundingClientRect(), b: n.querySelector('b').getBoundingClientRect() }));
+          K.forEach((a, i) => { K.slice(i + 1).forEach(c => { if (cak(a.r, c.r) || cak(a.b, c.b) || cak(a.b, c.r) || cak(a.r, c.b)) o.push('üst üste: ' + a.ad + ' / ' + c.ad); }); const A = a.n.closest('.hrA').getBoundingClientRect(); if (a.r.left < A.left || a.r.right > A.right || a.b.left < A.left || a.b.right > A.right || a.b.bottom > A.bottom || a.r.width < 50) o.push('adaya sığmıyor: ' + a.ad); });
+          H.querySelectorAll('.hrD').forEach(D => { const d = D.getBoundingClientRect(), N = [...D.querySelectorAll('.hrI')].map(e => m(e.getBoundingClientRect())), y = D.querySelector('.y0'), S = y ? y.getAttribute('d').match(/-?[\\d.]+/g).map(Number) : [], U = [[S[0], S[1]]]; for (let i = 2; i + 5 < S.length; i += 6) U.push([S[i + 4], S[i + 5]]); if (U.length !== N.length || U.some((u, i) => Math.hypot(u[0] + d.left - N[i][0], u[1] + d.top - N[i][1]) > 2)) o.push('yol duraklara uğramıyor: ' + D.parentElement.querySelector('h2').textContent); });
+          const s = H.querySelector('.sira'), z = O.ozet().sira, t = m(H.querySelector('.hrT').getBoundingClientRect()); if ((s ? s.dataset.oy : null) !== (z ? z.id : null)) o.push('sıradaki oyun yanlış'); const q = m((s || [...H.querySelectorAll('.ali')].pop()).querySelector('.hrI').getBoundingClientRect()); if (Math.hypot(t[0] - q[0], t[1] - q[1]) > 62) o.push('karakter sıradaki oyunda değil');
+          const R = document.createRange(), c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Bölen Balonları').width; }; if (w('Poppins, monospace') !== w('monospace')) H.querySelectorAll('b, h2 span').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push('ortasından bölünen kelime ' + m[0]); } }); return o; }"""
+        ilkB = pg.viewport_size
+        for g in (5, 6, 7, 8):
+            pg.evaluate(KUR, {'g': g}); dursun()
+            for w, h in [(320, 568), (375, 667), (430, 900), (844, 390), (1000, 1200)]:
+                pg.set_viewport_size({'width': w, 'height': h}); dursun(); pg.wait_for_timeout(60)
+                for o in pg.evaluate(HRT): hata.append(f'harita {g}. sınıf {w}x{h}: {o}')
+        pg.set_viewport_size(ilkB)
+        # --- haritadan oyuna girip bitirmek: yıldız ve yol boyanır, karakter sıradaki oyuna geçer, yeni açılan süs hemen takılır
+        pg.evaluate(KUR, {'g': 5}); dursun(); ilk = pg.get_attribute('.hrN.sira', 'data-oy'); pg.click('.hrN.sira'); pg.click('.oyLv[data-lv="0"]'); kontrol(pg.query_selector('.krY') is None, 'süs kutusu erken')
+        for _ in range(3000):
+            if pg.evaluate("() => { const T = KRCOyun._t; if (T.scr !== 'play') return 1; if (!T.S.lock) T.S.cur.auto(true); else { const f = document.querySelector('.oyFb.sc'); if (f) (f.querySelector('.btn') || f).click(); } return 0; }"): break
+            pg.wait_for_timeout(15)
+        kontrol('Yeni Fon Açıldı!' in yazi('.krY') and 'Kareli Defter' in yazi('.krY'), 'açılan süs: ' + yazi('.krY')); pg.click('.krY .btn'); kontrol(al('sus.f') == 'kareli' and pg.is_disabled('.krY .btn'), 'açılan süs takılmadı'); bak('oyun sonu')
+        pg.click('.oyEnd [data-o=list]'); pg.wait_for_function("!document.querySelector('.oyPlay')"); dursun(); s = pg.evaluate("i => [document.querySelector(`[data-oy=\"${i}\"] u`).textContent, document.querySelectorAll('.hrY .y1').length, document.querySelector('.hrN.sira').dataset.oy !== i]", ilk); kontrol(s == ['★ 3', 1, True], f'oyundan sonra harita {s}')
+        for o in pg.evaluate(HRT): hata.append('oyundan sonra: ' + o)
+        pg.click('[data-oyv]'); kontrol(pg.evaluate("[document.querySelectorAll('.oyCard[data-oy]').length, !document.querySelector('.hr')]") == [pg.evaluate("KRCOyun.info().n"), True] and al('gr') == 'l', 'liste görünümü'); pg.click('[data-oyv]'); kontrol(pg.query_selector('.hr') is not None and al('gr') == 'h', 'haritaya dönüş')
+        # --- Karakterim: kilitler toplam yıldıza göre, takılan süs haritada ve düelloda görünür, bütün çizimler sağlam
+        k = pg.evaluate("""() => { const K = KRCOyun.krk, o = []; let n = 0; K.HEP.forEach(x => ['tilki', 'panda', 'tavsan', 'robot', 'boynuz'].forEach(k => { const h = K.ciz(Object.assign({}, K.gecerli({}), { k }, { [x.a]: x.k })), d = new DOMParser().parseFromString(h.replace('<svg', '<svg xmlns="http://www.w3.org/2000/svg"'), 'image/svg+xml'); n++; if (/undefined|NaN|null/.test(h) || d.querySelector('parsererror')) o.push(x.a + ':' + x.k); })); return [n, o, K.HEP.length, K.HEP.filter(x => !x.y).length, new Set(K.HEP.map(x => x.ad)).size]; }"""); kontrol(k[0] > 200 and not k[1] and k[2] == k[4], f'süs çizimleri {k}')
+        KRB = """() => { const o = [], R = document.querySelector('.krE'), L = [...R.querySelectorAll('.krI')].map(e => [e.textContent, e.getBoundingClientRect()]); if (R.scrollHeight > R.clientHeight + 1 || R.scrollWidth > R.clientWidth + 1) o.push('taşma'); L.forEach((a, i) => L.slice(i + 1).forEach(b => { if (a[1].left < b[1].right - 1 && b[1].left < a[1].right - 1 && a[1].top < b[1].bottom - 1 && b[1].top < a[1].bottom - 1) o.push('üst üste ' + a[0] + ' / ' + b[0]); })); R.querySelectorAll('.krT button, .krI b').forEach(b => { if (b.scrollWidth > b.clientWidth + 1) o.push('sığmayan yazı ' + b.textContent); }); return o; }"""
+        pg.evaluate(KUR, {'g': 7}); pg.click('[data-oykr]'); acik = 0
+        for a, n in pg.evaluate("KRCOyun.krk.KUTU.map(x => [x[0], Object.keys(x[2]).length + (x[3] ? 1 : 0)])"):
+            pg.click(f'[data-krt={a}]'); s = pg.evaluate("[document.querySelectorAll('.krI').length, document.querySelectorAll('.krI:not(.kl)').length]"); kontrol(s[0] == n, f'{a} kutusunda {s[0]} süs'); acik += s[1]
+            for o in pg.evaluate(KRB): hata.append(f'Karakterim {a}: {o}')
+        kontrol(acik == k[3] + 3, f'yıldızsız açık süs {acik}'); pg.click('[data-krt=k]'); pg.click('[data-krs=aslan]'); kontrol(al('sus') is None and 'daha topla' in yazi('.krP small'), 'kilitli süs takıldı')
+        pg.evaluate(KUR, {'g': 7, 's': {'g7-asansor': [3, 3, 3], 'g7-ikili': [3, 3, 3], 'yok-boyle': [3, 3, 3]}, 'kupa': {'7-s1': 3}, 'gun': {'y': 35}}); kontrol(pg.evaluate("KRCOyun.krk.topla()") == 56 and '★ 56' in yazi('.mcK'), 'yıldız toplamı ' + yazi('.mcK')); pg.click('[data-oykr]'); pg.click('[data-krt=k]'); pg.click('[data-krs=aslan]'); pg.click('[data-krt=s]'); pg.click('[data-krs=kasif]'); kontrol(al('sus.k') == 'aslan' and al('sus.s') == 'kasif' and pg.get_attribute('.krB .krk', 'aria-label') == 'Aslan' and pg.get_attribute('[data-krs=kasif]', 'aria-pressed') == 'true', 'süs takma')
+        pg.click('[data-krs=""]'); kontrol(al('sus.s') == '', 'şapka çıkarma'); pg.click('.krE [data-o=x]'); pg.wait_for_function("!document.querySelector('.oyPlay')"); kontrol([pg.get_attribute(s, 'aria-label') for s in ('.mcK .krk', '.hrT .krk')] == ['Aslan'] * 2, 'süslü karakter haritada'); pg.evaluate("KRCOyun.duello(7, '*')"); kontrol(pg.get_attribute('.dlP.p0 .krk', 'aria-label') == 'Aslan', 'süslü karakter düelloda')
+        # --- Günün 5 Sorusu: yanlış, yarıda bırakma, tekrar açma, gün serisi, gün atlama, başka sınıf, gece yarısı
+        def saat(t): pg.clock.set_fixed_time(t); pg.evaluate("KRCOyun.close(); KRCOyun.mount(document.getElementById('L'))")
+        def coz(ad, yanlis=(), kac=5):
+            for _ in range(kac):
+                i = pg.evaluate("KRCOyun._m.Q.r.c.length"); kontrol(pg.evaluate("[...document.querySelectorAll('.gnD i')].findIndex(e => e.className === 's')") == i, f'{ad}: sıradaki soru işareti'); bak(f'{ad} {i + 1}. soru'); s = pg.evaluate("(() => { const m = KRCOyun._m, s = m.Q.L[m.Q.r.c.length]; return [s.a, s.opts.length]; })()")
+                pg.locator('.gnO .oyOp').nth((s[0] + 1) % s[1] if i in yanlis else s[0]).click(); kontrol(('Doğru!' in yazi('.oyFb')) != (i in yanlis), f'{ad}: {i + 1}. cevap'); kontrol(pg.evaluate(USTUNE) >= 0, f'{ad}: çözüm sorunun üstünde'); pg.click('.oyFb .btn')
+        pg.evaluate(KUR, {'g': 7}); saat('2026-12-24T10:00:00'); kontrol('24' in yazi('.mcT') and 'Sorular hazır' in yazi('.mcG') and '🔥' not in yazi('.mcG'), 'günün kutusu ' + yazi('.mcG'))
+        pg.click('[data-oygun]'); coz('1. gün', (2,)); bak('1. gün sonuç'); kontrol('5 Soruda 4 Doğru' in yazi('.gnR') and '+4 ★' in yazi('.gnR') and '1 Gün' in yazi('.gnH') and pg.locator('.gnH .v').count() == 1 and [al('gun.y'), al('gun.seri')] == [4, 1], 'ilk gün sonucu ' + yazi('.gnR'))
+        kontrol('Yeni' in yazi('.krY'), 'günün sorusuyla süs açılmadı'); pg.click('[data-gn=coz]'); kontrol([pg.locator('.gnC section').count(), pg.locator('.gnC .y').count()] == [5, 1] and pg.evaluate("[...document.querySelectorAll('.gnC .cv')].every((e, i) => { const L = KRCOyun._m.Q.L[i], d = document.createElement('p'); d.innerHTML = 'Cevap: ' + L.opts[L.a]; return d.innerHTML === e.innerHTML; })"), 'çözümler'); kontrol(pg.evaluate("(() => { const p = document.querySelector('.oyPenI'); return p.scrollWidth <= p.clientWidth + 1; })()"), 'çözümler yana taşıyor'); pg.keyboard.press('Escape')
+        pg.click('[data-gn=don]'); pg.wait_for_function("!document.querySelector('.oyPlay')"); kontrol('Bugün 4 doğru' in yazi('.mcG') and '1 gün' in yazi('.mcG'), 'bitince kutu ' + yazi('.mcG')); pg.click('[data-oygun]'); kontrol('kazandın' not in yazi('.gnR') and al('gun.y') == 4 and pg.query_selector('.krY') is None, 'ikinci açılışta yeniden yıldız'); bak('özet')
+        saat('2026-12-25T09:00:00'); kontrol('Sorular hazır' in yazi('.mcG') and '1 gün' in yazi('.mcG'), '2. gün kutusu ' + yazi('.mcG')); pg.click('[data-oygun]'); coz('2. gün', (), 2); pg.click('.gnn [data-o=x]'); pg.wait_for_function("!document.querySelector('.oyPlay')"); kontrol('2 / 5' in yazi('.mcG') and al('gun.y') == 4, 'yarıda bırakma ' + yazi('.mcG')); pg.click('[data-oygun]'); kontrol(pg.evaluate("KRCOyun._m.Q.r.c.length") == 2, 'kaldığı yerden sürmedi'); coz('2. gün', (), 3); kontrol([al('gun.y'), al('gun.seri')] == [9, 2] and '2 Gün' in yazi('.gnH') and pg.locator('.gnn .oyConf').count() == 1, 'ikinci gün ' + yazi('.gnR'))
+        saat('2026-12-26T09:00:00'); kontrol('2 gün' in yazi('.mcG'), 'dünkü seri görünmüyor'); saat('2026-12-27T23:59:00'); kontrol('🔥' not in yazi('.mcG'), 'gün atlanınca seri sürüyor'); pg.click('[data-oygun]'); coz('4. gün', (0, 1), 3); pg.clock.set_fixed_time('2026-12-28T00:01:00'); coz('gece yarısı', (), 2); kontrol([al('gun.son'), al('gun.seri'), al('gun.y')] == ['2026-12-27', 1, 12] and pg.locator('.gnH .v').count() == 3, 'gün atlama ve gece yarısı ' + yazi('.gnR'))
+        saat('2026-12-28T10:00:00'); pg.click('[data-oyg="6"]'); pg.click('[data-oygun]'); coz('6. sınıf'); saat('2026-12-28T11:00:00'); pg.click('[data-oyg="8"]'); kontrol('Sorular hazır' in yazi('.mcG') and '2 gün' in yazi('.mcG'), 'öteki sınıfın kutusu'); pg.click('[data-oygun]'); coz('8. sınıf', (4,)); kontrol([al('gun.seri'), al('gun.y'), al('gun.s.6.d'), al('gun.s.8.d')] == [2, 21, 5, 4], 'aynı gün iki sınıf')
+        for g in (5, 6, 7, 8):   # her sınıfta iki gün daha: sorular ekrana sığıyor mu
+            for t in ('2027-01-04', '2027-02-11'): saat(t + 'T10:00:00'); pg.click(f'[data-oyg="{g}"]'); pg.click('[data-oygun]'); coz(f'{g}. sınıf {t}', (3,)); bak(f'{g}. sınıf {t} sonuç')
+        # aynı gün, başka cihaz (başka ekran, başka geçmiş): aynı sorular
+        AYNI = "() => JSON.stringify([5, 6, 7, 8].map(g => KRCOyun._m.gunSor(g, '2027-03-01').map(s => [s.k, s.q, s.opts, s.a])))"; bir = pg.evaluate(AYNI); pg2 = b.new_context(viewport={'width': 1200, 'height': 800}).new_page(); pg2.route('**/*', lambda r: r.fulfill(status=200, body='')); pg2.route('http://o.test/**', serve); pg2.goto('http://o.test/'); olsun(pg2, '() => window.KRCOyun && !!KRCOyun.gunAc', 'ikinci cihaz', sure=20000); pg2.evaluate("() => { KRCOyun.open('g7-asansor', 1); }"); kontrol(pg2.evaluate(AYNI) == bir and len(bir) > 1000, 'başka cihazda başka sorular'); pg2.close()
     else:
         ids = [x for x in pg.evaluate('KRCOyun.games.map(g => g.id)') if any(x.startswith(o) for o in on)]
         for g in ids:

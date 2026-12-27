@@ -154,16 +154,20 @@ function list(el, keep) {
   const L = O.games.filter(x => x.g === grade), got = sum(L.map(x => starSum(x.id)));
   let h = `<div class="oyGr" role="group" aria-label="Sınıf seç">${[5, 6, 7, 8].map(g => `<button type="button" data-oyg="${g}" aria-pressed="${g === grade}">${g}. sınıf</button>`).join('')}</div>
     <div class="oyGr oyKac" role="group" aria-label="Kaç kişi oynayacak">${[[1, '👤 Tek Kişilik'], [2, '👥 İki Kişilik']].map(([n, a]) => `<button type="button" data-oyk="${n}" aria-pressed="${n === kac}">${a}</button>`).join('')}</div>`;
-  if (kac === 1) h += `<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.T[grade].length} &nbsp; ★ ${got} / ${L.length * 9}</span></p>`; else h += O.ikiliK(grade);
-  if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
-  if (kac === 1) O.T[grade].forEach((t, i) => {
+  const liste = store.gr === 'l'; /* Tek Kişilik: harita (varsayılan) ya da liste */
+  if (kac === 1) h += `${O.ustK(grade)}<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.T[grade].length} &nbsp; ★ ${got} / ${L.length * 9}</span><button type="button" class="oyGor" data-oyv aria-label="${liste ? 'Haritayı göster' : 'Listeyi göster'}">${liste ? '🗺️' : '☰'}</button></p>`; else h += O.ikiliK(grade);
+  if (kac === 1 && !liste) h += O.haritaK(grade);
+  if (kac === 1 && liste) O.T[grade].forEach((t, i) => {
     const G = L.filter(x => x.t === t.k); if (!G.length) return;
     h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${O.patronK(grade, t)}</section>`;
   });
-  el.innerHTML = h;
+  if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
+  el.innerHTML = h; O.haritaC(el);
   if (!el.dataset.oyOn) { el.dataset.oyOn = '1'; el.addEventListener('click', e => {
-    const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]'), k = e.target.closest('[data-oyk]'), p = e.target.closest('[data-oyp]'), d = e.target.closest('[data-oyd]');
+    const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]'), k = e.target.closest('[data-oyk]'), p = e.target.closest('[data-oyp]'), d = e.target.closest('[data-oyd]'), v = e.target.closest('[data-oyv]');
     if (k) { kac = +k.dataset.oyk; store.m = kac; save(); snd.tap(); list(el, true); const y = el.querySelector('[data-oyk][aria-pressed=true]'); if (y) y.focus({ preventScroll: true }); return; }
+    if (v) { store.gr = store.gr === 'l' ? 'h' : 'l'; save(); snd.tap(); list(el, true); const y = el.querySelector('[data-oyv]'); if (y) y.focus({ preventScroll: true }); return; }
+    if (e.target.closest('[data-oygun]')) { O.gunAc(grade); return; } if (e.target.closest('[data-oykr]')) { O.krk.ac(); return; }
     if (p) { O.patron(grade, p.dataset.oyp); return; } if (d) { O.duello(grade, d.dataset.oyd); return; }
     if (a) { grade = +a.dataset.oyg; store.g = grade; save(); list(el); el.scrollTop = 0; if (el.parentElement) el.parentElement.scrollTop = 0; }
     else if (b) open(b.dataset.oy);
@@ -206,7 +210,7 @@ function close() { if (!R) return; if (history.state && history.state.oyun) { tr
 function back() { const w = $q('.oyPen'); if (w) { w.kapat(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} return; } if (ozel) { if (ozel.geri()) { try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); return; } if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
 addEventListener('popstate', () => { if (R) back(); });
 O.ekran = (ad, c, z) => { kur(); stop(); S = null; G = null; ozel = z; scr = 'ozel'; R.className = 'oyPlay no-math'; R.setAttribute('aria-label', ad); R.style.setProperty('--c', c); R.scrollTop = 0; return R; };
-O.kok = () => R; O.kayit = () => store; O.kaydet = save; O.sndBtn = () => sndBtn(); O.pencere = (a, b) => pencere(a, b);
+O.kok = () => R; O.yildiz = starsOf; O.kayit = () => store; O.kaydet = save; O.sndBtn = () => sndBtn(); O.pencere = (a, b) => pencere(a, b);
 /* karşılaşmadan listeye: telefonun geri tuşuyla aynı yol */
 O.cik = () => { if (ozel) ozel.geri = () => false; close(); };
 O.open = open; O.close = () => { if (R) { scr = ''; destroy(); } };
@@ -215,6 +219,7 @@ function onClick(e) {
   const b = e.target.closest('[data-o]'); if (!b) { if (ozel) ozel.tik(e); return; } const a = b.dataset.o;
   if (a === 'x') close(); else if (a === 'lv') { snd.tap(); play(+b.dataset.lv); } else if (a === 'list') { scr = ''; close(); }
   else if (a === 'again') play(S ? S.lv : 0); else if (a === 'intro') intro();
+  else if (a === 'tak') O.krk.tak(b);
   else if (a === 'snd') { store.mute = store.mute ? 0 : 1; save(); b.textContent = store.mute ? '🔇' : '🔊'; b.setAttribute('aria-label', store.mute ? 'Sesi aç' : 'Sesi kapat'); snd.tap(); }
 }
 const sndBtn = () => `<button type="button" class="oyBt oySnd" data-o="snd" aria-label="${store.mute ? 'Sesi aç' : 'Sesi kapat'}">${store.mute ? '🔇' : '🔊'}</button>`;
@@ -222,7 +227,7 @@ function intro() {
   stop(); scr = 'intro'; const st = starsOf(G.id), t = temaOf(G);
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.g}. sınıf · ${t.ad}</span>${sndBtn()}</div>
     <div class="oyIntro"><div class="oyHero"><span class="oyBig" aria-hidden="true">${G.ic}</span><div><h2>${G.ad}</h2><p>${G.konu}</p></div></div>
-      <div class="oyBox"><h3>Nasıl oynanır?</h3><p>${G.nasil}</p></div>
+      <div class="oyBox"><h3>Nasıl Oynanır?</h3><p>${G.nasil}</p></div>
       <div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>
       <div class="oyLvs">${LV.map((l, i) => `<button type="button" class="oyLv" data-o="lv" data-lv="${i}"><b>${l}</b><small>${G.lv[i]}</small><span class="oyS3" role="img" aria-label="${st[i]} yıldız">${'★'.repeat(st[i])}<em>${'★'.repeat(3 - st[i])}</em></span></button>`).join('')}</div>
       ${G.kod ? `<p class="oyKod">${G.kod}</p>` : ''}</div>`;
@@ -267,7 +272,7 @@ function fb(cls, title, msg, btn, cb, auto, ek) {
 }
 /* oyunun üstünde açılan küçük pencere; kapanınca soru ekranı kaldığı gibi durur */
 function pencere(ad, icerik) {
-  const w = document.createElement('div'), alt = ['.oyTop', '.oyMain', '.oyFb'].map(s => $q(s)).filter(Boolean), eski = document.activeElement; w.className = 'oyPen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', ad);
+  const w = document.createElement('div'), alt = ['.oyTop', '.oyMain', '.oyFb', '.ptG', '.dl'].map(s => $q(s)).filter(Boolean), eski = document.activeElement; w.className = 'oyPen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', ad);
   w.innerHTML = `<div class="oyPenI"><div class="oyPenB"><b>${ad}</b><button type="button" class="oyBt" aria-label="Kapat">✕</button></div></div>`; w.firstElementChild.appendChild(icerik);
   w.kapat = () => { w.remove(); alt.forEach(e => { e.inert = false; }); try { eski.focus({ preventScroll: true }); } catch (e) {} };
   w.querySelector('.oyBt').onclick = w.kapat; w.onclick = e => { if (e.target === w) w.kapat(); }; alt.forEach(e => { e.inert = true; }); R.appendChild(w); w.querySelector('.oyBt').focus({ preventScroll: true }); return w;
@@ -283,8 +288,8 @@ function api(tok) {
     part(p) { S.part = p; prog(); },
     key(fn) { S.key = fn; },
     ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
-    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, devam' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); },
-    miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar dene' : 'Sonucu gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
+    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); },
+    miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
     hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
     /* düğme */
     btn(label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn oyGo ' + (cls || ''); b.innerHTML = label; A.tap(b, fn); return b; },
@@ -305,14 +310,14 @@ function api(tok) {
 }
 function hit() { S.lock = true; S.lives--; S.streak = 0; snd.no(); life(); const m = $q('.oyMain'); if (m) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } }
 function finish(win) {
-  stop(); scr = 'end'; const st = win ? S.lives : 0, a = starsOf(G.id), old = a[S.lv]; if (st > old) { a[S.lv] = st; store.s[G.id] = a; save(); }
+  stop(); scr = 'end'; const once = O.krk.topla(), st = win ? S.lives : 0, a = starsOf(G.id), old = a[S.lv]; if (st > old) { a[S.lv] = st; store.s[G.id] = a; save(); }
   const T = win ? st === 3 ? ['Mükemmel!', 'Hiç can kaybetmeden bitirdin.'] : st === 2 ? ['Çok iyi!', 'Yalnızca bir can kaybettin. Üç yıldız için bir daha dene.'] : ['Başardın!', 'Oyunu bitirdin. Bir kez daha oynayıp yıldızını artırabilirsin.'] : ['Canların bitti', 'Olsun, her deneme öğretir. Aşağıdaki hatırlatmaya bak, sonra yeniden dene.'];
   if (win) snd.win(); else snd.end();
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.ad} · ${LV[S.lv]}</span>${sndBtn()}</div>
     <div class="oyIntro oyEnd"><div class="oyRes"><div class="oyStars" role="img" aria-label="${st} yıldız">${[1, 2, 3].map(i => `<span class="${i <= st ? 'sc' : ''}" style="animation-delay:${i * 0.18}s">★</span>`).join('')}</div><h2>${T[0]}</h2><p>${T[1]}</p>
-      <div class="oyNum"><span><b>${S.right}</b><small>doğru</small></span><span><b>${S.pts}</b><small>puan</small></span><span><b>${S.best}</b><small>üst üste</small></span></div></div>
+      <div class="oyNum"><span><b>${S.right}</b><small>doğru</small></span><span><b>${S.pts}</b><small>puan</small></span><span><b>${S.best}</b><small>üst üste</small></span></div></div>${O.krk.susK(once)}
       ${win ? '' : `<div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>`}
-      <div class="oyActs">${win && S.lv < 2 ? `<button type="button" class="btn" data-o="lv" data-lv="${S.lv + 1}">${LV[S.lv + 1]} seviyeye geç</button><button type="button" class="btn sec" data-o="again">Tekrar oyna</button>` : `<button type="button" class="btn" data-o="again">Tekrar oyna</button>`}<button type="button" class="btn sec" data-o="list">Oyunlara dön</button></div></div>
+      <div class="oyActs">${win && S.lv < 2 ? `<button type="button" class="btn" data-o="lv" data-lv="${S.lv + 1}">${LV[S.lv + 1]} Seviyeye Geç</button><button type="button" class="btn sec" data-o="again">Tekrar Oyna</button>` : `<button type="button" class="btn" data-o="again">Tekrar Oyna</button>`}<button type="button" class="btn sec" data-o="list">Oyunlara Dön</button></div></div>
     ${win && st === 3 ? `<div class="oyConf" aria-hidden="true">${range(1, 26).map(i => `<i style="left:${int(2, 98)}%;animation-delay:${int(0, 9) / 10}s;background:${pick(['#E3913B', '#2A8C9C', '#4C9A62', '#D9644A', '#7C6BC4', '#F2C14E'])}"></i>`).join('')}</div>` : ''}`;
   R.scrollTop = 0; const b = $q('.oyActs .btn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
 }

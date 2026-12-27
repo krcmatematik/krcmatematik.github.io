@@ -46,8 +46,8 @@ with sync_playwright() as p:
     assert pg.is_visible('#stuV') and not pg.is_visible('#authV') and 'Zekeriya' in pg.text_content('#sWho'), 'bağlantı hatırlanmadı'
     # öğrenci bağlantısından Oyunlarım: sekme, liste, oyunu aç, bir soru çöz, geri dön
     assert [x.strip() for x in pg.locator('#sTabbar button').all_text_contents()] == ['Programım', 'Kitaplık', 'Koş', 'Oyunlarım'], pg.locator('#sTabbar button').all_text_contents()
-    pg.click('#sTabbar button[data-spage="oyun"]'); pg.wait_for_selector('#sOyunL .oyCard', timeout=15000); dur(pg); pg.screenshot(path='tok_oyun.png')
-    pg.evaluate("document.querySelector('#sOyunL .oyCard').click()"); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play' && !!KRCOyun._t.S.cur", 'oyunun başlaması')
+    pg.click('#sTabbar button[data-spage="oyun"]'); pg.wait_for_selector('#sOyunL [data-oy]', timeout=15000); dur(pg); pg.screenshot(path='tok_oyun.png')
+    pg.evaluate("document.querySelector('#sOyunL [data-oy]').click()"); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play' && !!KRCOyun._t.S.cur", 'oyunun başlaması')
     pg.evaluate("KRCOyun._t.S.cur.auto(true)"); olsun(pg, '() => KRCOyun._t.S.right === 1', 'doğru cevabın sayılması'); assert pg.evaluate("KRCOyun._t.S.right") == 1 and pg.evaluate("KRCOyun._t.S.lives") == 3
     pg.click('.oyPlay [data-o="x"]'); dur(pg); pg.go_back(); pg.wait_for_selector('.oyPlay', state='detached'); assert pg.is_visible('#sOyunL')
     pg.click('#sTabbar button[data-spage="prog"]'); pg.wait_for_selector('#sProg')

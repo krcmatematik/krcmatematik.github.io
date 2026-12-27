@@ -2630,13 +2630,13 @@ function kosCard() {
       ${set}</div>`;
 }
 /* ---------- Oyunlarım: oyun dosyaları (oyun/) yalnızca bu sekme ilk açılınca iner, app.js ile aynı sürüm numarasını taşır ---------- */
-const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi'];
+const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi', 'karakter', 'macera'];
 let oyP = null, oyHazir = false;
 function loadOyun() {
   if (oyP) return oyP;
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0];
   oyP = new Promise((ok, no) => {
-    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.duello) { oyHazir = true; ok(); } else no(); } };
+    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.gunAc) { oyHazir = true; ok(); } else no(); } };
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'oyun/oyun.css' + v; l.onload = bit; l.onerror = no; document.head.appendChild(l);
     OYF.forEach(f => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.async = false; x.onload = bit; x.onerror = no; document.head.appendChild(x); });
   });

@@ -1026,21 +1026,23 @@ with sync_playwright() as p:
         # Oyunlarım: sekme açılınca dosyalar iner, liste gelir, oyun açılır, ✕ ve geri tuşu adım adım döner
         bt = pg.query_selector_all('#tabbar button'); say = [b.text_content().strip() for b in bt if b.is_visible()]; print('sekmeler', say); assert 'Oyunlarım' in say and say.index('Oyunlarım') == 2 and 'Koş' not in say
         assert pg.evaluate("() => !window.KRCOyun"), 'oyun dosyaları sekme açılmadan inmiş'
-        pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#oyL .oyCard', timeout=15000); dur()
-        for g in (5, 6, 7, 8):
-            pg.click('#oyL [data-oyg="%d"]' % g); dur()
-            c = pg.evaluate("() => [document.querySelectorAll('#oyL .oyCard').length, document.querySelectorAll('#oyL .oyTm').length]"); print(g, 'oyun, tema', c); assert c[0] >= 17 and c[1] >= 7
-            bol = pg.evaluate("""() => { const o = [], R = document.createRange(); document.querySelectorAll('#oyL .oyCard b, #oyL .oyCard small, #oyL .oyTm').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push(m[0]); } }); return o; }""")
+        pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#oyL [data-oy]', timeout=15000); dur()
+        for g, liste in [(5, 0), (6, 0), (7, 0), (8, 0), (8, 1), (7, 1), (6, 1), (5, 1), (8, 0)]:   # önce harita, sonra ☰ ile liste
+            if pg.query_selector('#oyL .hr') is None or liste:
+                if bool(liste) == bool(pg.query_selector('#oyL .hr')): pg.click('#oyL [data-oyv]'); dur()
+            pg.click('#oyL [data-oyg="%d"]' % g); dur(); assert bool(pg.query_selector('#oyL .hr')) == (not liste), 'görünüm değişmedi'
+            c = pg.evaluate("() => [document.querySelectorAll('#oyL [data-oy]').length, document.querySelectorAll('#oyL .oyTm').length, document.querySelectorAll('#oyL [data-oyp]').length]"); print(g, 'liste' if liste else 'harita', 'oyun, tema, kupa', c); assert c[0] >= 17 and c[1] >= 7 and c[2] == c[1]
+            bol = pg.evaluate("""() => { const o = [], R = document.createRange(); document.querySelectorAll('#oyL [data-oy] b, #oyL [data-oy] small, #oyL .oyTm, #oyL .mcU, #oyL .oyKac').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push(m[0]); } }); return o; }""")
             pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Bölen Balonları').width; }; return w('Poppins, monospace') !== w('monospace'); }")
             assert not bol or not pop, ('ortasından bölünen kelime', g, bol)   # Poppins yoksa (GitHub) yedek yazı daha geniş, ölçülmez
-            pg.screenshot(path=str(OUT / ('oyun_%d_%dx%d_%s.png' % (g, pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))
+            pg.screenshot(path=str(OUT / ('oyun_%d%s_%dx%d_%s.png' % (g, 'l' if liste else '', pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))
         pg.evaluate("() => { document.querySelector('.oypage').scrollTop = 400; }"); sc = pg.evaluate("() => document.querySelector('.oypage').scrollTop")
         pg.evaluate("() => document.querySelector('[data-oy=\"g8-kapat\"]').click()"); dur(); assert pg.evaluate("() => KRCOyun._t.scr") == 'intro'
         pg.click('.oyLv[data-lv="0"]'); dur(); assert pg.evaluate("() => KRCOyun._t.scr") == 'play'
         pg.click('.oyPlay [data-o="x"]'); dur(); assert pg.evaluate("() => KRCOyun._t.scr") == 'intro'
         pg.go_back(); dur(); assert pg.query_selector('.oyPlay') is None and pg.is_visible('#oyL')
         assert abs(pg.evaluate("() => document.querySelector('.oypage').scrollTop") - sc) < 3, 'liste yerinden oynadı'
-        pg.click('#tabbar button[data-page="home"]'); dur(); pg.click('#tabbar button[data-page="oyun"]'); dur(); assert pg.query_selector_all('#oyL .oyCard')
+        pg.click('#tabbar button[data-page="home"]'); dur(); pg.click('#tabbar button[data-page="oyun"]'); dur(); assert pg.query_selector_all('#oyL [data-oy]')
         # ana sayfa: son oynanan oyun kartı; dokununca o oyunun girişi açılır
         pg.evaluate(bekle.KUTU, 'oyun'); dur(); t = pg.text_content('#homeV [data-oyac]'); print('son oyun', ' '.join(t.split())); assert 'Üçgeni Kapat' in t and '/9' in t
         pg.screenshot(path=str(OUT / ('sonoyun_%dx%d_%s.png' % (pg.viewport_size['width'], pg.viewport_size['height'], os.environ.get('CS', 'light')))))

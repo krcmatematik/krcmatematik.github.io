@@ -9,7 +9,7 @@ O.tema(8, [
   { k: 'ck', ad: 'Çarpanlar ve Katlar', c: '#C97A22' }, { k: 'us', ad: 'Üslü İfadeler', c: '#D05D44' }, { k: 'kk', ad: 'Kareköklü İfadeler', c: '#BF4F87' }, { k: 'va', ad: 'Veri Analizi', c: '#7566BF' },
   { k: 'ol', ad: 'Basit Olayların Olma Olasılığı', c: '#3D78B8' }, { k: 'ce', ad: 'Cebirsel İfadeler ve Özdeşlikler', c: '#2A8C9C' }, { k: 'dd', ad: 'Doğrusal Denklemler', c: '#46935C' }, { k: 'es', ad: 'Eşitsizlikler', c: '#C97A22' },
   { k: 'uc', ad: 'Üçgenler', c: '#D05D44' }, { k: 'eb', ad: 'Eşlik ve Benzerlik', c: '#BF4F87' }, { k: 'dg', ad: 'Dönüşüm Geometrisi', c: '#3D78B8' }, { k: 'gc', ad: 'Geometrik Cisimler', c: '#46935C' },
-  { k: 'mm', ad: 'Yeni programla gelen konular', c: '#7566BF', tag: 'Maarif' }
+  { k: 'mm', ad: 'Yeni Programla Gelen Konular', c: '#7566BF', tag: 'Maarif' }
 ]);
 
 /* ==== Çarpanlar ve Katlar ==== */

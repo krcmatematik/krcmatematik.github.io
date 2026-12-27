@@ -41,15 +41,15 @@ with sync_playwright() as p:
     pg.screenshot(path='pub_lib.png', full_page=False)
     pg.click('#pubBack'); pg.wait_for_selector('#authV:not([hidden])'); assert not pg.is_visible('#pubV')
     # girişten hesapsız Oyunlarım: liste, oyun, geri tuşu oyundan çıkarır, sonra girişe döner
-    pg.click('#aOyun'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); assert 'oyunlar' in pg.url
-    pg.evaluate("document.querySelector('#oynL .oyCard').click()"); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play'", 'oyunun başlaması'); dur(pg)
+    pg.click('#aOyun'); pg.wait_for_selector('#oynL [data-oy]', timeout=15000); assert 'oyunlar' in pg.url
+    pg.evaluate("document.querySelector('#oynL [data-oy]').click()"); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play'", 'oyunun başlaması'); dur(pg)
     pg.go_back(); dur(pg); assert pg.is_visible('#oynV')
     for _ in range(3):
         if pg.query_selector('.oyPlay'): pg.go_back(); dur(pg)
     assert pg.is_visible('#oynL') and not pg.query_selector('.oyPlay') and not pg.is_visible('#authV')
     pg.go_back(); pg.wait_for_selector('#authV:not([hidden])'); assert 'oyunlar' not in pg.url
-    pg.click('#aOyun'); pg.wait_for_selector('#oynL .oyCard'); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
-    pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL .oyCard', timeout=15000); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
+    pg.click('#aOyun'); pg.wait_for_selector('#oynL [data-oy]'); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
+    pg.goto('http://local.test/?oyunlar'); pg.wait_for_selector('#oynL [data-oy]', timeout=15000); pg.click('#oynBack'); pg.wait_for_selector('#authV:not([hidden])')
     _assets_done = serve_assets(pg) if not globals().get('_sa_pg') else None; globals()['_sa_pg'] = 1
     pg.goto('http://local.test/?kitaplik'); pg.wait_for_selector('#pubV:not([hidden])')
     for g, b in (('?fbclid=PAT01_x&utm_source=ig', ''), ('?fbclid=a&oyunlar', '?oyunlar'), ('?kitaplik&igsh=abc', '?kitaplik')):

@@ -70,7 +70,7 @@ def maymun(p, rol, boyut, tohum=1, adim=25):
         if not pg.url.startswith('http'): break
     br.close(); print(('OK ' if not kotu else 'KÖTÜ ') + 'maymun', rol, boyut, 'tohum', tohum, 'adım', adim, *kotu.values(), sep='\n   ' if kotu else ' '); return list(kotu.values())
 def kaydir(p):
-    T = lambda s: "document.querySelector('%s').click()" % s; kotu = []; oy = [T('#tabbar [data-page=oyun]'), '1', T('#oyL .oyCard')]
+    T = lambda s: "document.querySelector('%s').click()" % s; kotu = []; oy = [T('#tabbar [data-page=oyun]'), '1', T('#oyL [data-oy]')]
     for rol, boyut, ad, hazir in [('misafir_ogretmen', 'tel', s, [KOSAC if s == 'kos' else T('#tabbar [data-page=%s]' % s)]) for s in ('home', 'prog', 'kos', 'oyun', 'notes', 'pay')] + [('bagli_ogrenci', 'tab', s, [T('#sTabbar [data-spage=%s]' % s)]) for s in ('prog', 'notes', 'kos', 'oyun')] + [
             ('misafir_ogretmen', 'tel', 'oyun oynarken', oy + [T('.oyLv')]), ('misafir_ogretmen', 'tab', 'menü', [T('#moreB')]), ('misafir_ogretmen', 'tel', 'saatler', [T('#tabbar [data-page=prog]'), T('#todayV [data-act=hours]')]), ('ziyaretci', 'tel', 'giriş', []), ('kitaplik', 'tel', 'kitaplık', []), ('oyunlar', 'tab', 'oyunlar', []), ('ziyaretci', 'tel', 'talep', [T('#aTal')])]:
         br, pg, hata = roller.ac(p, rol, boyut); cdp = pg.context.new_cdp_session(pg); w, h = roller.BOYUT[boyut]

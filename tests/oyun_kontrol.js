@@ -151,10 +151,25 @@ const KS = {
   gizli: s => { const [l, r] = M(s.fig).replace(/;/g, '').split('='), f = (h, x) => top(h.split('+').map(z => (z.match(/🎁/gu) || []).length * x + (+(/\d+/.exec(z) || [0])[0]))); return K(s.opts.every((h, i) => (f(l, V(M(h))) === f(r, V(M(h)))) === (i === s.a)), M(s.fig) + s.opts); }, dilim: s => { const q = M(s.q), n = say(s.q), c = V(M(s.opts[s.a])); return ES(c, /^Çemberin \(/.test(q) ? 360 * V(/\(.*\)\)/.exec(q)[0]) : /^Çemberin uzunluğu/.test(q) ? 360 * n[1] / n[0] : 360 * n[1] / (3 * n[0] ** 2), q); },
   kutu: s => { const n = say(s.q), c = BS(s); return ES(c, /hacmi kaç/.test(s.q) ? n[0] * n[1] * n[2] : /yüzey alanı kaç/.test(s.q) ? 2 * (n[0] * n[1] + n[0] * n[2] + n[1] * n[2]) : n[1] / n[0], s.q); }, boya: s => { const q = M(s.q), m = /Örnekte (\d+) ölçek (\S+), (\d+) ölçek (\S+) var\. (\d+) ölçek (\S+) için/.exec(q); return ES(BS(s), m[6] === m[2] ? m[5] * m[3] / m[1] : m[5] * m[1] / m[3], q); }
 }; KS.ayna = KS.orta = KS.don;
+/* karşılaşmada ya da Günün 5 Sorusu'nda çıkan seçmeli soru: hata iletisi ya da '' */
+const denetSoru = (s, iki) => {
+  const yz = M(s.q) + ' ' + M(s.fig) + ' ' + s.opts.map(M) + ' ' + M(s.why);
+  if (/undefined|NaN|\[object/.test([s.q, s.fig, s.why].concat(s.opts).join(' '))) return 'bozuk metin ' + yz.slice(0, 120);
+  if (/patlat|eşleştir|dokun|kaydır|sürükle|sırala\b|kutuya|kutusuna|hazırla|yerleştir|göster\.|cevabı yaz/i.test(M(s.q) + ' ' + M(s.fig))) return 'başka oyunun yönergesi: ' + yz.slice(0, 120);
+  if (iki && (s.opts.length > 4 || s.opts.some(o => /<svg/.test(o)))) return 'düelloya uymayan şık';
+  return E.soru(s) || (KS[s.e] ? KS[s.e](s) : '');
+};
+const topluK = f => { const hata = {}, say = { n: 0 }; f((ad, s, ek) => { say.n++; let m = ''; try { m = s ? ek || denetSoru(s, / düello$/.test(ad)) : ek || 'soru yok'; } catch (e) { m = 'denetim: ' + e.message + ' ' + (s && s.k); } if (m) { const k = `${ad} ${s ? s.e + ' ' + s.G.id : ''}`; (hata[k] = hata[k] || [0, m])[0]++; } }); return { say: say.n, hata: Object.keys(hata).map(k => `${k}: ${hata[k][0]}× ${hata[k][1]}`) }; };
 window.karsiKontrol = (adet, tohum) => {
-  const O = window.KRCOyun, hata = {}, dag = [0, 0, 0, 0], fark = {}; let n = 0; O.U.seed(tohum || 1);
-  [5, 6, 7, 8].forEach(g => O.T[g].concat([{ k: '*' }]).forEach(t => [false, true].forEach(iki => { if (t.k === '*' && !iki) return; const ad = `${g}-${t.k}${iki ? ' düello' : ''}`, gorulen = new Set(); for (let i = 0; i < adet; i++) { let m = '', s; try { s = O._k.soruBul(g, t.k, i % 3, iki, new Set()); if (!s) m = 'soru yok'; else { n++; s.kabul(); gorulen.add(s.k); const yz = M(s.q) + ' ' + M(s.fig) + ' ' + s.opts.map(M) + ' ' + M(s.why); if (/undefined|NaN|\[object/.test([s.q, s.fig, s.why].concat(s.opts).join(' '))) m = 'bozuk metin ' + yz.slice(0, 120); else if (/patlat|eşleştir|dokun|kaydır|sürükle|sırala\b|kutuya|kutusuna|hazırla|yerleştir|göster\.|cevabı yaz/i.test(M(s.q) + ' ' + M(s.fig))) m = 'başka oyunun yönergesi: ' + yz.slice(0, 120); else if (iki && (s.opts.length > 4 || s.opts.some(o => /<svg/.test(o)))) m = 'düelloya uymayan şık'; else m = E.soru(s) || (KS[s.e] ? KS[s.e](s) : ''); if (s.opts.length === 4) dag[s.a]++; } } catch (e) { m = 'denetim: ' + e.message + ' ' + (s && s.k); } if (m) { const k = `${ad} ${s ? s.e + ' ' + s.G.id : ''}`; (hata[k] = hata[k] || [0, m])[0]++; } } fark[ad] = gorulen.size; })));
-  O.U.seed(null); return { say: n, hata: Object.keys(hata).map(k => `${k}: ${hata[k][0]}× ${hata[k][1]}`), dag, fark };
+  const O = window.KRCOyun, dag = [0, 0, 0, 0], fark = {}; O.U.seed(tohum || 1);
+  const r = topluK(bak => [5, 6, 7, 8].forEach(g => O.T[g].concat([{ k: '*' }]).forEach(t => [false, true].forEach(iki => { if (t.k === '*' && !iki) return; const ad = `${g}-${t.k}${iki ? ' düello' : ''}`, gorulen = new Set(); for (let i = 0; i < adet; i++) { const s = O._k.soruBul(g, t.k, i % 3, iki, new Set()); if (s) { s.kabul(); gorulen.add(s.k); if (s.opts.length === 4) dag[s.a]++; } bak(ad, s); } fark[ad] = gorulen.size; }))));
+  O.U.seed(null); return Object.assign(r, { dag, fark });
+};
+/* Günün 5 Sorusu: gun gün, dört sınıf. Beş ayrı ünite, aynı gün hep aynı sorular, her soru doğru; yinelenen: önceki 14 günde de sorulmuş soru sayısı */
+window.gunKontrol = gun => {
+  const O = window.KRCOyun, m = O._m; let yinelenen = 0, top = 0; const dag = [0, 0, 0, 0], ozet = [];
+  const r = topluK(bak => [5, 6, 7, 8].forEach(g => { const once = []; let t = '2026-12-20'; for (let i = 0; i < gun; i++, t = m.kaydir(t, 1)) { const L = m.gunSor(g, t), a = O.U.rnd(), L2 = m.gunSor(g, t), b = O.U.rnd(), yz = L => JSON.stringify(L.map(s => [s.k, s.q, s.fig, s.opts, s.a, s.why])); if (L.length !== 5) bak(`${g}. sınıf`, null, `${t}: ${L.length} soru`); if (new Set(L.map(s => s.G.t)).size !== 5) bak(`${g}. sınıf`, null, t + ': üniteler yineleniyor'); if (yz(L) !== yz(L2)) bak(`${g}. sınıf`, null, t + ': aynı gün başka soru'); if (a === b) bak(`${g}. sınıf`, null, 'rastgelelik geri dönmedi'); L.forEach(s => { bak(`${g}. sınıf`, s); top++; if (s.opts.length === 4) dag[s.a]++; if (once.some(o => o.includes(s.k))) yinelenen++; }); once.push(L.map(s => s.k)); if (once.length > 14) once.shift(); if (i < 2) ozet.push(yz(L).length + ':' + L.map(s => s.G.id).join()); } }));
+  return Object.assign(r, { dag, yinelenen, top, ozet });
 };
 
 window.oyunKontrol = (on, adet, seed, boz) => {
