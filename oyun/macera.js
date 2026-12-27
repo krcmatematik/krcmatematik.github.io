@@ -27,7 +27,7 @@ let Q = null;
 function gunAc(g) {
   const t = bugun(), R = O.ekran('Günün 5 Sorusu', '#D9644A', { geri: () => false, tus, tik, kapat() { Q = null; } }); R.classList.add('ptn', 'gnn');
   const L = gunSor(g, t), k = oz(L.map(s => s.k).join('|')); let r = bugunku(g); if (!r || (r.c.length < ADET && r.k !== k)) r = { t, k, c: [], d: 0 };
-  Q = { g, t, L, r, ayni: r.k === k, kilit: false }; if (r.c.length >= ADET) gunSon(null); else gunSoru();
+  Q = { g, t, L, r, ayni: r.k === k, kilit: false }; if (r.c.length >= ADET) gunSon(null); else { if (!r.c.length) O.sayac('gun'); gunSoru(); }
 }
 const noktalar = b => `<div class="gnD${b ? ' b' : ''}" role="img" aria-label="${Q.r.c.length} soru çözüldü, ${Q.r.d} doğru">${range(0, ADET - 1).map(i => { const c = Q.r.y && Q.r.y[i]; return `<i class="${c === 1 ? 'd' : c === 0 ? 'y' : i === Q.r.c.length && !Q.kilit ? 's' : ''}">${c === 1 ? '✓' : c === 0 ? '✕' : i + 1}</i>`; }).join('')}</div>`;
 const gunAd = t => `${+t.slice(8)} ${AY[+t.slice(5, 7) - 1]}`;

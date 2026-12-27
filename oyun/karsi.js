@@ -99,7 +99,7 @@ function giris() {
   odak('[data-kr=basla]');
 }
 const odak = s => { const b = O.kok().querySelector(s); if (b) try { b.focus({ preventScroll: true }); } catch (e) {} };
-function basla() { dur(); Object.assign(P, { scr: 'oyun', can: CAN, ben: 3, seri: 0, enS: 0, d: 0, y: 0, n: 0, cik: new Set(), kilit: false });
+function basla() { dur(); O.sayac('patron'); Object.assign(P, { scr: 'oyun', can: CAN, ben: 3, seri: 0, enS: 0, d: 0, y: 0, n: 0, cik: new Set(), kilit: false });
   O.kok().classList.add('oyn'); O.kok().innerHTML = `<div class="ptI" aria-hidden="true"></div>${ust("Ali Hoca'yı Yen", `${P.g}. Sınıf · ${P.T.ad}`)}<div class="ptC" role="img"></div>
     <div class="ptS"><div class="ptBal" role="status" aria-live="polite"></div></div><div class="ptQ"><div class="ptB"><span class="oyLife" role="img"></span><span class="ptR"></span></div><div class="ptX"></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
   laf('bas'); { const S = O.kok().querySelector('.ptS'); P.h = O.hal.sahne(S, 'ben', 'ali', { balon: S.querySelector('.ptBal') }); } durum(); yeniSoru(); }
@@ -153,7 +153,7 @@ function dGiris() {
     <div class="ptK"><p>👆 Resme dokununca simge değişir.</p><p>💪 Doğruyu <b>ilk bulan</b> halatı çeker, puanı alır.</p><p>🧊 Yanlış yapan <b>2 saniye donar</b>.</p><button type="button" class="btn oyGo" data-dl="basla">Başla</button></div></div>`;
   O.kok().querySelectorAll('input').forEach(e => { e.oninput = () => { D.kisi[+e.dataset.ad].ad = e.value; }; });
 }
-function dBasla() {
+function dBasla() { O.sayac('duello');
   const K = O.kayit(); K.du = { ad: D.kisi.map(x => x.ad.trim()), s: D.kisi.map(x => x.s) }; O.kaydet(); if (document.activeElement) document.activeElement.blur(); dDur(); Object.assign(D, { scr: 'say', p: [0, 0], i: 0, cik: new Set(), don: [0, 0], kilit: true, altin: false });
   O.kok().classList.add('dlO'); O.kok().innerHTML = `<div class="dl">${[0, 1].map(i => `<div class="dlY p${i}" data-y="${i}"><div class="dlB"><span class="dlS">${sim(D.kisi[i].s)}</span><b>${esc(adi(i))}</b><em>0</em></div><div class="dlQ"></div></div>`).join('')}<div class="dlC" aria-hidden="true"></div><button type="button" class="dlT" data-dl="menu" aria-label="Duraklat"><span></span></button><div class="dlSay" aria-live="assertive"></div></div>`;
   O.kok().querySelectorAll('.dlY').forEach(y => { y.addEventListener('pointerdown', e => { const b = e.target.closest('.oyOp'); if (b) { e.preventDefault(); dCevap(+y.dataset.y, +b.dataset.i); } else if (D.gec) D.gec(); }); y.addEventListener('click', e => { const b = e.target.closest('.oyOp'); if (b && !e.detail) dCevap(+y.dataset.y, +b.dataset.i); }); });

@@ -216,6 +216,7 @@ addEventListener('popstate', () => { if (R) back(); });
 O.ekran = (ad, c, z) => { kur(); stop(); S = null; G = null; ozel = z; scr = 'ozel'; R.className = 'oyPlay no-math'; R.setAttribute('aria-label', ad); R.style.setProperty('--c', c); R.scrollTop = 0; return R; };
 O.kok = () => R; O.yildiz = starsOf; O.kayit = () => store; O.kaydet = save; O.sndBtn = () => sndBtn(); O.pencere = (a, b) => pencere(a, b);
 /* karşılaşmadan listeye: telefonun geri tuşuyla aynı yol */
+O.sayac = () => {}; /* oyun başlayınca app.js'teki kullanım sayacı: yalnız oyunun adı gider */
 O.cik = () => { if (ozel) ozel.geri = () => false; close(); };
 O.open = open; O.close = () => { if (R) { scr = ''; destroy(); } };
 function onKey(e) { const w = $q('.oyPen'); if (w) { if (e.key === 'Escape') { e.preventDefault(); w.kapat(); } return; } if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (ozel) { ozel.tus(e); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
@@ -240,7 +241,7 @@ function intro() {
 function stop() { if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
 function play(lv) {
   store.last = { id: G.id, ad: G.ad, ic: G.ic, konu: G.konu, g: G.g, c: temaOf(G).c, lv }; save();   /* ana sayfadaki “Son oynadığın” kartı buradan okur */
-  stop(); scr = 'play';
+  stop(); scr = 'play'; O.sayac(G.id);
   S = { g: G, lv, i: 0, n: typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, lives: 3, pts: 0, streak: 0, best: 0, right: 0, keys: new Set(), tok: 0, timers: [], lock: false, part: 0, cur: null, key: null };
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyundan çık">✕</button>
       <div class="oyTrack" role="img" aria-label="İlerleme"><i></i><span class="oyRun" aria-hidden="true">${G.run || '🏃'}</span><span class="oyFin" aria-hidden="true">🏁</span></div>

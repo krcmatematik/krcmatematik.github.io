@@ -656,7 +656,7 @@ document.addEventListener('click', e => {
 /* menü iki sayfa: sık kullanılanlar + Ayarlar */
 function mnSayfa(ayar) {
   $('mnA').hidden = ayar; $('mnB').hidden = !ayar; $('mnG').hidden = !ayar; $('mnT').textContent = ayar ? 'Ayarlar' : 'Menü'; $('who').hidden = ayar;
-  $('icB').hidden = $('hideB').hidden = noPay(); $('silB').hidden = !!(me && me.id === OWNER_ID);
+  $('icB').hidden = $('hideB').hidden = noPay(); $('silB').hidden = !!(me && me.id === OWNER_ID); $('sayB').hidden = !kesSahip();
   $('bilB').querySelector('span').textContent = kesSahip() ? 'Gelen Bildirimler' + (sikYeni() ? ` (${sikYeni()} yeni)` : '') : 'Sorun Bildir';
 }
 $('moreB').onclick = () => { mnSayfa(false); $('menuScrim').classList.add('open'); };
@@ -2636,7 +2636,7 @@ function loadOyun() {
   if (oyP) return oyP;
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0];
   oyP = new Promise((ok, no) => {
-    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.gunAc) { oyHazir = true; ok(); } else no(); } };
+    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.gunAc) { oyHazir = true; KRCOyun.sayac = sayOyun; ok(); } else no(); } };
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'oyun/oyun.css' + v; l.onload = bit; l.onerror = no; document.head.appendChild(l);
     OYF.forEach(f => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.async = false; x.onload = bit; x.onerror = no; document.head.appendChild(x); });
   });
@@ -3310,6 +3310,38 @@ async function sikKarar(id, d) {
   k.gidiyor = false; if (r.error || !r.data) { toast('Kaydedilemedi, tekrar deneyin.'); return; }
   k.status = d; KES = null; buzz(); toast(d === 'kaldirildi' ? 'Yayından kaldırıldı' : 'Kaydedildi'); await sikYukle(); talRozet(); if (TAL && TAL.skl) sikListeCiz();
 }
+/* ---------- kullanım sayacı: gün gün yalnız sayı (kaç cihaz girdi, hangi oyun kaç kez açıldı); ad, hesap, cihaz bilgisi gitmez. "Bugün sayıldı" işareti cihazda durur. Sahibin cihazları sayılmaz */
+const SAY = { ac: (location.hostname === 'krcmatematik.github.io' && !navigator.webdriver) || window.__sayac === true /* deneme */, b: null };
+function sayGun() { const g = ymd(new Date()); if (!SAY.b || SAY.b.g !== g) { let o = null; try { o = JSON.parse(localStorage.getItem('krcSay') || 'null'); } catch (e) {} SAY.b = o && o.g === g && Array.isArray(o.k) ? o : { g, k: [] }; } return SAY.b; }
+function saySahip() { try { if (me && me.id === OWNER_ID) localStorage.setItem('krcSayma', '1'); return localStorage.getItem('krcSayma') === '1'; } catch (e) { return true; } }
+/* L: günde bir kez sayılanlar, H: her seferinde sayılanlar */
+async function sayGonder(L, H = []) {
+  if (!SAY.ac || saySahip() || !sb || navigator.onLine === false) return; const b = sayGun(), y = L.filter(k => !b.k.includes(k)), p = y.concat(H); if (!p.length) return;
+  b.k.push(...y); const yaz = () => { try { localStorage.setItem('krcSay', JSON.stringify(b)); } catch (e) {} }; yaz(); let r; try { r = await sb.rpc('sayac_ekle', { p }); } catch (e) { r = { error: e }; }
+  if (r && r.error) { b.k = b.k.filter(k => !y.includes(k)); yaz(); }
+}
+const sayGir = () => { if (!document.hidden) sayGonder(['kisi'].concat(tokenMode || uiMode === 'student' ? ['ogrenci'] : !me ? [] : isAnon() ? ['misafir'] : uiMode === 'teacher' ? ['ogretmen'] : [])); };
+function sayOyun(id) { sayGonder(['kisi', 'oynayan'], ['oyun', 'o:' + id]); }
+[4000, 20000].forEach(t => setTimeout(sayGir, t)); document.addEventListener('visibilitychange', () => setTimeout(sayGir, 1500));
+/* site sahibi: sayaç ekranı */
+const SYA = { patron: ["Ali Hoca'yı Yen", '⚔️'], duello: ['Düello', '👥'], gun: ['Günün 5 Sorusu', '📅'] };
+function sayAc() { const T = { syc: true, d: null, ciz: sayCiz }; sikPencere(T); loadOyun().then(() => { if (TAL === T || (TAL && TAL.syc)) sayCiz(); }).catch(() => {}); sayYukle(); }
+async function sayYukle() { const T = TAL; let r; try { r = sb ? await sb.rpc('sayac_ozet') : { error: 1 }; } catch (e) { r = { error: e }; } if (TAL !== T || !T.syc) return; T.hata = !!r.error || !r.data; if (!T.hata) T.d = r.data; sayCiz(); }
+function sayCiz() {
+  const T = TAL, d = T.d, y = talEl.querySelector('.tlY'), s = y && T.cizildi ? y.scrollTop : 0; T.cizildi = true;
+  let h = T.hata ? '<div class="blank">Sayılar yüklenemedi. İnternet bağlantınızı kontrol edin.</div>' : '<div class="blank">Yükleniyor…</div>';
+  if (d) {
+    const G = i => { const t = new Date(d.bugun + 'T12:00:00'); t.setDate(t.getDate() - i); return ymd(t); }, al = (g, k) => +((d.gunler[g] || {})[k] || 0), b = k => al(d.bugun, k), ad = g => { const t = new Date(g + 'T12:00:00'); return t.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }); };
+    const gun = Array.from({ length: 7 }, (_, i) => G(i)).filter(g => d.ilk && g >= d.ilk), enb = Math.max(1, ...gun.map(g => al(g, 'kisi'))), bak = Math.max(0, b('kisi') - b('ogretmen') - b('ogrenci') - b('misafir'));
+    const tur = [[b('ogretmen'), 'öğretmen'], [b('ogrenci'), 'öğrenci ya da veli'], [b('misafir'), 'misafir'], [bak, 'hesap açmadan bakan']].filter(x => x[0]).map(x => `${x[0]} ${x[1]}`).join(' · ');
+    h = `<h2>Bugün</h2><div class="syK"><div><b>${b('kisi')}</b><span>kişi girdi</span></div><div><b>${b('oynayan')}</b><span>kişi oynadı</span></div><div><b>${b('oyun')}</b><span>oyun açıldı</span></div></div>${tur ? `<p class="tlA syT">${tur}</p>` : ''}
+      ${gun.length ? `<h2>Son 7 Gün</h2><div class="syG">${gun.map((g, i) => `<div><span>${i ? new Date(g + 'T12:00:00').toLocaleDateString('tr-TR', { weekday: 'long' }) : 'Bugün'}</span><i><u style="width:${Math.round(al(g, 'kisi') / enb * 100)}%"></u></i><b>${al(g, 'kisi')} kişi</b><small>${al(g, 'oyun')} oyun</small></div>`).join('')}</div>` : ''}
+      ${d.oyunlar.length ? `<h2>En Çok Oynananlar</h2><p class="tlA">Son 7 gün</p><ol class="syO">${d.oyunlar.map(([id, n]) => { const o = window.KRCOyun && KRCOyun.byId && KRCOyun.byId[id], a = SYA[id] || (o ? [o.ad, o.ic, o.g] : [id, '🎮']); return `<li><i aria-hidden="true">${esc(a[1])}</i><span>${esc(a[0])}${a[2] ? `<small>${a[2]}. sınıf</small>` : ''}</span><b>${n}</b></li>`; }).join('')}</ol>` : ''}
+      <h2>Kayıtlı Hesap</h2><p class="syH"><b>${d.hesap}</b> hesap${d.yeni ? `, <b>${d.yeni}</b> tanesi son 7 günde açıldı` : ''}</p>
+      <p class="tlA syT">${d.ilk ? `Sayım ${ad(d.ilk)} günü başladı. ` : 'Henüz sayılan giriş yok. '}Sizin girdiğiniz cihazlar sayılmaz. Bir kişi iki cihazdan girerse iki sayılır. İsim tutulmaz.</p>`;
+  }
+  talEl.innerHTML = `<div class="tlK gn">${tlUst('Kullanım Sayacı')}<div class="tlY">${h}</div></div>`; talEl.querySelector('.tlY').scrollTop = s;
+}
 /* hesabı ve ona bağlı her şeyi sil */
 function silAc() { if (!me || tokenMode || me.id === OWNER_ID) return; sikPencere({ sil: true, ciz: silCiz }); }
 function silCiz() {
@@ -3332,7 +3364,7 @@ async function silYap(b) {
   } catch (e) { T.gidiyor = false; if (TAL === T) { b.disabled = false; b.textContent = 'Hesabımı Kalıcı Olarak Sil'; E.textContent = 'Silinemedi. İnternet bağlantınızı kontrol edip tekrar deneyin.'; } return; }
   userOut = true; talSon(); toast('Hesabınız silindi'); try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {}
 }
-$('bilB').onclick = () => { if (kesSahip()) sikListe(); else sikAc({ kind: 'sorun' }); };
+$('sayB').onclick = sayAc; $('bilB').onclick = () => { if (kesSahip()) sikListe(); else sikAc({ kind: 'sorun' }); };
 $('silB').onclick = silAc; $('sSil').onclick = silAc; $('sBil').onclick = () => sikAc({ kind: 'sorun' });
 document.addEventListener('click', e => { if (e.target.closest('[data-sikler]')) sikListe(); });
 talEl.addEventListener('input', e => { if (!TAL) return; if (e.target.id === 'skNot' && TAL.sik) TAL.v.not = e.target.value; else if (e.target.id === 'skOnay') talEl.querySelector('[data-sksil]').disabled = !silOnay(e.target.value); });
