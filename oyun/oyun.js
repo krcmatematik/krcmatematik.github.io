@@ -101,7 +101,9 @@ const GKEY = 'krcGor', GMAX = 160, GSEV = 60;
 let gor = (() => { try { const o = JSON.parse(localStorage.getItem(GKEY) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } })();
 const kisa = s => { let h = 5381; s = String(s); for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
 const gorL = () => { const L = S && S.g ? gor[S.g.id + '/' + S.lv] : null; return Array.isArray(L) ? L : []; };
-const gorE = k => { const a = S.g.id + '/' + S.lv, h = kisa(k), L = gorL().filter(x => x !== h); L.push(h); delete gor[a]; gor[a] = L.slice(-GMAX); const K = Object.keys(gor); K.slice(0, Math.max(0, K.length - GSEV)).forEach(x => { delete gor[x]; }); try { localStorage.setItem(GKEY, JSON.stringify(gor)); } catch (e) {} };
+const gorE = (k, b) => { const a = b || S.g.id + '/' + S.lv, h = kisa(k), L = (Array.isArray(gor[a]) ? gor[a] : []).filter(x => x !== h); L.push(h); delete gor[a]; gor[a] = L.slice(-GMAX); const K = Object.keys(gor); K.slice(0, Math.max(0, K.length - GSEV)).forEach(x => { delete gor[x]; }); try { localStorage.setItem(GKEY, JSON.stringify(gor)); } catch (e) {} };
+/* oyun dışı kullanım (karsi.js): a anahtarlı listede sorunun yeri (−1: hiç sorulmadı) ve ekleme */
+O.gor = { yer: (a, k) => (Array.isArray(gor[a]) ? gor[a] : []).indexOf(kisa(k)), ekle: (a, k) => gorE(k, a) };
 /* hazır listeyi karıştırır, daha önce sorulmamışları öne alır; f: soru anahtarı (görevin k'si) */
 const az = (L, f) => { const G0 = gorL(), k = f || (z => Array.isArray(z) ? z[0] : z), P = shuf(L); return G0.length ? P.map((z, i) => [z, G0.indexOf(kisa(k(z))), i]).sort((a, b) => a[1] - b[1] || a[2] - b[2]).map(x => x[0]) : P; };
 
@@ -137,27 +139,32 @@ const snd = {
   end() { [440, 370, 294].forEach((f, i) => tone(f, i * 0.16, 0.26, 'triangle', 0.12)); }
 };
 
+O.snd = snd;
+
 /* ---------- oyun kaydı ---------- */
 O.tema = (g, L) => { O.T[g] = L; };
 O.add = o => { O.games.push(o); O.byId[o.id] = o; };
 const LV = ['Kolay', 'Orta', 'Zor'];
 
 /* ---------- liste ---------- */
-let listEl = null, grade = [5, 6, 7, 8].indexOf(+store.g) >= 0 ? +store.g : 5;
+let listEl = null, kac = store.m === 2 ? 2 : 1, grade = [5, 6, 7, 8].indexOf(+store.g) >= 0 ? +store.g : 5;
 const stars9 = id => { const a = starsOf(id); return `<span class="oySt" role="img" aria-label="${sum(a)} yıldız, en çok 9">${a.map(n => `<i>${'★'.repeat(n)}<em>${'★'.repeat(3 - n)}</em></i>`).join('')}</span>`; };
 function list(el, keep) {
   if (!el) return; listEl = el; const sc = el.scrollTop, sp = el.parentElement ? el.parentElement.scrollTop : 0;
   const L = O.games.filter(x => x.g === grade), got = sum(L.map(x => starSum(x.id)));
   let h = `<div class="oyGr" role="group" aria-label="Sınıf seç">${[5, 6, 7, 8].map(g => `<button type="button" data-oyg="${g}" aria-pressed="${g === grade}">${g}. sınıf</button>`).join('')}</div>
-    <p class="oyInfo"><b>${L.length} oyun</b><span>★ ${got} / ${L.length * 9}</span></p>`;
-  if (grade === 8) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
-  O.T[grade].forEach((t, i) => {
+    <div class="oyGr oyKac" role="group" aria-label="Kaç kişi oynayacak">${[[1, '👤 Tek Kişilik'], [2, '👥 İki Kişilik']].map(([n, a]) => `<button type="button" data-oyk="${n}" aria-pressed="${n === kac}">${a}</button>`).join('')}</div>`;
+  if (kac === 1) h += `<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.T[grade].length} &nbsp; ★ ${got} / ${L.length * 9}</span></p>`; else h += O.ikiliK(grade);
+  if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
+  if (kac === 1) O.T[grade].forEach((t, i) => {
     const G = L.filter(x => x.t === t.k); if (!G.length) return;
-    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div></section>`;
+    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${O.patronK(grade, t)}</section>`;
   });
   el.innerHTML = h;
   if (!el.dataset.oyOn) { el.dataset.oyOn = '1'; el.addEventListener('click', e => {
-    const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]');
+    const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]'), k = e.target.closest('[data-oyk]'), p = e.target.closest('[data-oyp]'), d = e.target.closest('[data-oyd]');
+    if (k) { kac = +k.dataset.oyk; store.m = kac; save(); snd.tap(); list(el, true); const y = el.querySelector('[data-oyk][aria-pressed=true]'); if (y) y.focus({ preventScroll: true }); return; }
+    if (p) { O.patron(grade, p.dataset.oyp); return; } if (d) { O.duello(grade, d.dataset.oyd); return; }
     if (a) { grade = +a.dataset.oyg; store.g = grade; save(); list(el); el.scrollTop = 0; if (el.parentElement) el.parentElement.scrollTop = 0; }
     else if (b) open(b.dataset.oy);
   }); }
@@ -172,8 +179,8 @@ O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade
 /* ---------- oyun ekranı ---------- */
 let R = null, G = null, S = null, scr = '', lastFocus = null;
 const $q = (s, r) => (r || R).querySelector(s);
-function open(id, lv) {
-  G = O.byId[id]; if (!G) return;
+let ozel = null; /* karşılaşma ekranı (karsi.js): { geri, tus, tik, kapat } */
+function kur() {
   if (!R) {
     lastFocus = document.activeElement;
     R = document.createElement('div'); R.className = 'oyPlay no-math'; R.setAttribute('role', 'dialog'); R.setAttribute('aria-modal', 'true');
@@ -181,24 +188,31 @@ function open(id, lv) {
     R.addEventListener('click', onClick); addEventListener('keydown', onKey);
     try { history.pushState({ oyun: 1 }, ''); } catch (e) {}
   }
+}
+function open(id, lv) {
+  G = O.byId[id]; if (!G) return; kur();
   R.setAttribute('aria-label', G.ad); R.style.setProperty('--c', temaOf(G).c);
   if (lv === undefined) intro(); else play(lv);
 }
 const temaOf = g => O.T[g.g].find(t => t.k === g.t) || { c: '#E3913B', ad: '' };
 function destroy() {
-  if (!R) return; stop(); R.remove(); R = null; scr = ''; document.documentElement.classList.remove('oyOpen'); removeEventListener('keydown', onKey);
+  if (!R) return; stop(); if (ozel) { const z = ozel; ozel = null; z.kapat(); } R.remove(); R = null; scr = ''; document.documentElement.classList.remove('oyOpen'); removeEventListener('keydown', onKey);
   if (listEl && listEl.isConnected) list(listEl, true);
   try { if (O.onclose) O.onclose(); } catch (e) {}
   try { const c = listEl && G && listEl.querySelector(`[data-oy="${G.id}"]`); (c || lastFocus) && (c || lastFocus).focus({ preventScroll: true }); } catch (e) {}
 }
 /* ✕ ve telefonun geri tuşu: oyundaysa oyun girişine, girişteyse listeye döner */
 function close() { if (!R) return; if (history.state && history.state.oyun) { try { history.back(); return; } catch (e) {} } back(); }
-function back() { const w = $q('.oyPen'); if (w) { w.kapat(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} return; } if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
+function back() { const w = $q('.oyPen'); if (w) { w.kapat(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} return; } if (ozel) { if (ozel.geri()) { try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); return; } if (scr === 'play') { intro(); try { history.pushState({ oyun: 1 }, ''); } catch (e) {} } else destroy(); }
 addEventListener('popstate', () => { if (R) back(); });
+O.ekran = (ad, c, z) => { kur(); stop(); S = null; G = null; ozel = z; scr = 'ozel'; R.className = 'oyPlay no-math'; R.setAttribute('aria-label', ad); R.style.setProperty('--c', c); R.scrollTop = 0; return R; };
+O.kok = () => R; O.kayit = () => store; O.kaydet = save; O.sndBtn = () => sndBtn(); O.pencere = (a, b) => pencere(a, b);
+/* karşılaşmadan listeye: telefonun geri tuşuyla aynı yol */
+O.cik = () => { if (ozel) ozel.geri = () => false; close(); };
 O.open = open; O.close = () => { if (R) { scr = ''; destroy(); } };
-function onKey(e) { const w = $q('.oyPen'); if (w) { if (e.key === 'Escape') { e.preventDefault(); w.kapat(); } return; } if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
+function onKey(e) { const w = $q('.oyPen'); if (w) { if (e.key === 'Escape') { e.preventDefault(); w.kapat(); } return; } if (e.key === 'Escape') { e.preventDefault(); close(); return; } if (ozel) { ozel.tus(e); return; } if (S && S.key && scr === 'play' && !S.lock) S.key(e); else if (S && S.lock && scr === 'play' && (e.key === 'Enter')) { const b = $q('.oyFb .btn'); if (b && document.activeElement !== b) { e.preventDefault(); b.click(); } } }
 function onClick(e) {
-  const b = e.target.closest('[data-o]'); if (!b) return; const a = b.dataset.o;
+  const b = e.target.closest('[data-o]'); if (!b) { if (ozel) ozel.tik(e); return; } const a = b.dataset.o;
   if (a === 'x') close(); else if (a === 'lv') { snd.tap(); play(+b.dataset.lv); } else if (a === 'list') { scr = ''; close(); }
   else if (a === 'again') play(S ? S.lv : 0); else if (a === 'intro') intro();
   else if (a === 'snd') { store.mute = store.mute ? 0 : 1; save(); b.textContent = store.mute ? '🔇' : '🔊'; b.setAttribute('aria-label', store.mute ? 'Sesi aç' : 'Sesi kapat'); snd.tap(); }

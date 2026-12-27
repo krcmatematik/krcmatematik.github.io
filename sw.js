@@ -1,13 +1,13 @@
 /* KRC Ders Programı: çevrimdışı çalışma ve güncelleme.
    Listelerdeki değerler dosya içeriğinin özetidir, tools/bump.sh yazar. Yeni sürümde değişmeyen dosyalar yeniden indirilmez (eski önbellekten alınır);
    özeti tutmayan (yarım inmiş ya da ara sunucuda eski kalmış) dosya kabul edilmez: güncelleme iptal olur, eski sürüm çalışmayı sürdürür, sonra yeniden denenir. */
-const C = 'krc-ders-v225', DIS = 'krc-buyuk-1';
+const C = 'krc-ders-v226', DIS = 'krc-buyuk-1';
 const TEMEL = {
-  './': '8f5f9c744806648e',
-  'app.css?v=225': '2b459c5121c714a6',
-  'app.js?v=225': '1963b0d181237ffa',
-  'math.js?v=225': '6b5925e8acf2f8e7',
-  'lib/supabase.js?v=225': 'fda9d67f80cce407',
+  './': '4e7eb1eca6d16732',
+  'app.css?v=226': '2b459c5121c714a6',
+  'app.js?v=226': '4b8602d758107f60',
+  'math.js?v=226': '6b5925e8acf2f8e7',
+  'lib/supabase.js?v=226': 'fda9d67f80cce407',
   'lib/poppins-400.woff2': 'c37539249697e521',
   'lib/poppins-500.woff2': '4034195a97c50ff8',
   'lib/poppins-600.woff2': 'f09739f34aeb0fd0',
@@ -18,16 +18,18 @@ const TEMEL = {
 };
 /* sayfa açıldıktan sonra, boşta indirilenler */
 const EK = {
-  'oyun/oyun.css?v=225': '4cbf572fd0cb5087',
-  'oyun/oyun.js?v=225': 'f785609c34c97817',
-  'oyun/motor.js?v=225': '7e85ef7bce45c666',
-  'oyun/motor2.js?v=225': '9e5f6a4623c0607b',
-  'oyun/motor3.js?v=225': '3bd1efe84020105e',
-  'oyun/sekil.js?v=225': '2541f0603ab5d9c7',
-  'oyun/g5.js?v=225': '3bd7f29a4cb8b4ac',
-  'oyun/g6.js?v=225': '59dcb4c9927fec92',
-  'oyun/g7.js?v=225': 'c0f8945babd84c0c',
-  'oyun/g8.js?v=225': 'c5d0983bd9e5f57b',
+  'oyun/oyun.css?v=226': '13514caf3d7f0a53',
+  'oyun/oyun.js?v=226': '02ccc716b34ee1dc',
+  'oyun/motor.js?v=226': '7e85ef7bce45c666',
+  'oyun/motor2.js?v=226': '9e5f6a4623c0607b',
+  'oyun/motor3.js?v=226': '3bd1efe84020105e',
+  'oyun/sekil.js?v=226': '2541f0603ab5d9c7',
+  'oyun/g5.js?v=226': '3bd7f29a4cb8b4ac',
+  'oyun/g6.js?v=226': '59dcb4c9927fec92',
+  'oyun/g7.js?v=226': 'c0f8945babd84c0c',
+  'oyun/g8.js?v=226': 'c5d0983bd9e5f57b',
+  'oyun/karsi.js?v=226': 'b56b2e4e876a5b3e',
+  'oyun/ali.webp': '14886f9ec5bc1889',
   'giris.mp3': 'a90ea4baa50349b1',
   'icon-192.png': '8950b91de41a1ce9',
   'favicon.png': 'b0031d4f5135d8ba'

@@ -2630,13 +2630,13 @@ function kosCard() {
       ${set}</div>`;
 }
 /* ---------- Oyunlarım: oyun dosyaları (oyun/) yalnızca bu sekme ilk açılınca iner, app.js ile aynı sürüm numarasını taşır ---------- */
-const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8'];
+const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'karsi'];
 let oyP = null, oyHazir = false;
 function loadOyun() {
   if (oyP) return oyP;
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0];
   oyP = new Promise((ok, no) => {
-    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat']) { oyHazir = true; ok(); } else no(); } };
+    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.duello) { oyHazir = true; ok(); } else no(); } };
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'oyun/oyun.css' + v; l.onload = bit; l.onerror = no; document.head.appendChild(l);
     OYF.forEach(f => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.async = false; x.onload = bit; x.onerror = no; document.head.appendChild(x); });
   });
@@ -3442,7 +3442,7 @@ start();
   const IP = {
     notes: () => ({ h: () => ilk('#nFeed > .post > .day') || ilk('#notesL') || ilk('#tabNotes .phead'), b: 'Kitaplık', y: 'Bir <b>sınıfa dokunun</b>, dosyaları açılır; <b>‹ Geri</b> ile dönersiniz.' + (gor($('noteAdd')) ? ' Üstteki <b>+</b> ile kendi dosyanızı ekleyin.' : ' Dosyaya dokununca açılır.') }),
     kos: () => ({ h: () => ilk('.kTimer'), b: 'Koş', y: 'Pomodoro, süre ya da kronometre seçin, <b>Başlat</b>\'a dokunun. LGS ve YKS\'ye kalan gün de bu sayfada.' }),
-    oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı seçin</b>, sonra bir oyuna dokunun. Her oyunda 3 seviye, 3 can var.' }),
+    oyun: () => ({ h: () => ilk('.oyGr'), el: 't', b: 'Oyunlarım', y: 'Önce <b>sınıfı</b>, sonra <b>Tek Kişilik</b> ya da <b>İki Kişilik</b> seçin. Oyunlarda 3 seviye, 3 can var.' }),
     pay: () => ({ h: () => ilk('#payFeed > .post > .day') || ilk('#payFeed') || ilk('#tabPay .blank') || ilk('#tabPay .phead'), b: 'Ödemeler', y: 'Her öğrencinin ders sayısı ve tutarı burada. Ödeme gelince <b>Ödeme al</b>\'a dokunun: sayaç sıfırlanır, tarihi not düşülür.' })
   };
   let R = null, A = [], n = 0, tip = false, zs = [];
