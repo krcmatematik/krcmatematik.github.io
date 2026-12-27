@@ -47,9 +47,10 @@ function gunCevap(n) {
   O.kaydet(); if (ok) snd.ok(); else snd.no();
   R.querySelectorAll('.ptQ .oyOp').forEach((b, k) => { b.disabled = true; b.classList.add(k === s.a ? 'dogru' : k === n ? 'yanlis' : 'sonuk'); }); R.querySelector('.gnD').outerHTML = noktalar();
   const git = () => { if (!Q || Q.r !== r || git.b) return; git.b = 1; if (son) gunSon(once); else gunSoru(); }, w = (s.neden && s.neden[n]) || s.why || '';
-  const f = R.querySelector('.oyFb'); f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${ok ? '✓ Doğru!' : `Doğru Cevap: ${/<svg/.test(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}`}</b>${w ? `<div>${O.bag(w, 26)}</div>` : ''}</div><button type="button" class="btn">${son ? 'Sonucu Gör' : ok ? 'Sıradaki Soru' : 'Anladım, Devam'}</button></div>`; f.className = 'oyFb sc ' + (ok ? 'good' : 'bad');
+  const ac = () => { const f = R.querySelector('.oyFb'); if (!Q || Q.r !== r || !f) return; f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${ok ? '✓ Doğru!' : `Doğru Cevap: ${/<svg/.test(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}`}</b>${w ? `<div>${O.bag(w, 26)}</div>` : ''}</div><button type="button" class="btn">${son ? 'Sonucu Gör' : ok ? 'Sıradaki Soru' : 'Anladım, Devam'}</button></div>`; f.className = 'oyFb sc ' + (ok ? 'good' : 'bad');
   if (innerHeight > innerWidth) { R.classList.add('ak'); if (R.scrollHeight > R.clientHeight + 1 || R.querySelector('.ptQ').offsetHeight > R.querySelector('.gnO').clientHeight + 1) R.classList.remove('ak'); }   /* dikey ekranda yer varsa çözüm kartın altında durur */
-  const b = f.querySelector('.btn'); b.onclick = git; try { b.focus({ preventScroll: true }); } catch (e) {}
+  const b = f.querySelector('.btn'); b.onclick = git; try { b.focus({ preventScroll: true }); } catch (e) {} };
+  if (!ok && O.sunger) O.sunger(R.querySelector('.ptQ .oyOp.yanlis'), R.querySelector('.ptQ .oyOp.dogru'), ac); else ac();
 }
 const SOZ = [['Olur böyle günler. Çözümlere bak, yarın gel!', 0], ['Fena değil! Çözümlere bir göz at.', 2], ['Güzel! Yarın beşte beş bekliyorum.', 3], ['Az kalsın hepsi! Yarın tamamlarız.', 4], ['Beşte beş! Tam öğrencim!', 5]];
 /* once: bitirmeden önceki yıldız toplamı; null ise daha önce bitirilmiş günün özeti */

@@ -135,6 +135,10 @@ const snd = {
   tap() { tone(520, 0, 0.05, 'triangle', 0.09); },
   pop() { tone(900, 0, 0.09, 'square', 0.06, 240); vib(8); },
   hop() { tone(330, 0, 0.13, 'sine', 0.14, 620); },
+  cek() { tone(150, 0, 0.15, 'triangle', 0.13, 108); tone(196, 0.11, 0.13, 'triangle', 0.09, 128); },
+  sil(k) { tone(k ? 760 : 620, 0, 0.12, 'sine', 0.06, k ? 560 : 840); tone(k ? 1140 : 930, 0.02, 0.09, 'triangle', 0.02, k ? 840 : 1260); },
+  tebes() { [0, 1, 2, 3, 4].forEach(i => tone(1500 + i % 3 * 190, i * 0.09, 0.04, 'triangle', 0.03, 1280)); },
+  plop() { tone(300, 0, 0.17, 'sine', 0.24, 82); tone(430, 0.09, 0.07, 'sine', 0.11, 960); tone(560, 0.18, 0.06, 'sine', 0.09, 1200); tone(390, 0.27, 0.07, 'sine', 0.07, 880); vib(20); },
   win() { [523, 659, 784, 1047].forEach((f, i) => tone(f, i * 0.11, 0.3, 'triangle', 0.16)); vib([20, 40, 20, 40, 60]); },
   end() { [440, 370, 294].forEach((f, i) => tone(f, i * 0.16, 0.26, 'triangle', 0.12)); }
 };
@@ -292,7 +296,7 @@ function api(tok) {
     part(p) { S.part = p; prog(); },
     key(fn) { S.key = fn; },
     ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
-    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); },
+    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; const w = $q('.oyMain .oyOp.yanlis'), d = $q('.oyMain .oyOp.dogru'), s = S, son = () => { if (S === s && s.tok === tok) ac(); }, ac = () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); if (w && d && O.sunger) O.sunger(w, d, son); else ac(); },
     miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
     hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
     /* düğme */

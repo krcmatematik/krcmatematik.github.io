@@ -68,6 +68,9 @@ const gecerli = z => { const o = Object.assign({}, BOS); KUTU.forEach(([a, , L, 
 /* çizim sırası: fon, pelerin, kulak/yele, gövde, takı, baş, yüz süsü, şapka */
 const ciz = (z, cls) => { const t = gecerli(z), K = KR[t.k][2](t), takı = TK[t.t]; return `<svg viewBox="0 0 200 200" class="krk ${cls || ''}" role="img" aria-label="${KR[t.k][0]}">${FN[t.f][2]()}${takı && takı[3] ? takı[3]() : ''}${K[0]}${K[1]}${takı ? takı[2]() : ''}${K[2]}${t.y ? YZ[t.y][2]() : ''}${t.s ? SP[t.s][2]() : ''}</svg>`; };
 
+/* halat çekmede gövde ayrı: yalnız baş, yüz süsü ve şapka */
+const kafa = z => { const t = gecerli(z), K = KR[t.k][2](t); return `<svg viewBox="0 0 200 200" aria-hidden="true">${K[0]}${K[2]}${t.y ? YZ[t.y][2]() : ''}${t.s ? SP[t.s][2]() : ''}</svg>`; };
+
 /* ---------- yıldız toplamı ve kilitler: oyun yıldızları + kupa kalpleri + Günün 5 Sorusu'ndaki doğrular ---------- */
 const topla = () => { const K = O.kayit(); let n = Math.max(0, Math.floor(+(K.gun || {}).y) || 0); Object.keys(K.s || {}).forEach(id => { if (O.byId[id]) n += sum(O.yildiz(id)); }); Object.keys(K.kupa || {}).forEach(a => { n += Math.max(0, Math.min(3, +K.kupa[a] || 0)); }); return n; };
 const HEP = []; KUTU.forEach(([a, , L]) => Object.keys(L).forEach(k => HEP.push({ a, k, ad: L[k][0], y: L[k][1] }))); HEP.sort((x, z) => x.y - z.y);
@@ -99,5 +102,5 @@ function tik(e) {
 /* Oyunlarım sayfasındaki kutu */
 const karK = () => { const n = topla(), s = siradaki(n); return `<button type="button" class="mcK" data-oykr>${ciz(bende())}<span><b>Karakterim</b><small><i>★ ${n}</i>${s ? ` <i>Yeni süse ${s.y - n} ★</i>` : ''}</small></span></button>`; };
 
-O.krk = { KUTU, HEP, ciz, gecerli, bende, topla, susK, tak, karK, ac: karakterim };
+O.krk = { KUTU, HEP, ciz, kafa, gecerli, bende, topla, susK, tak, karK, ac: karakterim };
 })();
