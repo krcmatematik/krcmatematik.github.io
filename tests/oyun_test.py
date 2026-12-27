@@ -185,6 +185,8 @@ with sync_playwright() as p:
             else: s = pg.evaluate("() => { const P = KRCOyun._k.P, h = P.h; return [h.K[0].f, P.ben / 3, h.K[1].f, P.can / 10, h.K.every(k => k.kare < 0 && k.h === 0 && Math.abs(k.d - (h.dMin + h.yol[k.i] * k.f)) < .01)]; }"); kontrol(abs(s[0] - s[1]) < .01 and abs(s[2] - s[3]) < .01 and s[4], f'{ad} halattaki yerler puana uymuyor {s}')
         for sira, (g, k) in enumerate(T):
             dur_ = sira % 2 == 0; pg.emulate_media(reduced_motion='reduce' if dur_ else 'no-preference')
+            # uzun kulak ve şapkalı karakterler de sahneye sığmalı; süslü karakter düelloda da seçilidir
+            pg.evaluate("s => { const K = KRCOyun.kayit(); if (s) K.sus = s; else delete K.sus; }", [{'k': 'tavsan', 's': 'parti'}, None, {'k': 'boynuz'}, None, {'k': 'aslan', 's': 'elmas'}, None][sira % 6])
             pg.evaluate('([g, k]) => KRCOyun.patron(g, k)', [g, k]); bak(f'{g}{k} giriş'); pg.evaluate("document.querySelector('[data-kr=basla]').click()"); y = 0; son = time.time() + 30
             while time.time() < son:
                 s = pg.evaluate("[KRCOyun._k.P.scr, KRCOyun._k.P.kilit, KRCOyun._k.P.n, KRCOyun._k.P.can, KRCOyun._k.P.ben]")
