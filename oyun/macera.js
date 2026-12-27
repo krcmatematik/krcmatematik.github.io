@@ -32,7 +32,6 @@ function gunAc(g) {
 const noktalar = b => `<div class="gnD${b ? ' b' : ''}" role="img" aria-label="${Q.r.c.length} soru çözüldü, ${Q.r.d} doğru">${range(0, ADET - 1).map(i => { const c = Q.r.y && Q.r.y[i]; return `<i class="${c === 1 ? 'd' : c === 0 ? 'y' : i === Q.r.c.length && !Q.kilit ? 's' : ''}">${c === 1 ? '✓' : c === 0 ? '✕' : i + 1}</i>`; }).join('')}</div>`;
 const gunAd = t => `${+t.slice(8)} ${AY[+t.slice(5, 7) - 1]}`;
 function gunSoru() {
-  O.su.bitir(true); O.su.hazirla();
   const R = O.kok(), i = Q.r.c.length, s = Q.L[i], T = O.T[Q.g].find(t => t.k === s.G.t); Q.kilit = false; R.classList.remove('ak'); R.style.setProperty('--c', T.c);
   R.innerHTML = `${S.ust('Günün 5 Sorusu', `${gunAd(Q.t)} · ${Q.g}. Sınıf`)}${noktalar()}<div class="gnO"><div class="ptQ"><p class="gnK">${T.ad}</p><div class="ptX">${S.soruH(s)}</div></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
   const E = R.querySelector('.gnO'), q = R.querySelector('.ptQ'), sg = () => R.scrollHeight <= R.clientHeight + 1 && q.offsetHeight <= E.clientHeight + 1; let t = false;
@@ -48,14 +47,13 @@ function gunCevap(n) {
   O.kaydet(); if (ok) snd.ok(); else snd.no();
   R.querySelectorAll('.ptQ .oyOp').forEach((b, k) => { b.disabled = true; b.classList.add(k === s.a ? 'dogru' : k === n ? 'yanlis' : 'sonuk'); }); R.querySelector('.gnD').outerHTML = noktalar();
   const git = () => { if (!Q || Q.r !== r || git.b) return; git.b = 1; if (son) gunSon(once); else gunSoru(); }, w = (s.neden && s.neden[n]) || s.why || '';
-  const f = R.querySelector('.oyFb'); f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${ok ? '✓ Doğru!' : `Doğru Cevap: ${/<svg/.test(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}`}</b>${w ? `<div>${O.bag(w)}</div>` : ''}</div><button type="button" class="btn">${son ? 'Sonucu Gör' : ok ? 'Sıradaki Soru' : 'Anladım, Devam'}</button></div>`; f.className = 'oyFb sc ' + (ok ? 'good' : 'bad');
+  const f = R.querySelector('.oyFb'); f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${ok ? '✓ Doğru!' : `Doğru Cevap: ${/<svg/.test(s.opts[s.a]) ? 'yeşil çerçeveli' : s.opts[s.a]}`}</b>${w ? `<div>${O.bag(w, 26)}</div>` : ''}</div><button type="button" class="btn">${son ? 'Sonucu Gör' : ok ? 'Sıradaki Soru' : 'Anladım, Devam'}</button></div>`; f.className = 'oyFb sc ' + (ok ? 'good' : 'bad');
   if (innerHeight > innerWidth) { R.classList.add('ak'); if (R.scrollHeight > R.clientHeight + 1 || R.querySelector('.ptQ').offsetHeight > R.querySelector('.gnO').clientHeight + 1) R.classList.remove('ak'); }   /* dikey ekranda yer varsa çözüm kartın altında durur */
-  const b = f.querySelector('.btn'); b.onclick = git; try { b.focus({ preventScroll: true }); } catch (e) {} if (!ok) O.su.ekran(R, f);
+  const b = f.querySelector('.btn'); b.onclick = git; try { b.focus({ preventScroll: true }); } catch (e) {}
 }
 const SOZ = [['Olur böyle günler. Çözümlere bak, yarın gel!', 0], ['Fena değil! Çözümlere bir göz at.', 2], ['Güzel! Yarın beşte beş bekliyorum.', 3], ['Az kalsın hepsi! Yarın tamamlarız.', 4], ['Beşte beş! Tam öğrencim!', 5]];
 /* once: bitirmeden önceki yıldız toplamı; null ise daha önce bitirilmiş günün özeti */
 function gunSon(once) {
-  O.su.bitir(true);
   const R = O.kok(), r = Q.r, n = seri(), h = hafta(Q.t), G = gun().g || [], yeni = once !== null; R.classList.remove('sik', 'ak'); R.style.setProperty('--c', '#D9644A'); if (yeni) { if (r.d >= 3) snd.win(); else snd.end(); }
   R.innerHTML = `<div class="ptI" aria-hidden="true"></div>${S.ust('Günün 5 Sorusu', `${gunAd(Q.t)} · ${Q.g}. Sınıf`)}<div class="ptG son gnR"><div class="ptBal">${SOZ.filter(x => r.d >= x[1]).pop()[0]}</div>${S.ali('ptA')}
     <div class="ptK">${noktalar(true)}<h2>5 Soruda ${r.d} Doğru</h2><p>${yeni && r.d ? `<b>+${r.d} ★</b> kazandın. ` : ''}Yarın 5 yeni soru var.</p>

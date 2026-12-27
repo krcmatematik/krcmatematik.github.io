@@ -13,7 +13,7 @@ O.H = { el, sim, dc };
 
 /* ---------- görsel + seçenekler ---------- */
 E.soru = (t, A) => {
-  if (t.fig) A.S.innerHTML = /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig) : t.fig; else A.S.classList.add('bos');
+  if (t.fig) A.S.innerHTML = /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig, 0) : t.fig; else A.S.classList.add('bos');
   if (t.start) t.start(A);
   const box = A.opts(t.opts, i => {
     const good = i === t.a; if (t.pick) t.pick(i, A, good);
@@ -140,7 +140,7 @@ E.pizza = (t, A) => {
 
 /* ---------- sıralama merdiveni ---------- */
 E.sirala = (t, A) => {
-  const n = t.cards.length, dir = t.dir || 1, left = t.cards.slice(), st = el('div', t.adim ? 'oyAdim' : 'oyStairs' + (dir < 0 ? ' ters' : '')); if (t.fig) { const f = el('div', 'oyFig', /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig) : t.fig); A.S.classList.add(t.ust ? 'ustte' : 'iki'); A.S.appendChild(f); }
+  const n = t.cards.length, dir = t.dir || 1, left = t.cards.slice(), st = el('div', t.adim ? 'oyAdim' : 'oyStairs' + (dir < 0 ? ' ters' : '')); if (t.fig) { const f = el('div', 'oyFig', /^<div class="oySoz/.test(t.fig) ? O.bag(t.fig, 0) : t.fig); A.S.classList.add(t.ust ? 'ustte' : 'iki'); A.S.appendChild(f); }
   for (let i = 0; i < n; i++) { const d = el('div', 'bs', `<span></span><i style="height:${dir > 0 ? 14 + i * 11 : 14 + (n - 1 - i) * 11}%"></i>`); st.appendChild(d); } A.S.appendChild(st);
   let k = 0; const box = A.opts(t.cards.map(c => c.h), (i, b) => {
     const c = t.cards[i]; if (b.disabled) return; const best = left.reduce((x, y) => (y.v - x.v) * dir < 0 ? y : x);

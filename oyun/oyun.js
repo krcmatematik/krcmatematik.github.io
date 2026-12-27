@@ -123,7 +123,7 @@ let AC = null;
 function tone(f, t0, d, type, v, f2) {
   if (store.mute) return;
   try {
-    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!AC) { AC = new C(); if (O.su) O.su.coz(); } if (AC.state === 'suspended') AC.resume();
+    const C = window.AudioContext || window.webkitAudioContext; if (!C) return; if (!AC) AC = new C(); if (AC.state === 'suspended') AC.resume();
     const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + (t0 || 0); o.type = type || 'sine'; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v || 0.16, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + 0.03);
   } catch (e) {}
@@ -139,7 +139,7 @@ const snd = {
   end() { [440, 370, 294].forEach((f, i) => tone(f, i * 0.16, 0.26, 'triangle', 0.12)); }
 };
 
-O.snd = snd; O.vib = vib; O.ac = () => AC;
+O.snd = snd;
 
 /* ---------- oyun kaydı ---------- */
 O.tema = (g, L) => { O.T[g] = L; };
@@ -233,9 +233,8 @@ function intro() {
       ${G.kod ? `<p class="oyKod">${G.kod}</p>` : ''}</div>`;
   R.scrollTop = 0; const b = $q('.oyLv'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
 }
-function stop() { O.su.bitir(true); if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
+function stop() { if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
 function play(lv) {
-  O.su.hazirla();
   store.last = { id: G.id, ad: G.ad, ic: G.ic, konu: G.konu, g: G.g, c: temaOf(G).c, lv }; save();   /* ana sayfadaki “Son oynadığın” kartı buradan okur */
   stop(); scr = 'play';
   S = { g: G, lv, i: 0, n: typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, lives: 3, pts: 0, streak: 0, best: 0, right: 0, keys: new Set(), tok: 0, timers: [], lock: false, part: 0, cur: null, key: null };
@@ -259,18 +258,21 @@ function next() {
   S.cur = O.E[t.e || G.e](t, api(S.tok)) || {};
 }
 /* sayı ile birimi satır sonunda ayrılmasın */
-const bag = h => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0');
+/* satır sonu: sayı ile birimi ayrılmaz, işlem işareti satır başına düşmez (“− 135°” eksi 135 diye okunmasın), en çok n karakterlik işlem hiç bölünmez.
+   “|” (\u2060) ve kesirden (.bt) sonra bölünmez boşluk tek başına yetmiyor */
+const ISR = '(?:[−+·×÷=≈≤≥]|&lt;|&gt;)', SAYI = `[^\\s<>&]+(?:\u00A0(?!${ISR} )[^\\s<>&]+)*(?:</b>)?`, KSR = '<span class="fr"[^>]*>(?:<u>−</u>)?<span><i>[^<]*</i><i>[^<]*</i></span></span>';
+const ISRB = new RegExp(`<[^>]*>| (${ISR}) `, 'g'), ISLEM = new RegExp(`<[^>]*>|${SAYI}(?:\u00A0${ISR} (?:<b>)?${SAYI})+`, 'g'), KSRB = new RegExp(`(?:<b>${KSR}</b>|<span class="mx">[^<]*${KSR}</span>|${KSR}|<span class="oa">[^<]*</span>)\u00A0${ISR}`, 'g');
+const bag = (h, n = 18) => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0').replace(ISRB, (m, o, y, s) => o ? (s[y - 1] === '|' ? '\u2060' : '') + '\u00A0' + o + ' ' : m).replace(ISLEM, m => m[0] === '<' || m.replace(/<[^>]*>|\u2060/g, '').replace(/&[lg]t;/g, '<').length > n ? m : m.replace(/ /g, '\u00A0')).replace(KSRB, '<span class="bt">$&</span>');
 O.bag = bag;
-function hideFb() { O.su.bitir(); const f = $q('.oyFb'); if (f) { f.className = 'oyFb'; f.innerHTML = ''; } }
+function hideFb() { const f = $q('.oyFb'); if (f) { f.className = 'oyFb'; f.innerHTML = ''; } }
 /* ek: { ad, fn } yanlış cevapta çıkan ikinci düğme (ör. “Açınımı gör”); oyunu ilerletmez */
 function fb(cls, title, msg, btn, cb, auto, ek) {
   const f = $q('.oyFb'); let done = false; const go = () => { if (done) return; done = true; cb(); };
-  f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${title}</b>${msg ? `<div>${bag(msg)}</div>` : ''}</div>${btn ? `<button type="button" class="btn">${btn}</button>` : ''}${ek ? `<button type="button" class="btn sec ekb">${ek.ad}</button>` : ''}</div>`;
+  f.innerHTML = `<div class="oyFbI"><div class="oyFbT"><b>${title}</b>${msg ? `<div>${bag(msg, 26)}</div>` : ''}</div>${btn ? `<button type="button" class="btn">${btn}</button>` : ''}${ek ? `<button type="button" class="btn sec ekb">${ek.ad}</button>` : ''}</div>`;
   f.className = 'oyFb sc ' + cls; const b = f.querySelector('.btn'), s = S, tok = s.tok, safe = () => { if (S === s && s.tok === tok) go(); };
   if (b) { b.onclick = safe; try { b.focus({ preventScroll: true }); } catch (e) {} }
   if (ek) f.querySelector('.ekb').onclick = e => { e.stopPropagation(); if (S === s && s.tok === tok) { snd.tap(); ek.fn(pencere); } };
   if (auto) { f.onclick = safe; later(safe, auto); } else f.onclick = null;
-  if (cls === 'bad') O.su.ekran(R, f);   /* Ali Hoca kutunun arkasından çıkıp su balonu atar (su.js) */
 }
 /* oyunun üstünde açılan küçük pencere; kapanınca soru ekranı kaldığı gibi durur */
 function pencere(ad, icerik) {
@@ -310,7 +312,7 @@ function api(tok) {
   };
   return A;
 }
-function hit() { S.lock = true; S.lives--; S.streak = 0; snd.no(); life(); const m = $q('.oyMain'); if (m && !O.su.canli()) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } }
+function hit() { S.lock = true; S.lives--; S.streak = 0; snd.no(); life(); const m = $q('.oyMain'); if (m) { m.classList.remove('shake'); void m.offsetWidth; m.classList.add('shake'); } }
 function finish(win) {
   stop(); scr = 'end'; const once = O.krk.topla(), st = win ? S.lives : 0, a = starsOf(G.id), old = a[S.lv]; if (st > old) { a[S.lv] = st; store.s[G.id] = a; save(); }
   const T = win ? st === 3 ? ['Mükemmel!', 'Hiç can kaybetmeden bitirdin.'] : st === 2 ? ['Çok iyi!', 'Yalnızca bir can kaybettin. Üç yıldız için bir daha dene.'] : ['Başardın!', 'Oyunu bitirdin. Bir kez daha oynayıp yıldızını artırabilirsin.'] : ['Canların bitti', 'Olsun, her deneme öğretir. Aşağıdaki hatırlatmaya bak, sonra yeniden dene.'];
