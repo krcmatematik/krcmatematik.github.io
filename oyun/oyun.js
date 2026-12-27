@@ -285,6 +285,12 @@ function pencere(ad, icerik) {
   w.kapat = () => { w.remove(); alt.forEach(e => { e.inert = false; }); try { eski.focus({ preventScroll: true }); } catch (e) {} };
   w.querySelector('.oyBt').onclick = w.kapat; w.onclick = e => { if (e.target === w) w.kapat(); }; alt.forEach(e => { e.inert = true; }); R.appendChild(w); w.querySelector('.oyBt').focus({ preventScroll: true }); return w;
 }
+/* yanlış cevapta tahta süngeri: yanlış işaretlenen şık silinir, doğrusu halkaya alınır; şık yoksa öğrencinin yazdığı yazı (SILY) ya da çizdiği yer (SILC, yoksa ortadaki çizim) silinir. Bitince ac() açıklamayı açar */
+const SILY = { kasa: '.oyDig', market: '.oyCart', birim: '.oyVal b', bilim: '.oyBil .bl', makine: '.oyTb .sen', ikili: '.oyHdf', kirici: '.oyHam ~ .btn' }, SILC = { boya: '.oyKv > :last-child', grafik: '.oyChart svg', pasta: '.oyChart svg', pizza: '.oyPz svg' };
+function sil(tok, ac) {
+  const s = S, son = () => { if (S === s && s.tok === tok) ac(); }, m = $q('.oyMain'), hep = q => [...m.querySelectorAll(q)], y = hep('.yanlis'), d = hep('.dogru'), sc = d.some(x => x.classList.contains('sc')) || y.some(x => x.classList.contains('sc')), e = (s.t && s.t.e) || G.e; if (!y.length && !d.length && SILY[e]) y.push(...hep(SILY[e]).slice(0, 1)); const o = SILC[e];
+  if (!O.sunger) return ac(); O.sunger(y, sc || hep('.oySec').length ? d.filter(x => !x.classList.contains('sc')) : d, son, (o && m.querySelector(o)) || m.querySelector('.oyS').firstElementChild);
+}
 const OKT = ['Harika!', 'Süper!', 'Doğru!', 'Aferin!', 'Çok iyi!', 'Bravo!'], NOT = ['Olmadı, birlikte bakalım', 'Az kaldı, şöyle:', 'Tekrar düşünelim'];
 function api(tok) {
   const A = {
@@ -296,8 +302,8 @@ function api(tok) {
     part(p) { S.part = p; prog(); },
     key(fn) { S.key = fn; },
     ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
-    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; const w = $q('.oyMain .oyOp.yanlis'), d = $q('.oyMain .oyOp.dogru'), s = S, son = () => { if (S === s && s.tok === tok) ac(); }, ac = () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek); if (w && d && O.sunger) O.sunger(w, d, son); else ac(); },
-    miss(msg, cb) { if (!A.alive()) return; hit(); fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); S.lock = false; if (cb) cb(); } }); },
+    no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; sil(tok, () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek)); },
+    miss(msg, cb) { if (!A.alive()) return; hit(); sil(tok, () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); if (O.sungerGeri) O.sungerGeri(); S.lock = false; if (cb) cb(); } })); },
     hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
     /* düğme */
     btn(label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn oyGo ' + (cls || ''); b.innerHTML = label; A.tap(b, fn); return b; },

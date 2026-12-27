@@ -91,6 +91,24 @@ with sync_playwright() as p:
             d = pg.evaluate("() => { const s = document.querySelector('.oyS').getBoundingClientRect(), g = [...document.querySelectorAll('.ag,.oyLad p')].map(e => e.getBoundingClientRect()); return [g.every(r => r.left >= s.left - 1 && r.right <= s.right + 1 && r.top >= s.top - 1 && r.bottom <= s.bottom + 1), Math.round(g[0].height)]; }"); print('ağaç', n, uc, d); kontrol(d[0] and d[1] >= 24, f'ağaç sığmıyor {d}'); kontrol(len(set(pg.evaluate("[...document.querySelectorAll('.oyHam button')].map(b => Math.round(b.getBoundingClientRect().top))"))) == 1, 'çekiçler tek sırada değil')
             kontrol(pg.evaluate("() => { const f = document.querySelector('.oyFb').getBoundingClientRect(); return [...document.querySelectorAll('.ag')].every(e => { const r = e.getBoundingClientRect(); return r.bottom <= f.top + 1 || r.left >= f.right - 1; }); }"), 'sonuç kutusu ağacı örtüyor')
             if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/agac{lv}b.png'))
+        # 8. sınıf Çarpan Kırıcı: tek sayıda bir ağaç, EBOB ve EKOK'ta yan yana iki ağaç; iki ağaçtaki eşit asallar ★ alır, sonunda soru gelir
+        for lv in range(3):
+            pg.evaluate("l => { KRCOyun.close(); KRCOyun.open('g8-kirici', l); }", lv); pg.wait_for_selector('.oyHam button'); t = pg.evaluate("KRCOyun._t.S.t"); N = t['n']; k = list(N); kontrol(len(N) == (2 if lv else 1), f'Çarpan Kırıcı {lv}: {N}'); car = []
+            for n in N:
+                c = []; m = n
+                for p in (2, 3, 5, 7):
+                    while m % p == 0: c.append(p); m //= p
+                car.append(c)
+            kot = [p for p in t['ps'] if all(n % p for n in N)]
+            if kot: pg.click(f'.oyHam button[aria-label="{kot[0]} ile böl"]'); pg.wait_for_selector('.oyFb .btn'); kontrol(pg.evaluate("document.querySelectorAll('.agA').length") == 0, 'yanlış çarpanda dallandı (8)'); pg.click('.oyFb .btn'); pg.wait_for_function("!document.querySelector('.oyHam .yanlis')"); dur(pg)
+            while True:
+                p = next((p for p in reversed(t['ps']) if any(x != p and x % p == 0 for x in k)), None)
+                if not p: break
+                pg.click(f'.oyHam button[aria-label="{p} ile böl"]'); k = [x // p if x != p and x % p == 0 else x for x in k]
+            pg.wait_for_selector('.oyMain .oyOp'); dur(pg); ort = [p for p in (2, 3, 5, 7) for _ in range(min(c.count(p) for c in car))] if lv else []
+            s = pg.evaluate("() => { const u = q => [...document.querySelectorAll(q)].map(e => +e.textContent).sort((a, b) => a - b), S = document.querySelector('.oyS').getBoundingClientRect(), g = [...document.querySelectorAll('.ag')].map(e => e.getBoundingClientRect()); return { uc: u('.agA + text'), or: u('.ag.or > .agA + text'), sig: g.every(r => r.left >= S.left - 1 && r.right <= S.right + 1 && r.top >= S.top - 1 && r.bottom <= S.bottom + 1), boy: Math.min(...g.map(r => r.height)), cak: g.some((a, i) => g.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1)) }; }"); print('iki ağaç', N, s)
+            kontrol(s['uc'] == sorted(sum(car, [])), f'8. sınıf ağacı {N}: uçlar {s}'); kontrol(s['or'] == sorted(ort * 2), f'8. sınıf ağacı {N}: ★ {s}'); kontrol(s['sig'] and not s['cak'] and s['boy'] >= 17, f'8. sınıf ağacı {N}: yerleşim {s}')
+            if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/ikiagac{lv}.png'))
         # Bölen Balonları: kolay aynı, orta yavaş, zor en yavaş
         bl = pg.evaluate("() => [0, 1, 2].map(l => { const o = new Set(); let t; for (let k = 0; k < 40; k++) { KRCOyun.close(); KRCOyun.open('g6-balon', l); t = KRCOyun._t.S.t; KRCOyun._t.S.kr.forEach(x => o.add(String(x))); } return [t.sure, t.ara, [...o].sort().join()]; })"); print('balon', bl); kontrol(bl == [[8200, 900, '10,2,5'], [12000, 1600, '3,4,6,9'], [15000, 2100, '29,39,45']], f'balon ayarı {bl}')
         # Penaltı Deneyi: her dokunuşta bir atış; hızlı dokunuşta atış kaybolmaz; bitince soru gelir; ekrana sığar
@@ -139,6 +157,20 @@ with sync_playwright() as p:
         pg.set_viewport_size(ilk)
         for gec in ('dokun', 'tus'):
             s = pg.evaluate(SUN, ['g5-kayip', 0, gec]); print('sünger geçme', gec, round(s['ac'])); kontrol(690 < s['ac'] < 1100 and s['kalan'] == 0 and s.get('halka') and s['ayni'], f'süngeri geçme ({gec}) {s}')
+        # sünger her oyunda çıkar: yanlış işaretlenen yazı silinir, doğrusuna dokunulmaz; "Tekrar Dene"den sonra silinen yazı geri gelir
+        HER = """(id) => new Promise(ok => { const O = KRCOyun, T = O._t; O.close(); O.open(id, 1); let n = 0, t0 = 0, sn = 0, g = 0; const M = e => { const m = getComputedStyle(e).webkitMaskImage; return !!m && m !== 'none'; }, mas = q => [...document.querySelectorAll(q)].filter(e => M(e) || [...e.children].some(M)).length, o = { id };
+          const f = () => { const s = T.S, e = document.querySelector('.sn'), fb = document.querySelector('.oyFb.bad'); if (!s) return ok({ id, hata: 'oyun kapandı' });
+            if (fb) { o.sn = sn; const y = document.querySelectorAll('.oyMain .yanlis').length; o.y = y; o.ym = mas('.oyMain .yanlis'); o.dm = mas('.oyMain .dogru'); o.kal = document.querySelectorAll('.sn').length; const b = fb.querySelector('.btn'); o.tek = b.textContent === 'Tekrar Dene'; b.click(); return setTimeout(() => { o.geri = !mas('.oyMain *'); o.kilit = !!(T.S && T.S.lock); ok(o); }, 60); }
+            if (e) { if (!sn) { sn = performance.now(); const r = e.querySelector('.snS path'); o.alan = !!r; } else if (!g && performance.now() - sn > 420) { g = 1; const z = e.querySelector('.hlA').getBoundingClientRect(); o.kafa = z.left > -z.width * .3 && z.right < innerWidth + z.width * .3 && z.top >= 0; document.querySelector('.oyQ').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); } }
+            else if (!s.lock && n++ < 400) { if (n % 12 === 1) try { s.cur.auto(false); } catch (x) {} } else if (n++ > 900) return ok({ id, hata: 'yanlış cevap olmadı' }); requestAnimationFrame(f); }; f(); })"""
+        KIM = [g for g in pg.evaluate("KRCOyun.games.map(g => g.id)")]; say = {'alan': 0, 'yazi': 0}
+        for id in KIM:
+            s = pg.evaluate(HER, id); kontrol(not s.get('hata') and s['sn'] and s['kafa'] and s['kal'] == 0, f'sünger çıkmadı: {s}'); say['alan' if s.get('alan') else 'yazi'] += 1
+            kontrol(s['dm'] == 0 and s['ym'] >= min(2, s['y']) and s['geri'] and not s['kilit'], f'sünger yanlış yeri sildi ya da yazı geri gelmedi: {s}')
+        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 112 and say['alan'] > 15, f'sünger dağılımı {say}')
+        # dokunmadan sonuna kadar: çizim silinen oyunda da açıklama kendiliğinden açılır
+        for id in ('g5-bahce', 'g8-lazer', 'g5-es', 'g5-kasa'):
+            pg.evaluate("i => { KRCOyun.close(); KRCOyun.open(i, 1); KRCOyun._t.S.cur.auto(false); }", id); pg.wait_for_selector('.sn .hlA', timeout=5000); pg.wait_for_selector('.oyFb.bad', timeout=5000); pg.wait_for_selector('.sn', state='detached', timeout=2000)
         # sürerken oyundan çıkılınca bir şey kalmaz, yeni oyun etkilenmez; hareketi azaltılmış ekranda açıklama hemen açılır
         pg.evaluate("() => { KRCOyun.close(); KRCOyun.open('g5-kayip', 0); KRCOyun._t.S.cur.auto(false); }"); pg.wait_for_selector('.sn .hlA'); pg.evaluate("() => { KRCOyun.close(); KRCOyun.open('g6-asal', 0); }"); pg.wait_for_timeout(2400)   # sürenin sonunda açıklama açılmamalı: beklemek gerekiyor
         kontrol(pg.evaluate("[document.querySelectorAll('.sn').length, document.querySelectorAll('.oyFb.sc').length]") == [0, 0], 'süngerden çıkınca artık kaldı'); pg.emulate_media(reduced_motion='reduce'); s = pg.evaluate(SUN, ['g5-kayip', 0, None]); kontrol(s['ac'] < 200 and s['kalan'] == 0, f'hareket azaltılmışken sünger {s}'); pg.emulate_media(reduced_motion='no-preference')
