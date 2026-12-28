@@ -179,7 +179,9 @@ function list(el, keep) {
   if (keep) { el.scrollTop = sc; if (el.parentElement) el.parentElement.scrollTop = sp; }
   if (O.degis) O.degis();
 }
-O.mount = el => list(el, true);
+/* sekmeye dönüşte hiçbir şey değişmediyse (yıldız, süs, seçim, gün) sayfa yeniden çizilmez; genişlik değişirse yolları macera.js kendisi çizer */
+const izi = () => JSON.stringify(store) + '|' + new Date().toDateString();
+O.mount = el => { if (el === listEl && el.firstElementChild && el._iz === izi()) { if (O.degis) O.degis(); return; } list(el, true); el._iz = izi(); };
 /* seçili sınıfın yıldızları ve sıradaki oyun: önce hiç yıldızı olmayan, hepsi oynandıysa yıldızı eksik ilk oyun (listedeki sırayla) */
 O.ozet = () => { const L = O.games.filter(x => x.g === grade), S = [].concat(...O.T[grade].map(t => L.filter(x => x.t === t.k))), n = S.find(x => !starSum(x.id)) || S.find(x => starSum(x.id) < 9); return { g: grade, s: sum(L.map(x => starSum(x.id))), m: L.length * 9, sira: n ? { id: n.id, ad: n.ad } : null }; };
 O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade, n: L.length, s: sum(L.map(x => starSum(x.id))) }; };
@@ -281,7 +283,7 @@ function fb(cls, title, msg, btn, cb, auto, ek) {
 }
 /* oyunun üstünde açılan küçük pencere; kapanınca soru ekranı kaldığı gibi durur */
 function pencere(ad, icerik) {
-  const w = document.createElement('div'), alt = ['.oyTop', '.oyMain', '.oyFb', '.ptG', '.dl'].map(s => $q(s)).filter(Boolean), eski = document.activeElement; w.className = 'oyPen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', ad);
+  const w = document.createElement('div'), alt = ['.oyTop', '.oyMain', '.oyFb', '.ptG', '.dlz'].map(s => $q(s)).filter(Boolean), eski = document.activeElement; w.className = 'oyPen'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-modal', 'true'); w.setAttribute('aria-label', ad);
   w.innerHTML = `<div class="oyPenI"><div class="oyPenB"><b>${ad}</b><button type="button" class="oyBt" aria-label="Kapat">✕</button></div></div>`; w.firstElementChild.appendChild(icerik);
   w.kapat = () => { w.remove(); alt.forEach(e => { e.inert = false; }); try { eski.focus({ preventScroll: true }); } catch (e) {} };
   w.querySelector('.oyBt').onclick = w.kapat; w.onclick = e => { if (e.target === w) w.kapat(); }; alt.forEach(e => { e.inert = true; }); R.appendChild(w); w.querySelector('.oyBt').focus({ preventScroll: true }); return w;

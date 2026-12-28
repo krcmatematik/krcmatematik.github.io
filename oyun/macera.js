@@ -77,7 +77,7 @@ const SUSU = ['🌴', '🌳', '⛺', '🌻', '🍄', '🌵', '🏔️', '🌲', 
 let eski = null;
 function haritaK(g) {
   const z = O.ozet().sira, sira = z && z.id;
-  return `<div class="hr" data-g="${g}"><svg class="hrS" aria-hidden="true"></svg>${O.T[g].map((t, i) => {
+  return `<div class="hrt" data-g="${g}"><svg class="hrS" aria-hidden="true"></svg>${O.T[g].map((t, i) => {
     const G = O.games.filter(x => x.g === g && x.t === t.k), v = S.kupaV(g, t.k);
     return `<section class="hrA oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="hrD">${G.map(x => { const y = sum(O.yildiz(x.id)); return `<button type="button" class="hrN${y ? ' var' : ''}${y === 9 ? ' tam' : ''}${x.id === sira ? ' sira' : ''}" data-oy="${x.id}" style="--y:${Math.round(y / 9 * 100)}%" aria-label="${x.ad}. ${x.konu}. ${y ? y + ' yıldız' : 'Henüz oynanmadı'}${x.id === sira ? '. Sıradaki oyun' : ''}"><span class="hrI" aria-hidden="true">${x.ic}</span><b>${x.ad}</b>${y ? `<u aria-hidden="true">★ ${y}</u>` : ''}</button>`; }).join('')}<button type="button" class="hrN ali${v ? ' var' : ''}" data-oyp="${t.k}" aria-label="Ali Hoca'yı Yen. ${v ? 'Kupa kazanıldı' : 'Bu ünitenin kupası'}"><span class="hrI" aria-hidden="true"><img src="${S.RESIM}" width="560" height="514" alt="" draggable="false"></span><b>Ali Hoca'yı Yen</b><u aria-hidden="true">${v ? '🏆' : '⚔️'}</u></button></div></section>`; }).join('')}<svg class="hrY" aria-hidden="true"></svg><span class="hrT" aria-hidden="true">${K.ciz(K.bende())}</span></div>`;
 }
@@ -87,16 +87,20 @@ const zar = t => () => { t = (t + 0x6D2B79F5) | 0; let x = Math.imul(t ^ (t >>> 
 const gur = (s, f) => Math.sin(s * .113 + f) * .5 + Math.sin(s * .049 + f * 2.3) * .32 + Math.sin(s * .271 + f * 1.7) * .18;
 
 function haritaC(el) {
-  const H = el && el.querySelector('.hr'); if (!H || !H.clientWidth) return;
+  const H = el && el.querySelector('.hrt'); if (!H || !H.clientWidth) return;
   const A = [...H.querySelectorAll('.hrA')], W = H.clientWidth, tek = W < 296, dar = W < 680, sik = W < 400 && !tek, KY = sik ? 8 : dar ? 9 : 13, RD = sik ? 25 : dar ? 27 : 30, RA = sik ? 30 : dar ? 33 : 37; Object.entries({ tek, dar, sik }).forEach(k => H.classList.toggle(k[0], k[1]));
   /* ---- 1. adalar ve yolun geçeceği duraklar { x, y, n: durak } (adaya göre) */
   const sagda = i => !tek && (i % 4 === 1 || i % 4 === 2); A.forEach((a, i) => { a.style.gridArea = `${(tek ? i : i >> 1) + 1}/${sagda(i) ? 2 : 1}`; });
+  /* tarayıcı her “yaz, sonra ölç”te sayfayı baştan hesaplar: önce hepsi ölçülür, sonra hepsi yazılır */
+  const O1 = A.map(a => a.clientWidth), YN = (i, j) => (j % 2 ? 1 : -1) * (sagda(i) ? -1 : 1), GN = w => { const by = sik ? W < 306 ? 5 : 7 : 10; return dar ? Math.min(62, w / 2 - RD - by) : 74; };
+  A.forEach((a, i) => { const w = O1[i], g = GN(w), N = [...a.querySelector('.hrD').children]; N.forEach((e, j) => { const y = YN(i, j); e.classList.remove('sag', 'sol'); e.classList.add(y < 0 ? 'sag' : 'sol'); e.querySelector('b').style.maxWidth = Math.round(w / 2 + g - (j === N.length - 1 ? RA : RD) - (sik ? 7 : 10)) + 'px'; }); });
   const B = A.map((a, i) => {
-    const h = a.querySelector('h2'), w = a.clientWidth, P = [], p = sik ? 62 : dar ? 66 : 82, by = sik ? W < 306 ? 5 : 7 : 10, g = dar ? Math.min(62, w / 2 - RD - by) : 74, N = [...a.querySelector('.hrD').children]; let t = h.offsetTop + h.offsetHeight + 25 + RD, fz = 0;
-    N.forEach((e, j) => { const y = (j % 2 ? 1 : -1) * (sagda(i) ? -1 : 1), b = e.querySelector('b'); e.classList.remove('sag', 'sol'); e.classList.add(y < 0 ? 'sag' : 'sol'); b.style.maxWidth = Math.round(w / 2 + g - (j === N.length - 1 ? RA : RD) - (sik ? 7 : 10)) + 'px'; const u = Math.max(0, b.offsetHeight / 2 - (dar ? 14.5 : 20)) * (dar ? 1.5 : 2.5); t += (j ? p : 0) + fz + u; fz = u; P.push({ x: w / 2 + y * g, y: t, n: e }); });
-    const boy = t + RA + 17; a.style.height = Math.round(boy) + 'px'; return { a, h, P, w, boy };
+    const h = a.querySelector('h2'), w = O1[i], P = [], p = sik ? 62 : dar ? 66 : 82, g = GN(w), N = [...a.querySelector('.hrD').children]; let t = h.offsetTop + h.offsetHeight + 25 + RD, fz = 0;
+    N.forEach((e, j) => { const y = YN(i, j), b = e.querySelector('b'); const u = Math.max(0, b.offsetHeight / 2 - (dar ? 14.5 : 20)) * (dar ? 1.5 : 2.5); t += (j ? p : 0) + fz + u; fz = u; P.push({ x: w / 2 + y * g, y: t, n: e }); });
+    return { a, h, P, w, boy: t + RA + 17 };
   });
-  const T = []; B.forEach((b, i) => { b.x = b.a.offsetLeft; b.y = b.a.offsetTop; b.P.forEach(p => { p.x += b.x; p.y += b.y; p.i = i; p.r = p.n.classList.contains('ali') ? RA : RD; p.n.style.left = f1(p.x - b.x - p.r) + 'px'; p.n.style.top = f1(p.y - b.y - p.r) + 'px'; p.v = p.n.classList.contains('var'); T.push(p); }); });
+  B.forEach(b => { b.a.style.height = Math.round(b.boy) + 'px'; }); B.forEach(b => { b.x = b.a.offsetLeft; b.y = b.a.offsetTop; });
+  const T = []; B.forEach((b, i) => { b.P.forEach(p => { p.x += b.x; p.y += b.y; p.i = i; p.r = p.n.classList.contains('ali') ? RA : RD; p.n.style.left = f1(p.x - b.x - p.r) + 'px'; p.n.style.top = f1(p.y - b.y - p.r) + 'px'; p.v = p.n.classList.contains('var'); T.push(p); }); });
   /* ---- 2. yolun ekseni: başlığın altından ilk durağa, oradan durak durak aşağı (üçüncü derece parçalar) */
   const Y = []; B.forEach((b, i) => { const q = b.P[0]; let o = { x: q.x + (b.x + b.w / 2 - q.x) * .7, y: b.y + b.h.offsetTop + b.h.offsetHeight - 24 }; b.P.forEach(z => { const m = (z.y - o.y) / 2; Y.push({ p: [o.x, o.y, o.x, o.y + m, z.x, z.y - m, z.x, z.y], v: !!o.v, b: z, i }); o = z; }); });
   /* ---- 3. eksenden örnekler: yer, dikme, baştan uzaklık */
@@ -117,7 +121,8 @@ function haritaC(el) {
   });
   /* ---- 4. boş yerlere süs: yola, durağa, ada, başlığa en uzak nokta aranır */
   const kutu = (x, y, w, h) => ({ x: x + w / 2, y: y + h / 2, a: w / 2, b: h / 2, r: 0 }), uzak = (E, x, y, en) => { let m = 1e9; for (const e of E) { const d = Math.hypot(Math.max(0, Math.abs(x - e.x) - e.a), Math.max(0, Math.abs(y - e.y) - e.b)) - e.r; if (d < m) { m = d; if (m < en) return m; } } return m; };
-  const bul = (E, x0, y0, x1, y1, ad, en) => { let z = null, m = en; for (let y = y0; y <= y1; y += ad) for (let x = x0; x <= x1; x += ad) { const d = Math.min(uzak(E, x, y, m), x - x0 + en + 5, x1 - x + en + 5, y - y0 + en + 5, y1 - y + en + 5); if (d > m + .5) { m = d; z = [x, y]; } } return z; };
+  /* alan ikiye bölüne bölüne aranır: bir parçanın ortası uzaklık d ise o parçadaki hiçbir nokta d + yarı köşegenden iyi olamaz; en iyiyi geçemeyecek parçaya hiç bakılmaz */
+  const bul = (E, x0, y0, x1, y1, ad, en) => { let z = null, m = en; const ara = (x, y, w, h) => { const c = Math.hypot(w, h) / 2, k = Math.min(x - x0, x1 - x, y - y0, y1 - y) + en + 5; if (k + c <= m + .5) return; const d = Math.min(k, uzak(E, x, y, m - c)); if (d > m + .5) { m = d; z = [x, y]; } if (Math.max(w, h) <= ad * 1.5 || d + c <= m + .5) return; if (w > h) { ara(x - w / 4, y, w / 2, h); ara(x + w / 4, y, w / 2, h); } else { ara(x, y - h / 4, w, h / 2); ara(x, y + h / 4, w, h / 2); } }; if (x1 > x0 && y1 > y0) ara((x0 + x1) / 2, (y0 + y1) / 2, x1 - x0, y1 - y0); return z; };
   const yaz = (L, n, z, c) => `<text x="${f1(z[0])}" y="${f1(z[1])}" class="${c}" text-anchor="middle" dominant-baseline="central">${L[n % L.length]}</text>`, YE = S0.filter((p, i) => i % 2 === 0).map(p => ({ x: p.x, y: p.y, a: 0, b: 0, r: KY + 3, i: p.i })); let kara = '', deniz = '', n1 = +H.dataset.g, n2 = 0;
   B.forEach((b, i) => {
     const h = b.h, E = YE.filter(p => p.i === i); E.push(kutu(b.x + h.offsetLeft, b.y + h.offsetTop - 17, h.offsetWidth, h.offsetHeight)); [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(k => E.push({ x: b.x + k[0] * b.w, y: b.y + k[1] * b.boy, a: 0, b: 0, r: dar ? 14 : 24 }));
@@ -135,7 +140,7 @@ function haritaC(el) {
   H.dataset.b = W + 'x' + H.clientHeight; H._yol = { S0, T, B, KY };
 }
 /* genişlik değişince ya da sayfa görünür olunca yollar yeniden çizilir */
-const izle = el => { haritaC(el); if (el.dataset.hrOn) return; el.dataset.hrOn = '1'; const f = () => { const H = el.querySelector('.hr'); if (H && H.dataset.b !== H.clientWidth + 'x' + H.clientHeight) haritaC(el); }; if (window.ResizeObserver) new ResizeObserver(f).observe(el); else addEventListener('resize', f); };
+const izle = el => { haritaC(el); if (el.dataset.hrOn) return; el.dataset.hrOn = '1'; const f = () => { const H = el.querySelector('.hrt'); if (H && H.dataset.b !== H.clientWidth + 'x' + H.clientHeight) haritaC(el); }; if (window.ResizeObserver) new ResizeObserver(f).observe(el); else addEventListener('resize', f); };
 
 O.ustK = g => `<div class="mcU">${K.karK()}${gunK(g)}</div>`; O.haritaK = haritaK; O.haritaC = izle; O.gunAc = gunAc;
 O._m = { gunSor, bugun, kaydir, seri, get Q() { return Q; }, gunCevap };

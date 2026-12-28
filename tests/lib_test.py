@@ -1028,9 +1028,9 @@ with sync_playwright() as p:
         assert pg.evaluate("() => !window.KRCOyun"), 'oyun dosyaları sekme açılmadan inmiş'
         pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#oyL [data-oy]', timeout=15000); dur()
         for g, liste in [(5, 0), (6, 0), (7, 0), (8, 0), (8, 1), (7, 1), (6, 1), (5, 1), (8, 0)]:   # önce harita, sonra ☰ ile liste
-            if pg.query_selector('#oyL .hr') is None or liste:
-                if bool(liste) == bool(pg.query_selector('#oyL .hr')): pg.click('#oyL [data-oyv]'); dur()
-            pg.click('#oyL [data-oyg="%d"]' % g); dur(); assert bool(pg.query_selector('#oyL .hr')) == (not liste), 'görünüm değişmedi'
+            if pg.query_selector('#oyL .hrt') is None or liste:
+                if bool(liste) == bool(pg.query_selector('#oyL .hrt')): pg.click('#oyL [data-oyv]'); dur()
+            pg.click('#oyL [data-oyg="%d"]' % g); dur(); assert bool(pg.query_selector('#oyL .hrt')) == (not liste), 'görünüm değişmedi'
             c = pg.evaluate("() => [document.querySelectorAll('#oyL [data-oy]').length, document.querySelectorAll('#oyL .oyTm').length, document.querySelectorAll('#oyL [data-oyp]').length]"); print(g, 'liste' if liste else 'harita', 'oyun, tema, kupa', c); assert c[0] >= 17 and c[1] >= 7 and c[2] == c[1]
             bol = pg.evaluate("""() => { const o = [], R = document.createRange(); document.querySelectorAll('#oyL [data-oy] b, #oyL [data-oy] small, #oyL .oyTm, #oyL .mcU, #oyL .oyKac').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push(m[0]); } }); return o; }""")
             pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Bölen Balonları').width; }; return w('Poppins, monospace') !== w('monospace'); }")

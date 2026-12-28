@@ -22,7 +22,7 @@ function zemin(W, g, S, c, hw, ada) {
 }
 /* sol, sag: 'ali' | 'ben' | simge. o: { balon: konuşma balonu, ikili: Düello, son: oyunun sonu (kazanan zıplar, yukarıda pay bırakılır) } */
 function sahne(el, sol, sag, o) {
-  o = o || {}; el.classList.add('hl'); const KISI = [sol, sag];
+  o = o || {}; el.classList.add('hlz'); const KISI = [sol, sag];
   el.insertAdjacentHTML('beforeend', `<svg class="hlZ" aria-hidden="true"></svg><div class="hlT" aria-hidden="true"><i class="hlG"></i><i class="hlG"></i><div class="hlI"></div>${KISI.map((s, i) => { const g = s === 'ali' ? 'ali' : i ? '2' : '1'; return `<div class="hlK k${i}${g === 'ali' && !i ? ' ters' : ''}"><div class="hlZp"><div class="hlB"><img src="oyun/hal-${g}.webp" alt="" draggable="false"></div><div class="hlY">${kafa(s)}</div></div></div>`; }).join('')}<div class="hlR"><svg viewBox="0 0 40 52"><path d="M16 14 8 46l8-5 4 8 2-34zM24 14l9 30-8-4-3 8-1-34z"/><rect x="11" y="4" width="18" height="15" rx="6"/></svg></div></div><svg class="hlO" aria-hidden="true"></svg>`);
   const q = s => el.querySelector(s), Z = q('.hlZ'), OZ = q('.hlO'), Tt = q('.hlT'), I = q('.hlI'), Rb = q('.hlR'), G = [...el.querySelectorAll('.hlG')], K = [...el.querySelectorAll('.hlK')].map((e, i) => ({ e, i, b: e.querySelector('.hlB img'), y: e.querySelector('.hlY'), m: e.querySelector('.hlA img'), p: 0, d: 2, h: 0, kare: -1, f: 1 }));
   /* boyundan yukarısı: uzun şapka, kulak ve boynuz da sahneye sığsın */

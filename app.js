@@ -2659,6 +2659,8 @@ function renderOyun() {
   loadOyun().then(() => { KRCOyun.degis = dogruCiz; KRCOyun.mount(el); dogruCiz(); if (!st) feedSize('oFeed'); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-oyt]')) renderOyun(); });
+/* oyunların dosyaları açılıştan sonra, uygulama boştayken arkada hazırlanır; sekmeye dokununca beklenmez */
+addEventListener('load', () => setTimeout(() => { if (oyP || (navigator.connection && navigator.connection.saveData) || navigator.onLine === false) return; bosta(() => loadOyun().then(dogruCiz).catch(() => {})); }, 3500));
 /* ---------- Matematik Çantası ---------- */
 /* Cetvel (Programım): sürgü bakılan günde durur, sürüklenince ya da güne dokununca o gün açılır; noktalar o günün dersleri, yapılanın içi dolu */
 function cetvelCiz() {
