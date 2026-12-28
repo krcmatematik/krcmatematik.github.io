@@ -659,11 +659,15 @@ function mnSayfa(ayar) {
   $('icB').hidden = $('hideB').hidden = noPay(); $('silB').hidden = !!(me && me.id === OWNER_ID); $('sayB').hidden = !kesSahip();
   $('bilB').querySelector('span').textContent = kesSahip() ? 'Gelen Bildirimler' + (sikYeni() ? ` (${sikYeni()} yeni)` : '') : 'Sorun Bildir';
 }
-$('moreB').onclick = () => { mnSayfa(false); $('menuScrim').classList.add('open'); };
+/* çark: dokununca çeyrek tur döner */
+const carkDon = b => { if (!matchMedia('(prefers-reduced-motion:reduce)').matches) try { b.querySelector('svg').animate([{ transform: 'rotate(0deg)' }, { transform: 'rotate(90deg)' }], { duration: 420, easing: 'cubic-bezier(.3,.1,.2,1)' }); } catch (e) {} };
+$('moreB').onclick = () => { carkDon($('moreB')); mnSayfa(false); $('menuScrim').classList.add('open'); };
 $('ayarB').onclick = () => { mnSayfa(true); $('mnG').focus(); }; $('mnG').onclick = () => { mnSayfa(false); $('ayarB').focus(); };
 $('menuX').onclick = () => $('menuScrim').classList.remove('open');
-$('sMore').onclick = () => $('sMnScrim').classList.add('open');
+$('sMore').onclick = () => { carkDon($('sMore')); $('sMnScrim').classList.add('open'); };
 $('sMnScrim').addEventListener('click', e => { if (e.target === $('sMnScrim') || e.target.closest('#sMnX, .ghost')) $('sMnScrim').classList.remove('open'); });
+/* menü #appV'nin dışında olduğundan oradaki dinleyici bu düğmeyi görmez */
+$('menuScrim').querySelector('[data-hours]').onclick = () => openHours();
 $('menuScrim').addEventListener('click', e => { if (e.target === $('menuScrim') || e.target.closest('.menu .ghost:not(.alt)')) $('menuScrim').classList.remove('open'); });
 ['tabNotes', 'tabPay', 'tabHome', 'tabOyun'].forEach(t => $(t).addEventListener('click', e => { const a = e.target.closest('.hb [data-act]'); if (!a) return; if (a.dataset.act === 'avatar') $('meLogo').click(); else if (a.dataset.act === 'brand') $('brandBtn').click(); }));
 $('todayV').addEventListener('click', e => {
@@ -3468,7 +3472,7 @@ start();
       L.push({ h: () => getir('#tFeed .slot:not(.f)') || getir('#tFeed .slot'), el: 't', b: oz ? 'Çalışma ekle' : 'Ders ekle', y: oz ? '<b>Boş saate dokunun</b>, çalışacağınız dersi yazın. Dolu saate dokununca düzenlersiniz.' : '<b>Boş saate dokunun</b>, öğrencinizin adını yazın. Dolu saate dokununca konu ve ödev de girersiniz.' });
       L.push({ h: () => getir('#tFeed .slot.f .mk'), el: 't', b: oz ? 'Çalıştınız mı?' : 'Ders bitince', y: '<i class="turM ok">✓</i> ' + (oz ? 'çalıştım' : 'ders yapıldı') + ' &nbsp; <i class="turM no">✕</i> ' + (oz ? 'telafisini yapacağım' : 'iptal oldu') + (noPay() ? '' : '<br>✓ dersler Ödemeler sayacına kendiliğinden eklenir.') });
     }
-    L.push({ h: () => $('moreB'), el: 't', b: 'Üç nokta', y: 'Profil, gece modu, ayarlar ve <b>çıkış</b> burada. Bu turu da “Nasıl kullanılır?” ile yeniden açabilirsiniz.' });
+    L.push({ h: () => $('moreB'), el: 't', b: 'Çark', y: 'Profil, gece modu, ayarlar ve <b>çıkış</b> burada. Bu turu da “Nasıl kullanılır?” ile yeniden açabilirsiniz.' });
     return L;
   };
   const IP = {

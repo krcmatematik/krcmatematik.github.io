@@ -28,14 +28,14 @@
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=234"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=235"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=234">
+<link rel="stylesheet" href="app.css?v=235">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -167,7 +167,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   <header>
     <button type="button" class="logo pic" id="meLogo" aria-label="Profil fotoğrafınızı değiştirin" title="Profil fotoğrafınızı değiştirin"></button>
     <div class="htxt"><button type="button" class="brand brandBtn" id="brandBtn" title="Başlık yazısını değiştir"><b id="brA">KRC</b> <span id="brB">Matematik</span></button><h1 id="pageT">Ders Programım</h1></div>
-    <button type="button" class="hmore" id="moreB" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    <button type="button" class="hmore" id="moreB" aria-label="Ayarlar"><svg viewBox="0 0 24 24" class="cark"><path d="M9.9 5L10.3 2.2L13.7 2.2L14.1 5L15.5 5.6L17.7 3.9L20.1 6.3L18.4 8.5L19 9.9L21.8 10.3L21.8 13.7L19 14.1L18.4 15.5L20.1 17.7L17.7 20.1L15.5 18.4L14.1 19L13.7 21.8L10.3 21.8L9.9 19L8.5 18.4L6.3 20.1L3.9 17.7L5.6 15.5L5 14.1L2.2 13.7L2.2 10.3L5 9.9L5.6 8.5L3.9 6.3L6.3 3.9L8.5 5.6Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
   </header>
   <div class="msg" id="msg" hidden></div>
   <section id="tabHome" hidden><div id="homeV"></div></section>
@@ -207,7 +207,7 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
   <header>
     <div class="logo" id="sLogo" role="img" aria-label="Öğretmeniniz"></div>
     <div class="htxt"><div class="brand"><b id="sA">KRC</b> <span id="sB">Matematik</span></div><h1 id="sT">Ders Programım</h1></div>
-    <button type="button" class="hmore" id="sMore" aria-label="Menü"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    <button type="button" class="hmore" id="sMore" aria-label="Menü"><svg viewBox="0 0 24 24" class="cark"><path d="M9.9 5L10.3 2.2L13.7 2.2L14.1 5L15.5 5.6L17.7 3.9L20.1 6.3L18.4 8.5L19 9.9L21.8 10.3L21.8 13.7L19 14.1L18.4 15.5L20.1 17.7L17.7 20.1L15.5 18.4L14.1 19L13.7 21.8L10.3 21.8L9.9 19L8.5 18.4L6.3 20.1L3.9 17.7L5.6 15.5L5 14.1L2.2 13.7L2.2 10.3L5 9.9L5.6 8.5L3.9 6.3L6.3 3.9L8.5 5.6Z"/><circle cx="12" cy="12" r="3.1"/></svg></button>
   </header>
   <div class="msg" id="sMsg" hidden></div>
   <section id="sProg">
@@ -442,8 +442,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=234"></script>
-<script defer src="math.js?v=234"></script>
+<script defer src="app.js?v=235"></script>
+<script defer src="math.js?v=235"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

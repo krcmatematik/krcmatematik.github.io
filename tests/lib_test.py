@@ -1005,7 +1005,7 @@ with sync_playwright() as p:
             bas = pg.text_content('.turY b')
             assert r[0] and r[2] < 0.62 and (not r[1] or (os.environ.get('EMPTY') and bas == 'Ders bitince')), 'balon dışarıda, hedefsiz ya da hedefi örtüyor'
             # ışığın ortasında gerçekten anlatılan şey mi var
-            sec = {'Sekmeler': '#tabbar', 'Haftanın günleri': '.day', 'Ders ekle': '.slot', 'Çalışma ekle': '.slot', 'Ders bitince': '.mk', 'Çalıştınız mı?': '.mk', 'Üç nokta': '#moreB'}.get(bas)
+            sec = {'Sekmeler': '#tabbar', 'Haftanın günleri': '.day', 'Ders ekle': '.slot', 'Çalışma ekle': '.slot', 'Ders bitince': '.mk', 'Çalıştınız mı?': '.mk', 'Çark': '#moreB'}.get(bas)
             if sec and not r[1]: assert pg.evaluate("s => { const t = document.querySelector('#tur'), i = t.querySelector('.turI').getBoundingClientRect(); t.style.pointerEvents = 'none'; const k = t.querySelector('.turK'); k.style.pointerEvents = 'none'; const e = document.elementFromPoint((i.left + i.right) / 2, (i.top + i.bottom) / 2); t.style.pointerEvents = k.style.pointerEvents = ''; return !!(e && e.closest(s)); }", sec), ('ışık yanlış yerde', bas)
             pg.click('.turB .btn:not(.sec)'); dur(); assert top < 9
         assert top >= (3 if os.environ.get('EMPTY') else 5) and pg.evaluate("JSON.parse(localStorage.krcTur).d") == 1

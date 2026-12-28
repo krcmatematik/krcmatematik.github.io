@@ -43,8 +43,7 @@ def main():
             elif is_ == 'bosalt' and dolu:
                 g, x = R.choice(dolu); y = k(g, x[0]); J("k => document.querySelector(`#tFeed .post:not(.clone) .slot[data-k=\"${k}\"]`).click()", y); pg.wait_for_selector('#scrim.open'); J("document.querySelector('#edC').click()"); del ders[y]; gecmis[-1] += ' ' + y
             elif is_ in ('saat', 'takas', 'silsaat', 'eksaat'):
-                J("document.querySelector('#menuScrim [data-hours], #appV [data-hours]'); document.querySelector('#mnB [data-hours]').click()")
-                if not J("document.querySelector('#hScrim').classList.contains('open')"): J("(() => { const b = document.createElement('button'); b.dataset.hours = ''; document.querySelector('#appV').append(b); b.click(); b.remove(); })()")
+                J("document.querySelector('#moreB').click(); document.querySelector('#ayarB').click(); document.querySelector('#mnB [data-hours]').click()"); assert J("document.querySelector('#hScrim').classList.contains('open') && !document.querySelector('#menuScrim').classList.contains('open')"), 'Ayarlar → Ders Saatleri açılmadı'
                 gun = [g for g in GUN if saat[g]]; g = R.choice(gun); L = saat[g]; yaz = "([g, j, f, v]) => { const e = document.querySelector(`.hd[data-d=\"${g}\"] .hr[data-j=\"${j}\"] input[data-f=\"${f}\"]`); e.value = v; e.dispatchEvent(new Event('input', {bubbles: true})); }"
                 def tasi(es):
                     yeni = {}; ym = {}; hf = hafta(g)

@@ -177,7 +177,7 @@ body .abar.side{right:auto}
 .abar button:active{transform:scale(.9)}
 .abar button[aria-pressed=true]{color:var(--or)}
 .abar svg,.hmore svg{width:27px;height:27px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.hmore svg circle{fill:currentColor}
+.hmore svg.cark{stroke-width:1.9}
 .abar .sp{display:none}
 .dots{display:flex;justify-content:center;gap:6px;padding:8px 0 2px}
 .dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}

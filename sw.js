@@ -1,13 +1,13 @@
 /* KRC Ders Programı: çevrimdışı çalışma ve güncelleme.
    Listelerdeki değerler dosya içeriğinin özetidir, tools/bump.sh yazar. Yeni sürümde değişmeyen dosyalar yeniden indirilmez (eski önbellekten alınır);
    özeti tutmayan (yarım inmiş ya da ara sunucuda eski kalmış) dosya kabul edilmez: güncelleme iptal olur, eski sürüm çalışmayı sürdürür, sonra yeniden denenir. */
-const C = 'krc-ders-v234', DIS = 'krc-buyuk-1';
+const C = 'krc-ders-v235', DIS = 'krc-buyuk-1';
 const TEMEL = {
-  './': 'ea7d72ab70be48cf',
-  'app.css?v=234': '191a459e7d1316b1',
-  'app.js?v=234': '0b83d9f2e79eacb9',
-  'math.js?v=234': '6b5925e8acf2f8e7',
-  'lib/supabase.js?v=234': 'fda9d67f80cce407',
+  './': '08406508bfd6b244',
+  'app.css?v=235': '9e2600e9e7900a02',
+  'app.js?v=235': '632f1d4ef2e6613d',
+  'math.js?v=235': '6b5925e8acf2f8e7',
+  'lib/supabase.js?v=235': 'fda9d67f80cce407',
   'lib/poppins-400.woff2': 'c37539249697e521',
   'lib/poppins-500.woff2': '4034195a97c50ff8',
   'lib/poppins-600.woff2': 'f09739f34aeb0fd0',
@@ -18,21 +18,21 @@ const TEMEL = {
 };
 /* sayfa açıldıktan sonra, boşta indirilenler */
 const EK = {
-  'oyun/oyun.css?v=234': 'a24af1a201bc668b',
-  'oyun/oyun.js?v=234': '8967be082a0c6ba4',
-  'oyun/motor.js?v=234': 'd3bbb3d3aed4e299',
-  'oyun/motor2.js?v=234': '9e5f6a4623c0607b',
-  'oyun/motor3.js?v=234': '3bd1efe84020105e',
-  'oyun/sekil.js?v=234': '2541f0603ab5d9c7',
-  'oyun/g5.js?v=234': '3bd7f29a4cb8b4ac',
-  'oyun/g6.js?v=234': '148294e3ca1d69d5',
-  'oyun/g7.js?v=234': 'c0f8945babd84c0c',
-  'oyun/g8.js?v=234': '6b82901d09c89ff5',
-  'oyun/halat.js?v=234': 'ede1c70d1aee365b',
-  'oyun/sunger.js?v=234': '79ad2feb5f1958c3',
-  'oyun/karsi.js?v=234': '284f4ae75ab69f25',
-  'oyun/karakter.js?v=234': '4c6190c43a411c53',
-  'oyun/macera.js?v=234': 'c351c9df152b32b1',
+  'oyun/oyun.css?v=235': 'a24af1a201bc668b',
+  'oyun/oyun.js?v=235': '8967be082a0c6ba4',
+  'oyun/motor.js?v=235': 'd3bbb3d3aed4e299',
+  'oyun/motor2.js?v=235': '9e5f6a4623c0607b',
+  'oyun/motor3.js?v=235': '3bd1efe84020105e',
+  'oyun/sekil.js?v=235': '2541f0603ab5d9c7',
+  'oyun/g5.js?v=235': '3bd7f29a4cb8b4ac',
+  'oyun/g6.js?v=235': '148294e3ca1d69d5',
+  'oyun/g7.js?v=235': 'c0f8945babd84c0c',
+  'oyun/g8.js?v=235': '6b82901d09c89ff5',
+  'oyun/halat.js?v=235': 'ede1c70d1aee365b',
+  'oyun/sunger.js?v=235': '79ad2feb5f1958c3',
+  'oyun/karsi.js?v=235': '284f4ae75ab69f25',
+  'oyun/karakter.js?v=235': '4c6190c43a411c53',
+  'oyun/macera.js?v=235': 'c351c9df152b32b1',
   'oyun/hal-ali.webp': 'c07cf8216a837a81',
   'oyun/hal-1.webp': '1f27bcf341d622be',
   'oyun/hal-2.webp': '516b0f34137abc11',
