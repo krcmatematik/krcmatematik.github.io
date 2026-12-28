@@ -22,7 +22,8 @@ bad = []
 for c in cases:
     env = dict(os.environ); name = adi(c)
     if c and isinstance(c[-1], dict): env.update(c[-1]); c = c[:-1]
-    r = subprocess.run([sys.executable, str(T / c[0])] + c[1:], capture_output=True, text=True, env=env, timeout=300)
+    try: r = subprocess.run([sys.executable, str(T / c[0])] + c[1:], capture_output=True, text=True, env=env, timeout=300)
+    except subprocess.TimeoutExpired: print('FAIL ' + name + ' (300 saniyede bitmedi)'); bad.append(name); continue
     out = r.stdout + r.stderr
     ok = r.returncode == 0 and ('errors: []' in out or 'errors []' in out or ('login ok True []' in out)) and 'Traceback' not in out and 'xss 1' not in out and 'xss 2' not in out
     if c[0] == 'pub_test.py': ok = r.returncode == 0 and 'Traceback' not in out and 'direct pub True []' in out
