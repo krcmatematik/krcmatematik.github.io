@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 CT = {'.webp': 'image/webp', '.mp3': 'audio/mpeg', '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html'}
-JS = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'halat', 'sunger', 'karsi', 'karakter', 'macera']
+JS = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'halat', 'sunger', 'karsi', 'karakter', 'macera']
 SAYFA = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="oyun/oyun.css"></head><body><div id="L" class="kosBox no-math"></div>' + ''.join(f'<script src="oyun/{x}.js"></script>' for x in JS) + '</body></html>'
 
 def serve(r):
@@ -131,6 +131,50 @@ with sync_playwright() as p:
         for i in (0, 3):
             pg.evaluate("i => { KRCOyun.close(); KRCOyun.open('g6-deney', 1); KRCOyun._t.git(i); }", i); pg.wait_for_selector('.oyOp'); dur(pg); d = pg.evaluate("() => { const o = [...document.querySelectorAll('.oyOp')].map(e => [e.scrollWidth <= e.clientWidth + 1 && e.scrollHeight <= e.clientHeight + 1, e.getBoundingClientRect().bottom <= innerHeight]); return [o.flat().every(Boolean), Math.round(document.querySelector('.oyS svg').getBoundingClientRect().height)]; }"); print('kim atsın', i, d); kontrol(d[0] and d[1] >= 70, f'kim atsın {d}')
             if (ROOT / 'tests/out').is_dir(): pg.screenshot(path=str(ROOT / f'tests/out/kim{i}a.png')); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb'); dur(pg); pg.screenshot(path=str(ROOT / f'tests/out/kim{i}b.png'))
+        # LGS Durağı: her kalıbın sahnesi elle doğru çözüme getirilir; sahne ekrana sığar, İpucu üç adımda açılır, denemek can götürmez
+        LG = """k => { const O = KRCOyun, G = O.byId['g8-lgsck']; O.close(); G._g = G._g || G.gen; G.gen = (lv, i) => G._g(0, i, { sr: [k, k, k, k, k] }); O.open('g8-lgsck', 0); return O._t.S.t; }"""
+        art = lambda j, n: [pg.evaluate("j => document.querySelectorAll('.lgS .oyStep')[j].up.click()", j) for _ in range(n)]
+        cik = lambda j: pg.evaluate("j => document.querySelectorAll('.lgS .oyStep')[j].val()", j)
+        getir = lambda j, v: pg.evaluate("([j, v]) => document.querySelectorAll('.lgS .oyStep')[j].set(v)", [j, v])
+        for k in pg.evaluate("Object.keys(KRCOyun.lgs.KAT)"):
+            t = pg.evaluate(LG, k); pg.wait_for_selector('.lgS'); z, d, c = t['sah'], t['d'], pg.evaluate("KRCOyun._t.S.lives"); not_ = lambda: pg.inner_text('.lgS').replace('\u00a0', ' ')
+            if z['t'] == 'terazi':
+                v0 = cik(0); art(0, 1); kontrol(cik(0) == v0 + 1, f'{k}: + düğmesi'); kontrol('fazla' in not_() or 'Dengede' in not_(), f'{k}: terazi yazısı')
+                if k == 'gizliRakam': a = t['c'] if not d['t'] else t['c'] * d['n'] // d['m']; b1 = a * d['m'] // d['n']; getir(0, a); getir(1, b1); bek = f"Toplam {2 * a * d['m']} g"
+                else:
+                    p, q = z['sol']['b'], z['sag']['b']; i = next(i for i in range(1, 200) if i * p % q == 0); getir(0, i); getir(1, i * p // q); bek = 'Dengede'
+                kontrol('Dengede' in not_() and bek in not_(), f'{k}: dengede değil {not_()}')
+            elif z['t'] == 'bol':
+                g = next(g for g in range(z['max'], 1, -1) if (all(r['top'] % g == 0 for r in z['R']) if z.get('ters') else all(g % r['bol'] == 0 for r in z['R']))); getir(0, g); s = not_(); kontrol(s.count('artmadı') == 2 and all(str(r['top'] // g if z.get('ters') else g // r['bol']) in s for r in z['R']), f'{k}: bölme {g} {s}')
+            elif z['t'] == 'bolen': getir(0, 48); kontrol('24' in not_() and '16' in not_(), f'{k}: {not_()}')
+            elif z['t'] == 'cuval': getir(0, 4); getir(1, 7); kontrol(f"{z['a'] + 4} kg" in not_() and f"{z['b'] + 7} kg" in not_(), f'{k}: {not_()}')
+            elif z['t'] == 'grup':
+                h = pg.evaluate("([n, g]) => KRCOyun.lgs.coz(n, g)[0]", [d['n'], d['g']])
+                for x in z['D']:
+                    if x not in h and x not in (d['n'], d['g']): pg.click(f'.lgGr [data-x="{x}"]')
+                kontrol(pg.locator('.lgGr.tam').count() == 2 and min(int(x) for x in pg.locator('.lgGr >> nth=1').locator('button').all_inner_texts()) == t['c'], f'{k}: takımlar {not_()}')
+            elif z['t'] == 'plan':
+                e = [next(w for w in range(2, 30) if all(x % w == 0 for x in K)) for K in z['K']]; getir(0, e[0]); getir(1, e[1]); kontrol(all(str(x // w) in not_() for K, w in zip(z['K'], e) for x in K) and pg.locator('.lgS .lgOl').count() == 6, f'{k}: plan {e} {not_()}')
+            elif z['t'] == 'kule': getir(0, 3); kontrol(all(str(3 * x) in not_() for x in z['K']), f'{k}: {not_()}')
+            elif z['t'] == 'kose':
+                e = next(x[3] for x in pg.evaluate("KRCOyun.lgs.KOSE") if x[0] == d['u'] and x[1] == d['v'])
+                for x in [1, e[2]] + e[3]: pg.click(f'.lgTu button:text-is("{x}")')
+                T = [int(x) for x in pg.evaluate("[...document.querySelectorAll('.lgS .lgOl')].map(e => e.textContent.replace(/\\D/g, ''))")]; kontrol(sum(T) == t['c'], f'{k}: {T} {t["c"]}')
+            elif z['t'] == 'yapis':
+                y = pg.evaluate("([T, s]) => KRCOyun.lgs.yapis(T, s)[0]", [d['T'], d['s']]); i = pg.evaluate("a => [...document.querySelectorAll('.lgTu button')].findIndex(b => b.textContent === a)", f"{y['x']} ile {y['y']}"); pg.click(f'.lgTu button >> nth={i}'); getir(0, y['h']); kontrol(pg.locator('.lgS .lgOl').count() == 3 and str(y['x'] // y['h']) in not_(), f'{k}: {y} {not_()}')
+            elif z['t'] == 'oda': e = pg.evaluate("d => KRCOyun.lgs.odaPlan(d.A, d.M, d.Z)[0]", d); getir(0, e['h1']); getir(1, e['h2']); kontrol(pg.locator('.lgS .lgOl').count() == 6, f'{k}: {not_()}')
+            else: kontrol(False, 'denenmeyen sahne ' + z['t'])
+            r = pg.evaluate("() => { const m = document.querySelector('.oyS').getBoundingClientRect(), b = [...document.querySelectorAll('.lgS > *')].map(e => e.getBoundingClientRect()); return [Math.round(m.top - Math.min(...b.map(r => r.top))), Math.round(Math.max(...b.map(r => r.bottom)) - m.bottom)]; }"); kontrol(max(r) <= 1, f'{k}: sahne taşıyor {r}')
+            pg.click('.lgSb'); pg.wait_for_selector('.lgSk section'); kontrol(pg.locator('.lgSk section').count() == 1, f'{k}: İpucu ilk adım'); pg.click('.lgSk .btn'); pg.click('.lgSk .btn'); kontrol(pg.locator('.lgSk section').count() == 3 and pg.inner_text('.lgSk .btn') == 'Soruya Dön', f'{k}: İpucu adımları'); pg.click('.lgSk .btn'); pg.wait_for_selector('.oyPen', state='detached')
+            kontrol(pg.evaluate("[KRCOyun._t.S.lives, KRCOyun._t.S.i, document.querySelectorAll('.oyMain .dogru, .oyMain .yanlis').length]") == [c, 0, 0], f'{k}: denemek soruyu etkiledi')
+        # ilk yanlışta cevap söylenmez, İpucu açılır, şık elenir; ikinci yanlışta çözüm gelir; son can giderken çözüm hemen gelir
+        dog = "document.querySelectorAll('.oyMain .dogru, .oyFb .oyDc').length"
+        for k, ikinci in [('takas', False), ('kagit', True), ('ikiGrup', False)]:
+            t = pg.evaluate(LG, k); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb.bad'); kontrol(pg.evaluate(dog) == 0 and pg.inner_text('.oyFb .btn') == '💡 İpucuna Bak' and pg.evaluate("[KRCOyun._t.S.lives, KRCOyun._t.S.i]") == [2, 0], f'{k}: ilk yanlış {pg.inner_text(".oyFb")}')
+            pg.click('.oyFb .btn'); pg.wait_for_selector('.lgSk section'); kontrol(pg.locator('.oyOp:disabled.gitti').count() == 1, f'{k}: yanlış şık elenmedi'); pg.keyboard.press('Escape'); pg.wait_for_selector('.oyPen', state='detached')
+            pg.evaluate("ok => KRCOyun._t.S.cur.auto(ok)", ikinci); pg.wait_for_selector('.oyFb.good' if ikinci else '.oyFb.bad .oyDc'); kontrol(pg.evaluate("KRCOyun._t.S.lives") == (2 if ikinci else 1) and pg.locator('.oyOp.dogru').count() == 1, f'{k}: ikinci deneme')
+        pg.evaluate(LG, 'sus'); pg.evaluate("() => { KRCOyun._t.S.lives = 1; KRCOyun._t.S.cur.auto(false); }"); pg.wait_for_selector('.oyFb.bad .oyDc'); kontrol(pg.inner_text('.oyFb .btn') == 'Sonucu Gör', 'son can giderken çözüm')
+        pg.evaluate("() => { const G = KRCOyun.byId['g8-lgsck']; KRCOyun.close(); G.gen = G._g; }"); L = pg.evaluate("[0, 1, 2].map(l => { const S = {}; return [0, 1, 2, 3, 4].map(i => KRCOyun.byId['g8-lgsck'].gen(l, i, S).kalip); })"); kontrol(sorted(sum(L, [])) == sorted(pg.evaluate("Object.keys(KRCOyun.lgs.KAT)")), f'üç seviye 15 kalıbı birer kez sormuyor {L}'); print('LGS Durağı', L)
         # Hacim Merdiveni zor: 8 sorunun 4'ü yazmalı; eşdeğer yazılışlar kabul, yanlış reddedilir
         pg.evaluate("() => { KRCOyun.close(); KRCOyun.open('g7-hacim', 2); }"); tur = []
         for i in range(8):
@@ -173,7 +217,7 @@ with sync_playwright() as p:
         for id in KIM:
             s = pg.evaluate(HER, id); kontrol(not s.get('hata') and s['sn'] and s['kafa'] and s['kal'] == 0, f'sünger çıkmadı: {s}'); say['alan' if s.get('alan') else 'yazi'] += 1
             kontrol(s['dm'] == 0 and s['ym'] >= min(2, s['y']) and s['geri'] and not s['kilit'], f'sünger yanlış yeri sildi ya da yazı geri gelmedi: {s}')
-        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 112 and say['alan'] > 15, f'sünger dağılımı {say}')
+        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 113 and say['alan'] > 15, f'sünger dağılımı {say}')
         # dokunmadan sonuna kadar: çizim silinen oyunda da açıklama kendiliğinden açılır
         for id in ('g5-bahce', 'g8-lazer', 'g5-es', 'g5-kasa'):
             pg.evaluate("i => { KRCOyun.close(); KRCOyun.open(i, 1); KRCOyun._t.S.cur.auto(false); }", id); pg.wait_for_selector('.sn .hlA', timeout=5000); pg.wait_for_selector('.oyFb.bad', timeout=5000); pg.wait_for_selector('.sn', state='detached', timeout=2000)
@@ -190,7 +234,7 @@ with sync_playwright() as p:
         ilk, iki = pg.evaluate(OYNA, ['g6-dortgen', 1]), pg.evaluate(OYNA, ['g6-dortgen', 1]); tum = set(ilk) | set(iki); kontrol(len(set(iki)) == 6 and len(tum) == 7, f'havuz bitince en eski soru gelmeli: {ilk} / {iki}')
         kontrol(pg.evaluate("Object.keys(JSON.parse(localStorage.getItem('krcGor'))).length") == 7, 'sorulan sorular kaydedilmemiş')
     elif mod == 'kontrol':
-        if n != 112 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
+        if n != 113 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js'))
         top = 0
         for s in on or ['g5', 'g6', 'g7', 'g8']:
@@ -198,7 +242,7 @@ with sync_playwright() as p:
             for k, d in r['dag'].items():
                 if sum(d) >= 200 and max(d) > sum(d) * 0.42: hata.append(f'{k}: doğru cevap hep aynı yerde {d}')
         # denetleyicinin kendisi çalışıyor mu: doğru şık kaydırılınca yakalamalı
-        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
+        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli', 'g8-lgsck'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
         if y: hata.append('denetleyici bozuk cevabı kaçırdı: ' + ', '.join(y))
         print('denetlenen soru', top)
         # satır sonları: telefonun en darından tablete; bir de gerçekten yanlış yapılan soruda

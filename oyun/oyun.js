@@ -306,7 +306,7 @@ function api(tok) {
     key(fn) { S.key = fn; },
     ok(msg, ms) { if (!A.alive()) return; S.lock = true; S.key = null; S.i++; S.part = 0; S.right++; S.streak++; S.best = Math.max(S.best, S.streak); S.pts += 10 + Math.min(10, (S.streak - 1) * 2); snd.ok(); prog(); fb('good', S.streak >= 3 && S.streak % 3 === 0 ? '🔥 ' + S.streak + ' doğru üst üste!' : '✓ ' + pick(OKT), msg, '', next, ms || (msg ? 1900 : 1000)); },
     no(msg, ek) { if (!A.alive()) return; hit(); S.key = null; sil(tok, () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Anladım, Devam' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { S.i++; next(); } }, 0, ek)); },
-    miss(msg, cb) { if (!A.alive()) return; hit(); sil(tok, () => fb('bad', pick(NOT), msg, S.lives > 0 ? 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); if (O.sungerGeri) O.sungerGeri(); S.lock = false; if (cb) cb(); } })); },
+    miss(msg, cb, ad) { if (!A.alive()) return; hit(); sil(tok, () => fb('bad', ad ? 'Bu şık değil' : pick(NOT), msg, S.lives > 0 ? ad || 'Tekrar Dene' : 'Sonucu Gör', () => { if (S.lives <= 0) finish(false); else { hideFb(); if (O.sungerGeri) O.sungerGeri(); S.lock = false; if (cb) cb(); } })); },
     hint(msg, cb) { if (!A.alive()) return; S.lock = true; snd.tap(); fb('info', 'İpucu', msg, 'Tamam', () => { hideFb(); S.lock = false; if (cb) cb(); }); },
     /* düğme */
     btn(label, fn, cls) { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn oyGo ' + (cls || ''); b.innerHTML = label; A.tap(b, fn); return b; },
