@@ -23,26 +23,41 @@ HESAP = {'access_token': 'h-at', 'refresh_token': 'h-rt', 'expires_at': 99999999
 OYUN = json.dumps({'s': {'g8-lgsck': [3, 2, 0], 'g6-asal': [1, 0, 0]}, 'ad': 'şeker 🎓'})
 FAKE = """window.supabase={createClient(){const u=()=>{try{return (JSON.parse(localStorage.getItem('%s'))||{}).user||null}catch(e){return null}};window.__acilan=u();return{auth:{onAuthStateChange(cb){setTimeout(()=>cb('INITIAL_SESSION',u()?{user:u()}:null),10);return{data:{subscription:{unsubscribe(){}}}}},getSession(){return Promise.resolve({data:{session:u()?{user:u()}:null}})},
 signInAnonymously(){window.__yeniMisafir=1;return Promise.resolve({data:null,error:{message:'yok'}})},signOut(){return Promise.resolve({})}},from(){const b=new Proxy(()=>b,{get:(t,k)=>k==='then'?(f=>Promise.resolve({data:[],error:null}).then(f)):()=>b});return b},rpc(n){return n==='token_view'?new Promise(()=>{}):Promise.resolve({data:null,error:null})},channel(){const c={on(){return c},subscribe(){return c}};return c},removeChannel(){}, storage:{from(){return{createSignedUrl(){return Promise.resolve({data:null})}}}}}}};""" % TK
-def ac(p, acik, eskiK=None, yeniK=None, ayakta=True, token=200, kur=False, sayfa_kapali=False):
-    """acik: yönlendirme açık mı; eskiK/yeniK: iki adreste cihazda duran kayıtlar; ayakta: yeni adres yanıt veriyor mu; token: giriş sunucusunun yanıtı"""
-    br = p.chromium.launch(executable_path=os.environ.get('CHROME') or None); cx = br.new_context(viewport={'width': 390, 'height': 760}, service_workers='block'); D = {'hata': [], 'token': [], 'istek': []}
+class Giris:
+    """Giriş sunucusunun gerçek kuralı: yenileme anahtarı bir kez kullanılır. Etkin anahtarın hemen öncesi gelirse etkin olan verilir; daha eskisi gelirse anahtar çalınmış sayılır, oturum tümden kapanır."""
+    def __init__(s): s.etkin, s.onceki, s.kapali, s.n, s.gelen = 'R1', None, False, 1, []
+    def jwt(s, gecti=False): return '.'.join(base64.urlsafe_b64encode(json.dumps(x).encode()).decode().rstrip('=') for x in ({'alg': 'HS256', 'typ': 'JWT'}, {'sub': 'm1', 'exp': 1000 if gecti else 9999999999})) + '.imza'
+    def oturum(s, r, gecti=False): return {'access_token': s.jwt(gecti), 'refresh_token': r, 'expires_in': 3600, 'expires_at': 1000 if gecti else 9999999999, 'token_type': 'bearer', 'user': OTURUM['user']}
+    def yenile(s, r, nereden=''):
+        s.gelen.append((nereden, r))
+        if not s.kapali and r == s.etkin: s.n += 1; s.onceki, s.etkin = r, 'R%d' % s.n; return 200, s.oturum(s.etkin)
+        if not s.kapali and r == s.onceki: return 200, s.oturum(s.etkin)
+        s.kapali = True; return 400, {'code': 400, 'error_code': 'refresh_token_already_used', 'msg': 'Invalid Refresh Token: Already Used'}
+def ac(p, acik, eskiK=None, yeniK=None, ayakta=True, token=200, kur=False, giris=None):
+    """acik: yönlendirme açık mı; eskiK/yeniK: iki adreste cihazda duran kayıtlar; ayakta: yeni adres yanıt veriyor mu; token: giriş sunucusunun yanıtı; giris: gerçek giriş kitaplığı bu sahte sunucuyla konuşur"""
+    br = p.chromium.launch(executable_path=os.environ.get('CHROME') or None); cx = br.new_context(viewport={'width': 390, 'height': 760}, service_workers='block'); D = {'hata': [], 'token': [], 'istek': [], 'yanit': token, 'ayakta': ayakta}
     html = re.sub(r'YONLENDIR = (false|true)', 'YONLENDIR = ' + ('true' if acik else 'false'), HTML)
     def ver(r):
         u = r.request.url; D['istek'].append(u); m = re.match(r'https?://([^/]+)(/[^?#]*)', u); h, y = m.groups()
         if 'supabase.co' in h:
+            izin = {'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*'}
+            if r.request.method == 'OPTIONS': return r.fulfill(status=204, headers={**izin, 'Access-Control-Allow-Headers': r.request.headers.get('access-control-request-headers', '*')})
+            if giris and '/auth/v1/token' in y and D['yanit'] == 200: k, g = giris.yenile(r.request.post_data_json['refresh_token'], 'eski' if 'github.io' in (r.request.headers.get('origin') or r.request.headers.get('referer') or '') else 'yeni'); return r.fulfill(status=k, content_type='application/json', headers=izin, body=json.dumps(g))
+            if giris and '/auth/v1/token' not in y: return r.fulfill(status=200, content_type='application/json', headers=izin, body='[]' if '/rest/' in y and '/rpc/' not in y else 'null')
             if '/auth/v1/token' in y:
                 D['token'].append(r.request.post_data_json)
+                token = D['yanit']
                 if token == 0: return r.abort()
                 g = json.loads(json.dumps(OTURUM)); g.update(access_token='yeni-at', refresh_token='yeni-rt', expires_in=3600, expires_at=9999999999)
                 if token == 'hesap': g['user']['is_anonymous'] = False
                 return r.fulfill(status=200 if token == 'hesap' else token, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body=json.dumps(g if token in (200, 'hesap') else {'error': 'x'}))
             return r.fulfill(status=200, content_type='application/json', headers={'Access-Control-Allow-Origin': '*'}, body='null')
         if h not in ('krcmatematik.github.io', 'krcmatematik.com', 'www.krcmatematik.com', 'krcmatematik.pages.dev', 'krcmatematik.deneme.workers.dev', 'baska.example'): return r.abort()
-        if h == 'krcmatematik.com' and not ayakta: return r.fulfill(status=522, body='x')
+        if h == 'krcmatematik.com' and not D['ayakta']: return r.fulfill(status=522, body='x')
         if h == 'baska.example': return r.fulfill(status=200, content_type='text/html', body='<title>baska</title>')
         if y == '/bos': return r.fulfill(status=200, content_type='text/html', body='<title>bos</title>')
         if y == '/': return r.fulfill(status=200, content_type='text/html', body=html)
-        if 'lib/supabase' in y: return r.fulfill(status=200, content_type='application/javascript', body=FAKE)
+        if 'lib/supabase' in y and not giris: return r.fulfill(status=200, content_type='application/javascript', body=FAKE)
         f = KOK / y.lstrip('/'); f = f if f.is_file() else None
         return r.fulfill(status=200, headers={**(basliklar(y) if h == 'krcmatematik.com' else {'Access-Control-Allow-Origin': '*'}), 'Content-Type': mimetypes.guess_type(y)[0] or 'text/plain'}, body=f.read_bytes()) if f else r.fulfill(status=404, body='')
     cx.route('**/*', ver); pg = cx.new_page(); pg.on('pageerror', lambda e: D['hata'].append(str(e))); D['pg'] = pg
@@ -75,12 +90,35 @@ with sync_playwright() as p:
     D = ac(p, True, {'krcOyun': '{"s":{"g5-x":[1]}}', 'krcTheme': 'dark'}, {'krcOyun': OYUN, 'krcTheme': 'light'}); D['pg'].goto(ESKI + '/'); denetle('yeni adresin kayıtları ezilmedi', vardi(D) and oku(D['pg'], 'krcOyun') == OYUN and oku(D['pg'], 'krcTheme') == 'light'); D['kapat']()
     # yerinde kalması gerekenler
     D = ac(p, True, M, ayakta=False); D['pg'].goto(ESKI + '/'); denetle('yeni adres kapalıysa kalıyor', kaldi(D) and D['pg'].evaluate('!!window.__acilan')); D['kapat']()
-    D = ac(p, True, M, kur=True); D['pg'].goto(ESKI + '/'); denetle('ana ekrandaki uygulama kalıyor', kaldi(D)); D['pg'].evaluate("localStorage.setItem('krcTasindi', '1')"); D['pg'].reload(); denetle('misafiri taşınmışsa uygulama da geçiyor', vardi(D)); D['kapat']()
+    D = ac(p, True, M, kur=True); D['pg'].goto(ESKI + '/'); denetle('ana ekrandaki uygulama kalıyor', kaldi(D)); D['pg'].evaluate("localStorage.setItem('krcTasiO', JSON.stringify({ u: 'm1', r: 'yenile-123', g: 'teacher' }))"); D['pg'].reload(); denetle('misafiri taşınmışsa uygulama da geçiyor', vardi(D) and json.loads(oku(D['pg'], TK))['access_token'] == 'yeni-at'); D['kapat']()
     D = ac(p, True, dict(M, krcQueue=[{'t': 'slots'}])); D['pg'].goto(ESKI + '/'); D['pg'].evaluate("localStorage.setItem('krcQueue', '[{\"t\":\"slots\"}]')"); denetle('gönderilmemiş kayıt varken bekliyor', kaldi(D, .6)); D['kapat']()
     D = ac(p, True, M); D['pg'].goto(ESKI + '/#access_token=x&type=recovery'); denetle('şifre bağlantısı eski adreste açılıyor', kaldi(D)); D['kapat']()
     # giriş sunucusu yanıtları: kopuksa kayıt beklenir ve sonra tamamlanır; geçersizse ve misafir değilse kabul edilmez
     D = ac(p, True, M, token=0); D['pg'].goto(ESKI + '/'); denetle('kopuk internette oturum saklanıyor', vardi(D) and 'yenile-123' in (oku(D['pg'], 'krcTasiR') or '') and oku(D['pg'], TK) is None and not D['pg'].evaluate('!!window.__yeniMisafir')); D['kapat']()
     for kod in (400, 'hesap'): D = ac(p, True, M, token=kod); D['pg'].goto(ESKI + '/'); denetle(f'kabul edilmeyen oturum ({kod})', vardi(D) and oku(D['pg'], TK) is None and oku(D['pg'], 'krcTasiR') is None); D['kapat']()
+    # yarım kalan taşıma: internet gelince yeni adres yenilenince tamamlanır
+    D = ac(p, True, M, token=0); pg = D['pg']; pg.goto(ESKI + '/'); vardi(D); D['yanit'] = 200; pg.reload(); pg.wait_for_function("k => localStorage.getItem(k)", arg=TK, timeout=9000); denetle('yarım kalan taşıma tamamlandı', json.loads(oku(pg, TK))['access_token'] == 'yeni-at' and oku(pg, 'krcTasiR') is None); D['kapat']()
+    # gerçek giriş kitaplığı ve sunucunun gerçek kuralı: taşınan misafir eski adresi haftalar sonra yeniden açsa da oturumu yaşar
+    G = Giris(); EM = {TK: G.oturum('R1', gecti=True), 'krcGuest': 'teacher', 'krcOyun': OYUN}; eskideki = lambda: pg.evaluate('k => [localStorage.getItem(k), localStorage.getItem("krcGuest"), JSON.parse(localStorage.getItem("krcTasiO") || "null")]', TK)
+    yeniGeldi = lambda: (pg.wait_for_url(YENI + '/', timeout=9000), pg.wait_for_function("() => !document.getElementById('appV').hidden && (JSON.parse(localStorage.getItem('krcCache') || '{}').uid === 'm1')", timeout=9000), pg.wait_for_timeout(600))
+    # kitaplığın yaptığı iş: sıradaki anahtarı sunucudan alıp cihaza yazar
+    yenile = lambda: pg.evaluate("async k => { const s = JSON.parse(localStorage.getItem(k) || 'null'); if (!s) return false; const r = await fetch('https://krvfryxhuaiweuqzskry.supabase.co/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: s.refresh_token }) }), j = await r.json(); if (r.ok) localStorage.setItem(k, JSON.stringify(j)); return r.ok; }", TK)
+    D = ac(p, True, EM, giris=G); pg = D['pg']; pg.goto(ESKI + '/'); yeniGeldi(); denetle('gerçek kitaplık: program yeni adreste açıldı', pg.url == YENI + '/' and G.gelen == [('yeni', 'R1')], (pg.url, G.gelen))
+    for i in range(3): assert yenile()   # yeni adreste geçen günler: anahtar defalarca yenilenir
+    pg.goto(ESKI + '/bos'); e = eskideki(); denetle('eski adreste kullanılabilir oturum kalmadı', e[0] is None and e[1] is None and e[2]['u'] == 'm1', e)
+    D['ayakta'] = False; pg.goto(ESKI + '/'); pg.wait_for_timeout(2500); denetle('yeni adrese ulaşılamazken de eski anahtar kullanılmıyor', not G.kapali and not any(n == 'eski' for n, _ in G.gelen), G.gelen); D['ayakta'] = True   # bu sırada eski adresteki uygulama açılır
+    pg.goto(ESKI + '/'); yeniGeldi(); denetle('eski adresi yeniden açınca oturum yaşıyor', not G.kapali and yenile(), G.gelen)
+    # taşınırken süren yenileme eski adrese anahtarı geri yazmış olabilir: açılışta, uygulama başlamadan kaldırılır
+    pg.goto(ESKI + '/bos'); pg.evaluate("([k, v]) => { localStorage.setItem(k, JSON.stringify(v)); localStorage.setItem('krcGuest', 'teacher'); }", [TK, G.oturum('R1', gecti=True)]); pg.goto(ESKI + '/'); yeniGeldi(); denetle('geri yazılan anahtar kullanılmadı', not G.kapali and yenile(), G.gelen); denetle('hata yok', not D['hata'], D['hata']); D['kapat']()
+    # misafir eski adresteyken yeni adrese ulaşılamazsa uygulama her zamanki gibi açılır, oturumunu kullanır; sonra taşınınca da sorun çıkmaz
+    G = Giris(); D = ac(p, True, EM | {TK: G.oturum('R1', gecti=True)}, ayakta=False, giris=G); pg = D['pg']; pg.goto(ESKI + '/'); pg.wait_for_function("() => !document.getElementById('appV').hidden", timeout=9000); pg.wait_for_timeout(1200); denetle('ulaşılamazsa eski adreste çalışıyor', G.gelen == [('eski', 'R1')] and json.loads(oku(pg, TK))['refresh_token'] == 'R2' and oku(pg, 'krcTasiO') is None, G.gelen)
+    D['ayakta'] = True; pg.goto(ESKI + '/'); yeniGeldi(); denetle('sonraki açılışta taşındı', G.gelen[-1] == ('yeni', 'R2') and yenile() and not G.kapali, G.gelen); denetle('hata yok', not D['hata'], D['hata']); D['kapat']()
+    # yönlendirme kapalıyken de, deneme bağlantısıyla taşınmış misafir yeni adrese gider; yeni adres kapalıysa nerede olduğu söylenir, yeni misafir hesabı açılmaz
+    Y = {'krcTasiO': {'u': 'm1', 'r': 'yenile-123', 'g': 'teacher'}}
+    D = ac(p, False, Y); D['pg'].goto(ESKI + '/'); denetle('taşınmış misafir her zaman yeni adrese gidiyor', vardi(D)); D['kapat']()
+    D = ac(p, True, Y, ayakta=False); D['pg'].goto(ESKI + '/'); denetle('yeni adres kapalıysa haber veriyor', kaldi(D, 2.5) and 'krcmatematik.com' in D['pg'].inner_text('#toast') and not D['pg'].evaluate('!!window.__yeniMisafir')); D['kapat']()
+    # bu adreste sonradan açılmış başka misafir programı kaybolmaz, yerinde kalır
+    B2 = json.loads(json.dumps(OTURUM)); B2['user']['id'] = 'm2'; D = ac(p, True, dict(Y, **{TK: B2, 'krcGuest': 'teacher'})); D['pg'].goto(ESKI + '/'); denetle('başka misafir programı yerinde', kaldi(D) and json.loads(oku(D['pg'], TK))['user']['id'] == 'm2'); D['kapat']()
     # başka siteden hazırlanmış bağlantı kayıt yazamaz; gönderen belli değilse sorar
     kotuL = YENI + '/#tasi=' + base64.urlsafe_b64encode(json.dumps({'v': 1, 'd': {'krcTheme': 'dark'}, 'r': 'kotu'}).encode()).decode().rstrip('=')
     D = ac(p, True); D['pg'].goto('https://baska.example/'); D['pg'].evaluate('u => { location.href = u; }', kotuL); denetle('başka siteden gelen yok sayılıyor', vardi(D) and oku(D['pg'], 'krcTheme') is None and not D['token']); D['kapat']()

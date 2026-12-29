@@ -3452,7 +3452,9 @@ async function misafirTasi() {
   } catch (e) {}
 }
 /* giriş kitaplığı bu dosyadan önce çalışır (defer); yüklenemediyse de uygulama açılır, uyarı gösterilir */
-if ((() => { try { return !!localStorage.getItem('krcTasiR'); } catch (e) { return false; } })()) misafirTasi().then(start, start); else start();
+if ((() => { try { return !!localStorage.getItem('krcTasiR'); } catch (e) { return false; } })()) misafirTasi().then(start, start); else if (window.__tasiB) window.__tasiB.then(start); else start();   /* __tasiB: eski adreste, misafirin yeni adrese geçip geçmeyeceği belli olana kadar */
+/* programı yeni adrese taşınmış misafir eski adresi açtı ama yeni adrese ulaşılamadı: programının nerede olduğu söylenir */
+{ const haber = () => setTimeout(() => toast('Programınız yeni adresimizde: krcmatematik.com'), 900); if (window.__tasiE) haber(); else addEventListener('krcTasiE', haber, { once: true }); }
 /* ilk açılışta (önbellek yokken) yazı tipi ya da veri geç gelince yan düğmeleri yeniden yerleştir */
 (function () {
   let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { try { alignCards(); placeBars(); } catch (e) {} }, 150); };

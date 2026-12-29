@@ -53,6 +53,9 @@ FAKE = r"""
 """
 class _Sessiz(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *a): pass
+    def do_GET(self):   # sayfa kapanınca tarayıcı süren indirmeyi keser; bu, sitenin değil bağlantının olayıdır, hata çıktısına karışmaz
+        try: super().do_GET()
+        except (BrokenPipeError, ConnectionResetError): self.close_connection = True
 def sunucu():
     s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(_Sessiz, directory=str(KOK))); threading.Thread(target=s.serve_forever, daemon=True).start()
     return 'http://127.0.0.1:%d/' % s.server_port
