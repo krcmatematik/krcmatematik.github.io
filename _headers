@@ -1,0 +1,12 @@
+# Cloudflare: sayfaların içine bir şey eklenmesin (sw.js sayfanın özetini denetler, değişirse güncelleme telefonlara gitmez)
+/
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/gizlilik
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/kullanim-sartlari
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/hesap-sil
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+# eski adres, yeni adresin açık olduğunu bu dosyayı okuyarak anlar
+/adres.json
+  Access-Control-Allow-Origin: https://krcmatematik.github.io

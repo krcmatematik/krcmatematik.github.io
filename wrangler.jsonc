@@ -1,0 +1,12 @@
+{
+  // Cloudflare: site olduğu gibi (derleme olmadan) krcmatematik.com'da yayınlanır. Ad, Cloudflare'deki proje adıyla aynı olmalı
+  "name": "krcmatematik",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./", "not_found_handling": "404-page" },
+  "routes": [
+    { "pattern": "krcmatematik.com", "custom_domain": true },
+    { "pattern": "www.krcmatematik.com", "custom_domain": true }
+  ]
+}
