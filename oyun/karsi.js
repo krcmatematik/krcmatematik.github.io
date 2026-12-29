@@ -54,7 +54,7 @@ const cevir = (t, e, id) => { const f = CV[e]; if (!f) return null; const s = f(
 const DR = {}, YOK = {};
 const uygun2 = s => s.opts.length > 2 && !s.opts.some(o => svgli(o) || duz(o).length > 34) && !/oyFlow|oyOrn|oyIkt|oyKg|<table/.test(s.fig || '') && duz(s.q).length + duz(String(s.fig || '').replace(/<svg[\s\S]*<\/svg>/g, '')).length < 165;
 function soruBul(g, k, z, ikili, cikan) {
-  const L = O.games.filter(x => x.g === g && (k === '*' || x.t === k)), ad = (ikili ? 'dl' : 'pt') + '-' + g + '-' + k; let en = null, ey = 1e9;
+  const L = O.games.filter(x => x.g === g && !x.lgs && (k === '*' || x.t === k)), ad = (ikili ? 'dl' : 'pt') + '-' + g + '-' + k; let en = null, ey = 1e9;
   for (let c = 0; c < (en ? 140 : 400); c++) {
     const lv = c < 90 ? z : int(0, 2), A = L.filter(x => (YOK[x.id + lv + (ikili ? 'd' : '')] || 0) < 14); if (!A.length) { L.forEach(x => [0, 1, 2].forEach(l => { YOK[x.id + l + (ikili ? 'd' : '')] = 0; })); continue; }
     /* aynı oyunun soruları art arda gelmesin */ const B = c < 70 ? A.filter(x => x.id !== cikan.son) : [], G = pick(B.length ? B : A), nn = typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, dk = G.id + lv; let D = DR[dk]; if (!D || D.i >= nn) D = DR[dk] = { i: 0, S: {} }; const t = G.gen(lv, D.i, D.S); D.i++;

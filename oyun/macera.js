@@ -17,7 +17,7 @@ function gunSor(g, t) {
   } finally { U.seed(null); }
 }
 function birSoru(g, k, z) {
-  const G = pick(O.games.filter(x => x.g === g && x.t === k)), n = typeof G.n === 'function' ? G.n(z) : Array.isArray(G.n) ? G.n[z] : G.n || 8, D = {}; let t; for (let i = 0, r = int(0, n - 1); i <= r; i++) t = G.gen(z, i, D);
+  const G = pick(O.games.filter(x => x.g === g && x.t === k && !x.lgs)), n = typeof G.n === 'function' ? G.n(z) : Array.isArray(G.n) ? G.n[z] : G.n || 8, D = {}; let t; for (let i = 0, r = int(0, n - 1); i <= r; i++) t = G.gen(z, i, D);
   const s = S.cevir(t, t.e || G.e, G.id); if (!s || S.duz(s.q).length + S.duz(String(s.fig || '').replace(/<svg[\s\S]*?<\/svg>/g, '')).length > 190) return null; s.G = G; return s;
 }
 const gun = () => { const k = O.kayit(); if (!k.gun || typeof k.gun !== 'object') k.gun = {}; if (!k.gun.s || typeof k.gun.s !== 'object') k.gun.s = {}; return k.gun; };

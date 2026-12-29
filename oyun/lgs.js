@@ -221,6 +221,23 @@ const SAH = {
   }
 };
 
+/* genel çizim: V ayarları (düğmeler), c(v, D) çizimi, n(v, D) altındaki yazıyı verir; data-d taşıyan parçaya dokununca D kümesine girer çıkar */
+SAH.ciz = (z, A, K) => {
+  const v = (z.V || []).map(s => s.v), D = new Set(z.D0 || []), g = el('lgCz' + (z.kisa ? ' kisa' : '')), not = el('lgN'), ciz = () => { g.innerHTML = svg(z.w || 300, z.h || 160, z.c(v, D), 'lgSv'); if (z.n) not.innerHTML = z.n(v, D); };
+  K.append(g); if (z.n) K.append(not); if (v.length) { const a = el('lgAy' + (v.length > 1 ? ' iki' : '')); K.append(a); z.V.forEach((s, i) => a.appendChild(A.step({ label: s.ad, v: s.v, min: s.min, max: s.max, by: s.by, f: s.f, on: x => { v[i] = x; ciz(); } }))); }
+  if (z.dokun) A.tap(g, e => { const b = e.target.closest('[data-d]'); if (!b) return; A.snd.tap(); const i = +b.dataset.d; if (z.tek) { D.clear(); D.add(i); } else if (D.has(i)) D.delete(i); else D.add(i); ciz(); }); ciz();
+};
+/* kutuları boyama: her dokunuşta sıradaki renk */
+SAH.boya = (z, A, K) => {
+  const R = ['', '#8CC8EE', '#F3C66B', '#9ED3A2', '#E9A9C4'], v = z.L.map(() => 0), g = el('lgKa'); g.style.setProperty('--n', 3); const ciz = () => { g.innerHTML = z.L.map((k, i) => `<button type="button" data-d="${i}"${v[i] ? ` style="--r:${R[v[i]]};color:#1D1206"` : ''}><span>${k}</span></button>`).join(''); };
+  A.tap(g, e => { const b = e.target.closest('[data-d]'); if (!b) return; A.snd.tap(); v[+b.dataset.d] = (v[+b.dataset.d] + 1) % R.length; ciz(); }); K.append(g, el('lgN', 'Eşit olanları aynı renge boya: dokundukça renk değişir.')); ciz();
+};
+/* kartlar: dokununca arkasındaki ara adım görünür. L: [ön, arka, küçük başlık] */
+SAH.kart = (z, A, K) => {
+  const g = el('lgKa' + (z.cls ? ' ' + z.cls : '')), D = new Set(); g.style.setProperty('--n', z.sut || (z.L.length > 4 ? 3 : 2)); const ciz = () => { g.innerHTML = z.L.map((k, i) => `<button type="button" data-d="${i}" class="${D.has(i) ? 'ac' : ''}"${z.renk ? ` style="--r:${z.renk[i]}"` : ''}>${k[2] ? `<small>${k[2]}</small>` : ''}<span>${D.has(i) ? k[1] : k[0]}</span></button>`).join(''); };
+  A.tap(g, e => { const b = e.target.closest('[data-d]'); if (!b) return; A.snd.tap(); const i = +b.dataset.d; if (D.has(i)) D.delete(i); else D.add(i); ciz(); }); K.append(g, el('lgN', z.not || 'Karta dokun, ara adımı görünsün.')); ciz();
+};
+
 /* İpucu: soru üç adımda açılır; can götürmez */
 function sok(t) {
   const d = el('lgSk'), AD = ['Ne verilmiş?', 'Ne isteniyor?', 'Nasıl çözülür?'], b = document.createElement('button'); let n = 1; b.type = 'button'; b.className = 'btn oyGo';
@@ -232,20 +249,22 @@ E.lgs = (t, A) => {
   const K = el('lgS s-' + t.sah.t); let ilk = -1; A.S.appendChild(K); SAH[t.sah.t](t.sah, A, K);
   const box = A.opts(t.opts, i => {
     const B0 = [...box.children]; if (i === ilk) return; if (i !== t.a && ilk < 0 && O._t.S.lives > 1) { ilk = i; B0[i].classList.add('yanlis'); A.miss('Cevabı hemen söylemiyorum. Önce ipucuna bak, sonra bir daha dene.', () => { B0[i].classList.remove('yanlis'); B0[i].classList.add('gitti'); B0[i].disabled = true; sok(t); }, '💡 İpucuna Bak'); return; }
-    B0.forEach((x, k) => x.classList.add(k === t.a ? 'dogru' : k === i ? 'yanlis' : 'sonuk')); if (i === t.a) A.ok(t.why); else A.no(O.H.dc(t.opts[t.a]) + t.why);
-  });
+    B0.forEach((x, k) => x.classList.add(k === t.a ? 'dogru' : k === i ? 'yanlis' : 'sonuk')); if (i === t.a) A.ok(t.why); else A.no((/<svg/.test(t.opts[t.a]) ? '' : O.H.dc(t.opts[t.a])) + t.why);
+  }, t.cls);
   A.C.append(box, A.btn('💡 İpucu', () => sok(t), 'sec lgSb')); A.key(e => { const i = +e.key - 1; if (i >= 0 && i < t.opts.length) box.children[i].click(); });
   return { auto: ok => { let i = t.a; if (!ok) do i = (i + 1) % t.opts.length; while (i === ilk); box.children[i].click(); } };
 };
 
 const yil = y => `<span class="lgY">🎓 ${y} LGS'de benzeri çıktı</span>`;
 /* durak: seviye başına kalıp adları; her oynayışta seviyenin kalıpları karışık sırayla gelir */
-const durak = (o, KP, SV) => O.add(Object.assign({ g: 8, ic: '🎓', ad: 'LGS Durağı', e: 'lgs', run: '🎓', lgs: true, n: 5, lv: ['LGS havasına gir', 'LGS ayarında', 'LGS\'nin zorları'],
-  gen(lv, i, S) { if (!S.sr) S.sr = shuf(SV[lv]); const ad = S.sr[i % S.sr.length], z = KP[ad].yap(), q = opts(z.c, z.D.filter(x => typeof x !== 'number' || (Number.isInteger(x) && x > 0)), z.f);
-    return { k: ad + '|' + JSON.stringify(z.d) + (z.s.length % 97), q: `${yil(KP[ad].y)}<span class="lgH">${z.s}</span><b class="lgSor">${z.so}</b>`, opts: q.opts, a: q.a, vals: q.vals, why: z.why, sah: z.sah, sok: z.sok, kalip: ad, d: z.d, c: z.c }; } }, o));
+const DN = {}; /* sıradaki kalıplar: bir seviyenin bütün kalıpları gelmeden aynısı yinelenmez */
+const sira = (id, L) => { const Q = DN[id] = DN[id] || [], R = []; while (R.length < 5) { if (!Q.length) Q.push(...shuf(L)); const i = Q.findIndex(x => !R.includes(x)); R.push(...Q.splice(i < 0 ? 0 : i, 1)); } return R; };
+const durak = (o, KP, SV) => (O.lgs.K[o.id] = KP) && O.add(Object.assign({ g: 8, ic: '🎓', ad: 'LGS Durağı', e: 'lgs', run: '🎓', lgs: true, n: 5, lv: ['LGS havasına gir', 'LGS ayarında', 'LGS\'nin zorları'],
+  gen(lv, i, S) { if (!S.sr) S.sr = sira(o.id + lv, SV[lv]); const ad = S.sr[i % S.sr.length], z = KP[ad].yap(), q = opts(z.c, z.D.filter(x => typeof x !== 'number' || (Number.isInteger(x) && (z.eksi || x > 0))), z.f);
+    return { k: ad + '|' + JSON.stringify(z.d) + (z.s.length % 97), q: `${yil(KP[ad].y)}<span class="lgH">${z.s}</span><b class="lgSor">${z.so}</b>`, opts: q.opts, a: q.a, vals: q.vals, cls: z.cls, why: z.why, sah: z.sah, sok: z.sok, kalip: ad, d: z.d, c: z.c }; } }, o));
+O.lgs = { K: {}, SAH, KAT, GRUP, KOSE, coz, yapis, odaPlan, durak: (...a) => durak(...a), B, ara, KISI, bas, R1, R2, NASIL: 'LGS\'de çıkmış soruların <b>ikizleri</b>: aynı düşünme, yeni hikâye, yeni sayılar. Önce sahnede elinle dene, sonra şıkkı seç. Takılırsan <b>💡 İpucu</b> düğmesine dokun, can götürmez. İlk yanlışta bir hakkın daha olur.' };
 durak({ id: 'g8-lgsck', t: 'ck', konu: 'Çıkmış soruların ikizleri', kod: 'M.8.1.1.1 · M.8.1.1.2 · M.8.1.1.3',
-  nasil: 'LGS\'de çıkmış soruların <b>ikizleri</b>: aynı düşünme, yeni hikâye, yeni sayılar. Önce sahnede elinle dene, sonra şıkkı seç. Takılırsan <b>💡 İpucu</b> düğmesine dokun, can götürmez. İlk yanlışta bir hakkın daha olur.',
+  nasil: O.lgs.NASIL,
   hatirla: ['“En büyük, en uzun, en az sayıda parça” → <b>EBOB</b>', '“Eşitlenince, yeniden birlikte, en küçük ortak” → <b>EKOK</b>', 'Yan yana duran dikdörtgenlerin ortak kenarı, alanlarının <b>ortak bölenidir</b>.'] },
   KAT, [['ikiCarpan', 'cuval', 'takas', 'kantar', 'gizliRakam'], ['paket', 'ikiFiyat', 'sus', 'kagit', 'kule'], ['torba', 'ikiGrup', 'kose', 'yapistir', 'odalar']]);
-O.lgs = { KAT, GRUP, KOSE, coz, yapis, odaPlan };
 })();
