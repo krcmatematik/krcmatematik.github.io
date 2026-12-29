@@ -17,6 +17,9 @@ AYAR = json.loads('\n'.join(x for x in (KOK / 'wrangler.jsonc').read_text().spli
 denetle('Cloudflare ayarları', AYAR['name'] == 'krcmatematik' and AYAR['assets']['directory'] == './' and {(r['pattern'], r['custom_domain']) for r in AYAR['routes']} == {('krcmatematik.com', True), ('www.krcmatematik.com', True)}, AYAR)
 denetle('testler ve araçlar yayına girmiyor', {'.git', '.github', 'tests', 'tools', 'wrangler.jsonc', '.assetsignore'} <= set(GIZLI), GIZLI); denetle('yeni adresin işareti', json.loads((KOK / 'adres.json').read_text()) == {'adres': YENI})
 denetle('sayfaya bir şey eklenmesi kapalı', 'no-transform' in basliklar('/').get('Cache-Control', ''), basliklar('/'))
+# uygulamanın adı her yerde aynı: sekme, ana ekran simgesi, sayfalar (Google Play'deki ad da bu)
+M = json.loads((KOK / 'manifest.webmanifest').read_text()); SAYFA = {f: (KOK / f).read_text() for f in ('index.html', 'gizlilik.html', 'kullanim-sartlari.html', 'hesap-sil.html')}
+denetle('ad her yerde KRC Matematik', {M['name'], M['short_name'], *re.findall(r'<title>(.*?)</title>|apple-mobile-web-app-title" content="(.*?)"', SAYFA['index.html'])[0][:1]} == {'KRC Matematik'} and 'apple-mobile-web-app-title" content="KRC Matematik"' in SAYFA['index.html'] and all('KRC Matematik' in t and 'KRC Ders Programı' not in t for t in SAYFA.values()), [M['name'], M['short_name']] + [f for f, t in SAYFA.items() if 'KRC Ders Programı' in t])
 HTML = (KOK / 'index.html').read_text(); assert HTML.count('YONLENDIR = false') + HTML.count('YONLENDIR = true') == 1
 OTURUM = {'access_token': 'eski-at', 'refresh_token': 'yenile-123', 'expires_at': 1, 'token_type': 'bearer', 'user': {'id': 'm1', 'is_anonymous': True, 'user_metadata': {'kind': 'teacher', 'role': 'teacher'}}}
 HESAP = {'access_token': 'h-at', 'refresh_token': 'h-rt', 'expires_at': 9999999999, 'user': {'id': 'h1', 'email': 'ornek@example.com', 'is_anonymous': False, 'user_metadata': {'role': 'teacher'}}}

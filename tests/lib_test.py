@@ -841,7 +841,7 @@ with sync_playwright() as p:
         pg.click('#moreB'); pg.click('#ayarB')
         with pg.expect_download() as dl: pg.click('#bakB')
         j = json.loads(pathlib.Path(dl.value.path()).read_text(encoding='utf-8')); bugun = pg.evaluate("() => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); }")
-        esit('dosya adı', dl.value.suggested_filename, 'krc-yedek-%s.json' % bugun); esit('uygulama', j['uygulama'], 'KRC Ders Programı'); assert j['tarih'][:10] == pg.evaluate('new Date().toISOString().slice(0, 10)'), j['tarih']
+        esit('dosya adı', dl.value.suggested_filename, 'krc-yedek-%s.json' % bugun); esit('uygulama', j['uygulama'], 'KRC Matematik'); assert j['tarih'][:10] == pg.evaluate('new Date().toISOString().slice(0, 10)'), j['tarih']
         esit('yedekteki bölümler', sorted(j), sorted(['uygulama', 'tarih', 'saatler', 'dersler', 'ogrenciler', 'ucretler', 'odemeler', 'isaretler', 'ders_duzeltme', 'kitaplik']))
         esit('saatler', j['saatler'], VERI['programs'][0]['hours'])
         esit('dersler', j['dersler'], {x['k']: {k: x[k] for k in ('name', 'online', 'note')} for x in VERI['slots']})

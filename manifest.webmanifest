@@ -1,6 +1,6 @@
 {
-  "name": "KRC Ders Programı",
-  "short_name": "Ders Programı",
+  "name": "KRC Matematik",
+  "short_name": "KRC Matematik",
   "description": "Öğretmenler için haftalık özel ders programı",
   "lang": "tr",
   "start_url": "./",

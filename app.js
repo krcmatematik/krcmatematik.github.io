@@ -1626,7 +1626,7 @@ function openProfile() {
 $('profB').onclick = openProfile;
 $('bakB').onclick = () => {
   $('menuScrim').classList.remove('open');
-  const d = { uygulama: 'KRC Ders Programı', tarih: new Date().toISOString(), saatler: hours, dersler: slots, ogrenciler: studs, ucretler: fees, odemeler: pays, isaretler: marks, ders_duzeltme: adj, kitaplik: notes.map(n => Object.assign({}, n, { thumb: undefined })) };
+  const d = { uygulama: 'KRC Matematik', tarih: new Date().toISOString(), saatler: hours, dersler: slots, ogrenciler: studs, ucretler: fees, odemeler: pays, isaretler: marks, ders_duzeltme: adj, kitaplik: notes.map(n => Object.assign({}, n, { thumb: undefined })) };
   const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }));
   a.href = url; a.download = 'krc-yedek-' + ymd(new Date()) + '.json'; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
