@@ -2502,7 +2502,7 @@ function renderHome() {
     /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
     kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
     oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '118 oyun', 0, 'data-go="oyun"']; },
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '124 oyun', 0, 'data-go="oyun"']; },
     notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
   /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
@@ -2643,7 +2643,7 @@ function kosCard() {
 }
 /* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
 const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
-const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'halat', 'sunger'];   /* oyunların kendisi */
+const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'halat', 'sunger'];   /* oyunların kendisi */
 let oyP = null, oyHazir = false, oyT = null, oyN = 0, oyAcil = false, oyDur = null;
 const oyDosya = f => new Promise((ok, no) => {
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0], c = f === 'css', x = document.createElement(c ? 'link' : 'script');

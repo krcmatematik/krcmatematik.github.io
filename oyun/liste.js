@@ -117,5 +117,11 @@ KRCOyun.liste({"5":[{"k":"gs","ad":"Geometrik Şekiller","c":"#2A8C9C"},{"k":"s1
 [8,"kk","g8-lgskk","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
 [8,"va","g8-lgsva","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
 [8,"ol","g8-lgsol","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
-[8,"ce","g8-lgsce","🎓","LGS Durağı","Çıkmış soruların ikizleri",1]
+[8,"ce","g8-lgsce","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"dd","g8-lgsdd","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"es","g8-lgses","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"uc","g8-lgsuc","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"eb","g8-lgseb","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"dg","g8-lgsdg","🎓","LGS Durağı","Çıkmış soruların ikizleri",1],
+[8,"gc","g8-lgsgc","🎓","LGS Durağı","Çıkmış soruların ikizleri",1]
 ]);

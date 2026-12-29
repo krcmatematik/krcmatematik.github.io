@@ -11,6 +11,8 @@ sw = (KOK / 'sw.js').read_text(); denetle('sözdizimi', subprocess.run(['node', 
 L = re.findall(r"'([^']+)': '([0-9a-f]{16})'", sw); fark = [u for u, h in L if hashlib.sha256((KOK / ('index.html' if u == './' else u.split('?')[0])).read_bytes()).hexdigest()[:16] != h]
 denetle('dosya özetleri güncel (değilse: sh tools/bump.sh)', len(L) > 20 and not fark, fark)
 vs = {re.search(r'v=?(\d+)$', x).group(1) for x in re.findall(r'(?:app|math|supabase)\.(?:js|css)\?v=\d+|krc-ders-v\d+', (KOK / 'index.html').read_text() + sw)}; denetle('sürüm numaraları aynı', len(vs) == 1, vs)
+OYN = sum('oyun/' in u for u, h in L); HEP = sum(bool(re.search(r'oyun/|giris|icon-192|favicon', u)) for u, h in L); SAY = len(re.findall(r'^\[\d', (KOK / 'oyun/liste.js').read_text(), re.M))   # beklenen: oyun dosyası, sonradan inen dosya, oyun sayısı
+denetle('listede oyunlar var', OYN > 25 and HEP == OYN + 3 and SAY > 120, (OYN, HEP, SAY))
 istek = []; bozuk = {}
 class H(http.server.SimpleHTTPRequestHandler):
     def __init__(s, *a, **k): super().__init__(*a, directory=str(SITE), **k)
@@ -49,13 +51,13 @@ with sync_playwright() as p:
     # 2) ilk ziyaret
     pg.goto(URL); pg.wait_for_function(kontrol, timeout=25000); v0 = surum(pg); o = bekle(lambda: (lambda o: list(o) == ['krc-ders-v%d' % v0] and o)(pg.evaluate(onb)), 'ilk önbellek')
     denetle('ilk kurulum', list(o) == ['krc-ders-v%d' % v0] and all(any(u.startswith(x) for u in o['krc-ders-v%d' % v0]) for x in ('app.js', 'app.css', 'lib/supabase.js', 'lib/poppins-700')), list(o)); denetle('başka siteye bağlanmıyor', not dis, dis[:3])
-    onb_say = lambda: sum(bool(re.search(r'oyun/|giris|icon-192|favicon', u)) for v in pg.evaluate(onb).values() for u in v); bekle(lambda: onb_say() == 29, 'oyunlar'); denetle('oyunlar sonradan indi', True)
+    onb_say = lambda: sum(bool(re.search(r'oyun/|giris|icon-192|favicon', u)) for v in pg.evaluate(onb).values() for u in v); bekle(lambda: onb_say() == HEP, 'oyunlar'); denetle('oyunlar sonradan indi', True)
     # 3) ikinci açılış internet beklemez
     istek.clear(); pg.reload(); pg.wait_for_load_state('networkidle'); denetle('açılışta sitenin dosyaları önbellekten geldi', not yolda(), yolda())
     # 4) yeni sürüm: yalnız değişen dosyalar iner, sayfa kendiliğinden bir kez yenilenir, açılış ekranı ikinci kez oynamaz, sekme korunur
     yayinla(['app.js']); istek.clear(); yuk = []; pg.on('load', lambda: yuk.append(1)); pg.goto(URL); bekle(lambda: surum(pg) == v0 + 1, 'yeni sürüm'); pg.wait_for_timeout(1500)   # süre gerekli: ikinci kez yenilenmediği ancak böyle görülür
     inen = sorted({x.split('?')[0] for x in yolda()}); denetle('güncellemede yalnız değişenler indi', inen == ['', 'app.js'], inen); denetle('bir kez yenilendi', len(yuk) == 2, len(yuk)); denetle('açılış ekranı tekrar etmedi', not pg.query_selector('#splash'))
-    o = pg.evaluate(onb); denetle('eski sürüm silindi, oyunlar taşındı', list(o) == ['krc-ders-v%d' % (v0 + 1)] and sum('oyun/' in u for u in list(o.values())[0]) == 26, list(o))
+    o = pg.evaluate(onb); denetle('eski sürüm silindi, oyunlar taşındı', list(o) == ['krc-ders-v%d' % (v0 + 1)] and sum('oyun/' in u for u in list(o.values())[0]) == OYN, list(o))
     # 5) kullanılırken gelen sürüm: dokunulmuşsa beklenir, uygulamadan çıkınca geçilir
     yayinla(['app.css']); pg.evaluate("sessionStorage.removeItem('krcUpd'); window.__im = 1"); pg.mouse.click(5, 5); bekle(lambda: list(pg.evaluate(onb)) == ['krc-ders-v%d' % (v0 + 2)], 'kurulum', guncel=True); pg.wait_for_timeout(1500)   # süre gerekli: “yenilenmedi” denetimi
     denetle('kullanırken yenilenmedi', pg.evaluate('window.__im === 1')); pg.evaluate("Object.defineProperty(document, 'hidden', {get: () => true, configurable: true}); setTimeout(() => document.dispatchEvent(new Event('visibilitychange')), 0)"); bekle(lambda: pg.evaluate('window.__im === undefined'), 'yenilenme', 8); bekle(lambda: surum(pg) == v0 + 2, 'uygulamadan çıkınca yeni sürüm', 8); denetle('uygulamadan çıkınca yeni sürüme geçti', True)
@@ -67,7 +69,7 @@ with sync_playwright() as p:
     ctx.set_offline(True); pg.reload(); pg.wait_for_selector('#authV:not([hidden])'); denetle('bozuk güncellemede eski sürüm internetsiz açıldı', surum(pg) == v and pg.evaluate("!!document.getElementById('authV') && !document.getElementById('authV').hidden"), surum(pg))
     ctx.set_offline(False); bozuk.clear(); pg.reload(); bekle(lambda: surum(pg) == v + 1, 'düzelen sürüm'); denetle('dosya düzelince güncellendi', True)
     # 8) internetsiz: sayfa, oyunlar; bağlantılı sayfalar da aynı uygulamayı açar
-    bekle(lambda: onb_say() == 29, 'oyunların yeni sürüme taşınması'); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL [data-oy]', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == 118, n)
+    bekle(lambda: onb_say() == HEP, 'oyunların yeni sürüme taşınması'); ctx.set_offline(True); pg.goto(URL + '?oyunlar'); pg.wait_for_selector('#oynL [data-oy]', timeout=15000); n = pg.evaluate("KRCOyun.games.length"); denetle('internetsiz oyun sayısı', n == SAY, n)
     denetle('sayfa hatası yok', not hata, hata[:3]); b.close()
 srv.shutdown(); shutil.rmtree(SITE.parent, ignore_errors=True)
 print('errors:', kotu); sys.exit(1 if kotu else 0)
