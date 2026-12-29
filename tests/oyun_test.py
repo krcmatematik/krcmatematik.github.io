@@ -7,13 +7,13 @@
   oyun_test.py lgs              LGS Durakları: her kalıbın sahnesi, düğmeleri, İpucu adımları, iki haklı cevap, seviyelerin bütün kalıpları kapsaması
   oyun_test.py ozel             Küp Açınımı “Açınımı gör” penceresi, Asal Kırıcı ağacı, balon hızları, Hacim Merdiveni'nde cevap yazma, yeniden oynayınca aynı soruların gelmemesi
 Ortam: ADET (kontrolde seviye başına soru), VW, VH, CS (ekran boyu, dark/light)"""
-import os, sys, time, pathlib
+import os, re, sys, time, pathlib
 from bekle import ZAMAN, dur, olsun
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 LAUNCH = {'executable_path': os.environ['CHROME']} if os.environ.get('CHROME') else {}
 CT = {'.webp': 'image/webp', '.mp3': 'audio/mpeg', '.js': 'application/javascript', '.css': 'text/css', '.html': 'text/html'}
-JS = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'halat', 'sunger', 'karsi', 'karakter', 'macera']
+APP = (ROOT / 'app.js').read_text(encoding='utf-8'); JS = [x for k in ('OYF1', 'OYF2') for x in re.findall(r"'([a-z0-9]+)'", re.search(r'const %s = \[(.*?)\]' % k, APP).group(1))]   # yüklenme sırası app.js'ten
 SAYFA = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="oyun/oyun.css"></head><body><div id="L" class="kosBox no-math"></div>' + ''.join(f'<script src="oyun/{x}.js"></script>' for x in JS) + '</body></html>'
 
 def serve(r):

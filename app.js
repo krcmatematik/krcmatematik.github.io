@@ -1143,7 +1143,7 @@ function showPage(p) {
   if (!PAGES[p] || (p === 'pay' && noPay())) p = 'prog';
   let slide = 0; { const ks = Object.keys(PAGES), a = ks.indexOf(page), b = ks.indexOf(p); if (a >= 0 && b >= 0 && a !== b && !$('appV').hidden) slide = (b - a + ks.length) % ks.length <= ks.length / 2 ? 48 : -48; }
   /* kayma bitince yan düğmelerin yerini yeniden hesapla (kayarken ölçülen konum yanlış olur) */
-  clearTimeout(showPage.t); showPage.t = setTimeout(() => { feedSize(PFEED[p]); placeBars(); requestAnimationFrame(placeBars); }, 340);
+  clearTimeout(showPage.t); showPage.t = setTimeout(() => { feedSize(PFEED[p]); placeBars(); requestAnimationFrame(placeBars); if (oyHazir) bosta(oyunOnCiz); }, 340);
   page = p; try { localStorage.setItem('krcPage', p === 'kos' ? 'home' : p); } catch (e) {}
   if (p !== 'home') { EV = null; gunSec = ''; }
   if (p === 'home') renderHome();
@@ -1906,7 +1906,7 @@ function showSPage(p) {
   Object.entries(SPAGES).forEach(([k, [id]]) => $(id).hidden = k !== p);
   $('sT').textContent = SPAGES[p][1];
   if (p === 'kos') renderKos();
-  if (p === 'oyun') renderOyun();
+  if (p === 'oyun') renderOyun(); else if (oyHazir) setTimeout(() => bosta(oyunOnCiz), 600);
   document.body.classList.add('appOn'); feedAc(SFEED[p]);
   document.querySelectorAll('#sTabbar button').forEach(b => b.dataset.spage === p ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
   scrollTo(0, 0);
@@ -2635,34 +2635,53 @@ function kosCard() {
       <div class="kBtns"><button type="button" class="btn" data-ka="${run ? 'pause' : 'start'}">${run ? '⏸ Duraklat' : paused ? '▶ Devam' : '▶ Başlat'}</button><button type="button" class="btn sec" data-ka="reset">↺ Sıfırla</button>${mode === 'pomo' ? `<button type="button" class="btn sec" data-ka="skip">⏭ Geç</button>` : ''}</div>
       ${set}</div>`;
 }
-/* ---------- Oyunlarım: oyun dosyaları (oyun/) yalnızca bu sekme ilk açılınca iner, app.js ile aynı sürüm numarasını taşır ---------- */
-const OYF = ['oyun', 'motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'halat', 'sunger', 'karsi', 'karakter', 'macera'];
-let oyP = null, oyHazir = false;
+/* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
+const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
+const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'halat', 'sunger'];   /* oyunların kendisi */
+let oyP = null, oyHazir = false, oyT = null, oyN = 0, oyAcil = false, oyDur = null;
+const oyDosya = f => new Promise((ok, no) => {
+  const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0], c = f === 'css', x = document.createElement(c ? 'link' : 'script');
+  if (c) { x.rel = 'stylesheet'; x.href = 'oyun/oyun.css' + v; } else { x.src = 'oyun/' + f + '.js' + v; x.async = false; } x.onload = ok; x.onerror = () => { x.remove(); no(new Error('oyun/' + f)); }; document.head.appendChild(x);
+});
 function loadOyun() {
   if (oyP) return oyP;
-  const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0];
-  oyP = new Promise((ok, no) => {
-    let n = OYF.length + 1; const bit = () => { if (!--n) { if (window.KRCOyun && KRCOyun.byId['g8-kapat'] && KRCOyun.lgs && KRCOyun.gunAc) { oyHazir = true; KRCOyun.sayac = sayOyun; ok(); } else no(); } };
-    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = 'oyun/oyun.css' + v; l.onload = bit; l.onerror = no; document.head.appendChild(l);
-    OYF.forEach(f => { const x = document.createElement('script'); x.src = 'oyun/' + f + '.js' + v; x.async = false; x.onload = bit; x.onerror = no; document.head.appendChild(x); });
-  });
+  oyP = Promise.all(['css', ...OYF1].map(oyDosya)).then(() => { if (!(window.KRCOyun && KRCOyun.games.length && KRCOyun.krk && KRCOyun.gunAc)) throw new Error('oyun'); oyHazir = true; KRCOyun.sayac = sayOyun; KRCOyun.degis = dogruCiz; KRCOyun.iste = () => loadOyunTam(true); setTimeout(() => bosta(oyunOnCiz), 1500); setTimeout(oyunArka, 2600); });
   oyP.catch(() => { oyP = null; document.querySelectorAll('script[src^="oyun/"], link[href^="oyun/"]').forEach(x => x.remove()); });
   return oyP;
 }
+const oyunArka = () => { if (oyHazir && !oyT) bosta(() => loadOyunTam().catch(() => {})); };
+/* harita göründükten sonra: arkada birer birer (ekran takılmasın); bir oyuna dokunulduysa kalanlar hemen, birlikte */
+function loadOyunTam(hemen) {
+  if (hemen) { oyAcil = true; if (oyDur) oyDur(); }
+  if (!oyT) {
+    oyT = loadOyun().then(async () => {
+      while (oyN < OYF2.length) if (oyAcil) { const S = await Promise.allSettled(OYF2.slice(oyN).map(oyDosya)), k = S.findIndex(x => x.reason); oyN = k < 0 ? OYF2.length : oyN + k; if (k >= 0) throw S[k].reason; } else { await oyDosya(OYF2[oyN]); oyN++; if (!oyAcil) await new Promise(ok => { oyDur = ok; bosta(ok); }); }
+      if (!(KRCOyun.lgs && KRCOyun.byId['g8-kapat'].gen && KRCOyun.sunger)) { oyN = 0; throw new Error('oyun'); } KRCOyun.tam = true;
+    });
+    oyT.catch(() => { if (oyAcil) toast('Oyun yüklenemedi. İnternet bağlantınızı kontrol edip tekrar dokunun.'); oyT = null; oyAcil = false; });
+  }
+  return oyT;
+}
 function renderOyun() {
   const st = uiMode === 'student' || uiMode === 'oyunlar';
-  if (!st) {
-    if (!$('oFeed')) $('oyunV').innerHTML = `<div class="phead"><div class="pr1"><h1>Oyunlarım</h1></div><div class="pr2"><div class="pinfo">Konularına göre matematik oyunları</div></div></div><div class="sbars hbars" aria-hidden="true"></div><div class="feed" id="oFeed"><div class="post" data-day="0"><section class="day hpage oypage no-math"><div id="oyL"></div></section></div></div>`;
-    dogruCiz(); feedSize('oFeed');
-  }
+  if (!st) { dogruCiz(); feedSize('oFeed'); }
   const el = $(uiMode === 'oyunlar' ? 'oynL' : st ? 'sOyunL' : 'oyL'); el.classList.add('oyWrap');
-  if (oyHazir) { KRCOyun.mount(el); dogruCiz(); return; }
+  if (oyHazir) { KRCOyun.mount(el); dogruCiz(); setTimeout(oyunArka, 400); return; }
   el.innerHTML = '<p class="oyYuk">Oyunlar yükleniyor…</p>';
-  loadOyun().then(() => { KRCOyun.degis = dogruCiz; KRCOyun.mount(el); dogruCiz(); if (!st) feedSize('oFeed'); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
+  loadOyun().then(() => { KRCOyun.mount(el); dogruCiz(); if (!st) feedSize('oFeed'); setTimeout(oyunArka, 400); }).catch(() => { el.innerHTML = '<div class="oyYuk"><p>Oyunlar yüklenemedi. İnternet bağlantınızı kontrol edin.</p><button type="button" class="btn" data-oyt>Tekrar dene</button></div>'; });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-oyt]')) renderOyun(); });
-/* oyunların dosyaları açılıştan sonra, uygulama boştayken arkada hazırlanır; sekmeye dokununca beklenmez */
-addEventListener('load', () => setTimeout(() => { if (oyP || (navigator.connection && navigator.connection.saveData) || navigator.onLine === false) return; bosta(() => loadOyun().then(dogruCiz).catch(() => {})); }, 3500));
+/* harita, sekmeye dokunulmadan önce arkada bir kez çizilir: sayfa aynı anda açılıp gizlenir, ekrana yansımaz. Dokununca yalnız gösterilir. Öğretmende Ana Sayfa'dayken: iki sayfanın eni aynıdır */
+function oyunOnCiz() {
+  const ogr = uiMode === 'student', S = $(ogr ? 'sOyun' : 'tabOyun'), V = $(ogr ? 'stuV' : 'appV');
+  if (!oyHazir || oyunOnCiz.v === uiMode || !(ogr || uiMode === 'teacher') || !S.hidden || V.hidden || V.inert || document.hidden || document.querySelector('.scrim.open') || (!ogr && page !== 'home')) return;
+  oyunOnCiz.v = uiMode; S.hidden = false; try { renderOyun(); } finally { S.hidden = true; }
+  if (!ogr) { const f = $('oFeed'); f.style.height = ''; f._ob = f._oh = ''; }   /* kutunun boyu sekme açılınca ölçülür */
+}
+/* harita, açılış ekranı kapanır kapanmaz (dokunup geçilse de) arkada hazırlanır; sekmeye dokununca beklenmez */
+{ const S = $('splash'), hazirla = () => { if (oyP || (navigator.connection && navigator.connection.saveData) || navigator.onLine === false) return; bosta(() => loadOyun().then(dogruCiz).catch(() => {})); }, kapandi = () => !S || S.classList.contains('out') || !S.isConnected;
+  if (S) new MutationObserver((_, g) => { if (kapandi()) { g.disconnect(); hazirla(); } }).observe(S, { attributes: true, attributeFilter: ['class'] });
+  addEventListener('load', () => setTimeout(hazirla, kapandi() ? 200 : 3500)); }
 /* ---------- Matematik Çantası ---------- */
 /* Cetvel (Programım): sürgü bakılan günde durur, sürüklenince ya da güne dokununca o gün açılır; noktalar o günün dersleri, yapılanın içi dolu */
 function cetvelCiz() {

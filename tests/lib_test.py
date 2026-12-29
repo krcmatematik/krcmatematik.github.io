@@ -1041,7 +1041,7 @@ with sync_playwright() as p:
     elif MODE == 'oyun':
         # Oyunlarım: sekme açılınca dosyalar iner, liste gelir, oyun açılır, ✕ ve geri tuşu adım adım döner
         bt = pg.query_selector_all('#tabbar button'); say = [b.text_content().strip() for b in bt if b.is_visible()]; print('sekmeler', say); assert 'Oyunlarım' in say and say.index('Oyunlarım') == 2 and 'Koş' not in say
-        assert pg.evaluate("() => !window.KRCOyun"), 'oyun dosyaları sekme açılmadan inmiş'
+        assert not re.search(r'(src|href)="oyun/', SITE.read_text(encoding='utf-8')), 'oyun dosyaları açılışı bekletiyor'   # açılış ekranı kapanmadan hiçbirinin istenmediği: harita_test.py
         pg.click('#tabbar button[data-page="oyun"]'); pg.wait_for_selector('#oyL [data-oy]', timeout=15000); dur()
         for g, liste in [(5, 0), (6, 0), (7, 0), (8, 0), (8, 1), (7, 1), (6, 1), (5, 1), (8, 0)]:   # önce harita, sonra ☰ ile liste
             if pg.query_selector('#oyL .hrt') is None or liste:

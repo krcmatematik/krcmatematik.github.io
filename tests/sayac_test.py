@@ -24,7 +24,7 @@ with sync_playwright() as p:
     gir(pg); n = len(giden(pg)); assert n >= 1 and isaret(pg)['k'] == [], (n, isaret(pg)); pg.evaluate("window.__RPCF = {}"); gir(pg); assert len(giden(pg)) == n + 1 and isaret(pg) == {'g': '2026-12-24', 'k': ['kisi']}, giden(pg); gir(pg); assert len(giden(pg)) == n + 1; br.close()
     br, pg, h = roller.ac(p, 'oyunlar', 'tel', ek=AC); gir(pg)
     # oyun: kişi günde bir, oyun her açılışta; karşılaşma, düello ve günün soruları da sayılır
-    pg.evaluate("window.__rpc = []"); pg.wait_for_function("!!(window.KRCOyun && KRCOyun.sayac && String(KRCOyun.sayac).includes('sayGonder'))")
+    pg.evaluate("window.__rpc = []"); pg.wait_for_function("!!(window.KRCOyun && KRCOyun.tam && KRCOyun.sayac && String(KRCOyun.sayac).includes('sayGonder'))")
     pg.evaluate("KRCOyun.open('g6-asal')"); assert giden(pg) == [], 'başlamadan sayıldı'; pg.evaluate("KRCOyun.open('g6-asal', 0)"); pg.evaluate("KRCOyun.open('g8-kirici', 1)"); pg.evaluate("KRCOyun.close()"); dur(pg)
     assert giden(pg) == [['oynayan', 'oyun', 'o:g6-asal'], ['oyun', 'o:g8-kirici']], giden(pg)
     pg.evaluate("KRCOyun.gunAc(6)"); dur(pg); pg.evaluate("KRCOyun.close(); KRCOyun.patron(6, KRCOyun.T[6][0].k)"); dur(pg); assert giden(pg)[2:] == [['oyun', 'o:gun']], giden(pg); pg.click('.oyPlay .btn >> nth=0'); dur(pg); assert giden(pg)[3:] == [['oyun', 'o:patron']], giden(pg)
@@ -40,5 +40,5 @@ with sync_playwright() as p:
         pg.screenshot(path=str(OUT / f'sayac_{boyut}.png')); pg.evaluate("document.querySelector('#talV .tlY').scrollTop = 9999"); pg.screenshot(path=str(OUT / f'sayac_{boyut}2.png')); assert not h, h; br.close(); print('ekran', boyut)
     K['rpc'] = {'sayac_ozet': {'bugun': '2026-12-24', 'ilk': None, 'gunler': {}, 'oyunlar': [], 'hesap': 0, 'yeni': 0}}; br, pg, h = roller.ac(p, 'kayitli_ogretmen', 'tel'); pg.click('#moreB'); dur(pg); pg.click('#sayB'); pg.wait_for_selector('.syK'); assert 'Henüz sayılan giriş yok' in pg.inner_text('#talV') and not h; br.close(); K.clear(); K.update(eski)
 with sync_playwright() as p:   # sahibin cihazı, çıkış yapsa da sayılmaz
-    br, pg, h = roller.ac(p, 'oyunlar', 'tel', ek=AC + "localStorage.setItem('krcSayma', '1');"); gir(pg); pg.wait_for_function("!!(window.KRCOyun && KRCOyun.sayac && String(KRCOyun.sayac).includes('sayGonder'))"); pg.evaluate("KRCOyun.open('g6-asal', 0)"); dur(pg); assert giden(pg) == [], giden(pg); br.close()
+    br, pg, h = roller.ac(p, 'oyunlar', 'tel', ek=AC + "localStorage.setItem('krcSayma', '1');"); gir(pg); pg.wait_for_function("!!(window.KRCOyun && KRCOyun.tam && KRCOyun.sayac && String(KRCOyun.sayac).includes('sayGonder'))"); pg.evaluate("KRCOyun.open('g6-asal', 0)"); dur(pg); assert giden(pg) == [], giden(pg); br.close()
 print('errors: []')

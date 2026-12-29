@@ -9,7 +9,7 @@ const el = (tag, cls, html) => { const d = document.createElement(tag); if (cls)
 /* test: svg üzerinde parmakla dokunma/sürükleme benzetimi */
 const sim = (A, s, pts) => { const ev = (n, p) => { const c = A.at(s, p[0], p[1]); s.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, clientX: c[0], clientY: c[1], pointerId: 1, pointerType: 'touch', button: 0 })); }; ev('pointerdown', pts[0]); pts.slice(1).forEach(p => ev('pointermove', p)); ev('pointerup', pts[pts.length - 1]); };
 const dc = h => `<p class="oyDc">Doğru cevap: <b>${h}</b></p>`;
-O.H = { el, sim, dc };
+Object.assign(O.H, { el, sim, dc });
 
 /* ---------- görsel + seçenekler ---------- */
 E.soru = (t, A) => {

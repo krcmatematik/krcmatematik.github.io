@@ -1,8 +1,8 @@
 /* KRC Oyunlarım — çekirdek: yardımcılar, ses, oyun listesi ve oyun ekranı.
-   Oyun motorları motor.js'te, sınıf sınıf oyunlar g5.js … g8.js'te. Bu dosyalar yalnızca Oyunlarım açılınca indirilir. */
+   Oyun motorları motor.js'te, sınıf sınıf oyunlar g5.js … g8.js'te. Önce harita (liste.js), oyunların kendisi arkadan yüklenir; sırası app.js'te (OYF1, OYF2). */
 (function () {
 'use strict';
-const O = window.KRCOyun = { games: [], byId: {}, E: {}, U: null, T: { 5: [], 6: [], 7: [], 8: [] } };
+const O = window.KRCOyun = { games: [], byId: {}, E: {}, H: {}, U: null, T: { 5: [], 6: [], 7: [], 8: [] }, tam: false, iste: null };
 
 /* ---------- yardımcılar ---------- */
 let seed = null;
@@ -147,7 +147,12 @@ O.snd = snd;
 
 /* ---------- oyun kaydı ---------- */
 O.tema = (g, L) => { O.T[g] = L; };
-O.add = o => { O.games.push(o); O.byId[o.id] = o; };
+O.add = o => { const v = O.byId[o.id]; if (v) Object.assign(v, o); else { O.games.push(o); O.byId[o.id] = o; } };
+/* liste.js: haritaya yeten bilgiler. Oyunların kendisi (motorlar, sorular) arkadan gelir ve aynı kaydın üstüne yazılır */
+O.liste = (T, L) => { Object.assign(O.T, T); L.forEach(([g, t, id, ic, ad, konu, l]) => O.add(Object.assign({ g, t, id, ic, ad, konu }, l ? { lgs: true } : {}))); };
+/* oyunlar henüz gelmediyse (O.tam değil) app.js hemen indirir (O.iste); dokunulan düğme o sırada yanıp söner, gelince oyun açılır. Son dokunulan geçerli; sayfadan çıkıldıysa açılmaz */
+let bekN = 0;
+const tamken = (f, b) => { if (O.tam || !O.iste) { f(); return; } const n = ++bekN; if (b) b.classList.add('oyBk'); const bit = () => { if (b) b.classList.remove('oyBk'); }; O.iste().then(() => { bit(); if (n === bekN && !R && !(b && !b.offsetParent)) f(); }, bit); };
 const LV = ['Kolay', 'Orta', 'Zor'];
 
 /* ---------- liste ---------- */
@@ -171,10 +176,10 @@ function list(el, keep) {
     const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]'), k = e.target.closest('[data-oyk]'), p = e.target.closest('[data-oyp]'), d = e.target.closest('[data-oyd]'), v = e.target.closest('[data-oyv]');
     if (k) { kac = +k.dataset.oyk; store.m = kac; save(); snd.tap(); list(el, true); const y = el.querySelector('[data-oyk][aria-pressed=true]'); if (y) y.focus({ preventScroll: true }); return; }
     if (v) { store.gr = store.gr === 'l' ? 'h' : 'l'; save(); snd.tap(); list(el, true); const y = el.querySelector('[data-oyv]'); if (y) y.focus({ preventScroll: true }); return; }
-    if (e.target.closest('[data-oygun]')) { O.gunAc(grade); return; } if (e.target.closest('[data-oykr]')) { O.krk.ac(); return; }
-    if (p) { O.patron(grade, p.dataset.oyp); return; } if (d) { O.duello(grade, d.dataset.oyd); return; }
+    const z = e.target.closest('[data-oygun]'); if (z) { tamken(() => O.gunAc(grade), z); return; } if (e.target.closest('[data-oykr]')) { O.krk.ac(); return; }
+    if (p) { tamken(() => O.patron(grade, p.dataset.oyp), p); return; } if (d) { tamken(() => O.duello(grade, d.dataset.oyd), d); return; }
     if (a) { grade = +a.dataset.oyg; store.g = grade; save(); list(el); el.scrollTop = 0; if (el.parentElement) el.parentElement.scrollTop = 0; }
-    else if (b) open(b.dataset.oy);
+    else if (b) tamken(() => open(b.dataset.oy), b);
   }); }
   if (keep) { el.scrollTop = sc; if (el.parentElement) el.parentElement.scrollTop = sp; }
   if (O.degis) O.degis();
@@ -200,6 +205,7 @@ function kur() {
   }
 }
 function open(id, lv) {
+  if (!O.tam && O.iste) { tamken(() => open(id, lv)); return; }
   G = O.byId[id]; if (!G) return; kur();
   R.setAttribute('aria-label', G.ad); R.style.setProperty('--c', temaOf(G).c);
   if (lv === undefined) intro(); else play(lv);

@@ -3,6 +3,7 @@
 # Yayınlamadan önce mutlaka çalıştırılmalı; özetler dosyalarla uyuşmazsa güncelleme telefonlara gitmez (tests/sw_test.py denetler).
 # "sh tools/bump.sh ozet" sürümü artırmadan yalnızca özetleri yeniler.
 cd "$(dirname "$0")/.." || exit 1
+node tools/liste.js || exit 1   # haritanın bilgileri (oyun/liste.js) oyun dosyalarından yeniden üretilir
 python3 - "$1" <<'P'
 import hashlib, pathlib, re, sys
 sw = pathlib.Path('sw.js').read_text(); v = int(re.search(r'krc-ders-v(\d+)', sw).group(1)); n = v if sys.argv[1] == 'ozet' else v + 1
