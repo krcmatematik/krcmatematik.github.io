@@ -174,7 +174,7 @@ with sync_playwright() as p:
         for id in KIM:
             s = pg.evaluate(HER, id); kontrol(not s.get('hata') and s['sn'] and s['kafa'] and s['kal'] == 0, f'sünger çıkmadı: {s}'); say['alan' if s.get('alan') else 'yazi'] += 1
             kontrol(s['dm'] == 0 and s['ym'] >= min(2, s['y']) and s['geri'] and not s['kilit'], f'sünger yanlış yeri sildi ya da yazı geri gelmedi: {s}')
-        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 124 and say['alan'] > 15, f'sünger dağılımı {say}')
+        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 128 and say['alan'] > 15, f'sünger dağılımı {say}')
         # dokunmadan sonuna kadar: çizim silinen oyunda da açıklama kendiliğinden açılır
         for id in ('g5-bahce', 'g8-lazer', 'g5-es', 'g5-kasa'):
             pg.evaluate("i => { KRCOyun.close(); KRCOyun.open(i, 1); KRCOyun._t.S.cur.auto(false); }", id); pg.wait_for_selector('.sn .hlA', timeout=5000); pg.wait_for_selector('.oyFb.bad', timeout=5000); pg.wait_for_selector('.sn', state='detached', timeout=2000)
@@ -246,12 +246,12 @@ with sync_playwright() as p:
                 const a = par(rk(T.fill).slice(0, 3)), b = par(z), k = (Math.max(a, b) + .05) / (Math.min(a, b) + .05); if (k < 3 && !x.closest('[opacity]')) h.push(`${k0} “${x.textContent}” okunmuyor ${k.toFixed(1)}`); });
               if (/NaN|undefined|Infinity/.test(s.innerHTML)) h.push(`${k}: ${ne} bozuk değer`); };
             olc('ilk hâl'); const st = [...s.querySelectorAll('.oyStep')]; for (const x of st) { const v = x.val(), once = s.innerHTML; x.up.click(); if (x.val() === v) h.push(k + ': + düğmesi'); if (s.innerHTML === once) h.push(k + ': + hiçbir şeyi değiştirmedi'); for (let i = 0; i < 40; i++) x.up.click(); olc('en çok'); x.set(v); }
-            const d = s.querySelector('[data-d], .lgKa button:not([disabled])'); if (d) { const once = s.innerHTML; d.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bek(5); if (s.innerHTML === once) h.push(k + ': dokununca değişmedi'); olc('dokununca'); }
+            const d = s.querySelector(s.querySelector('.lgHn') ? '.lgTu button' : '[data-d], .lgKa button:not([disabled])'); /* basamak tablosunda tuş takımı yazar */ if (d) { const once = s.innerHTML; d.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bek(5); if (s.innerHTML === once) h.push(k + ': dokununca değişmedi'); olc('dokununca'); }
             document.querySelector('.lgSb').click(); await bek(5); const b = () => document.querySelector('.lgSk .btn'); b().click(); b().click(); if (document.querySelectorAll('.lgSk section').length !== 3 || b().textContent !== 'Soruya Dön') h.push(k + ': İpucu'); b().click(); if (S.lives !== can || S.i) h.push(k + ': denemek soruyu etkiledi'); }
           G.gen = E; O.close(); const L = [0, 1, 2].flatMap(l => { let S = {}; const r = []; for (let i = 0; i < 60; i++) { if (i % 5 === 0) S = {}; r.push(E(l, i % 5, S).kalip); } const F = [...new Set(r)]; if (az && F.length !== 5) h.push('seviyede beş ayrı kalıp yok ' + F); return F; }); if ((az ? [...new Set(L)] : L).sort().join() !== TK.slice().sort().join()) h.push('seviyeler kalıpları birer kez kapsamıyor ' + L); return [Object.keys(O.lgs.K[id]).length, h]; }"""
-        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
+        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7, 'g5-burs': 20, 'g6-burs': 20, 'g7-burs': 20, 'g8-burs': 20}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
     elif mod == 'kontrol':
-        if n != 124 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
+        if n != 128 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js'))
         top = 0
         for s in on or ['g5', 'g6', 'g7', 'g8']:
@@ -259,7 +259,7 @@ with sync_playwright() as p:
             for k, d in r['dag'].items():
                 if sum(d) >= 200 and max(d) > sum(d) * 0.42: hata.append(f'{k}: doğru cevap hep aynı yerde {d}')
         # denetleyicinin kendisi çalışıyor mu: doğru şık kaydırılınca yakalamalı
-        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli', 'g8-lgsck', 'g8-lgsus', 'g8-lgskk', 'g8-lgsva', 'g8-lgsol', 'g8-lgsce', 'g8-lgsdd', 'g8-lgses', 'g8-lgsuc', 'g8-lgseb', 'g8-lgsdg', 'g8-lgsgc'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
+        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli', 'g8-lgsck', 'g8-lgsus', 'g8-lgskk', 'g8-lgsva', 'g8-lgsol', 'g8-lgsce', 'g8-lgsdd', 'g8-lgses', 'g8-lgsuc', 'g8-lgseb', 'g8-lgsdg', 'g8-lgsgc', 'g5-burs', 'g6-burs', 'g7-burs', 'g8-burs'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
         if y: hata.append('denetleyici bozuk cevabı kaçırdı: ' + ', '.join(y))
         print('denetlenen soru', top)
         # satır sonları: telefonun en darından tablete; bir de gerçekten yanlış yapılan soruda
@@ -276,7 +276,7 @@ with sync_playwright() as p:
         if max(r['dag']) > sum(r['dag']) * 0.34: hata.append(f"doğru cevap hep aynı yerde {r['dag']}")
         for k, v in r['fark'].items():
             if v < min(25, int(os.environ.get('ADET', 40)) * 0.6): hata.append(f'{k}: yalnız {v} farklı soru')
-        T = pg.evaluate("[5, 6, 7, 8].flatMap(g => KRCOyun.T[g].map(t => [g, t.k]))"); print('ünite', len(T)); kontrol = lambda k, ad: None if k else hata.append(ad)
+        T = pg.evaluate("[5, 6, 7, 8].flatMap(g => KRCOyun.UN(g).map(t => [g, t.k]))"); print('ünite', len(T)); kontrol = lambda k, ad: None if k else hata.append(ad)
         T = [x for x in T if not on or any(f'{x[0]}{x[1]}'.startswith(o) for o in on)]; acikta = 0
         def hal(ad, son=None):   # sahne: yerler puanla uyumlu mu, taşan ya da üst üste binen var mı (hareketi azaltılmış ekranda, dururken)
             pg.wait_for_function(RESIM); [hata.append(f'{ad} halat: {o}') for o in pg.evaluate(HAL)]
@@ -329,11 +329,11 @@ with sync_playwright() as p:
             pg.evaluate('KRCOyun.close()')
         pg.set_viewport_size(ilk)
         # seçim düğmesi, geri tuşu, rövanş ve kaybetme
-        pg.evaluate("() => { const e = document.getElementById('L'); e.className = 'oyWrap'; KRCOyun.mount(e); }"); pg.click('[data-oyk="2"]'); kontrol(pg.evaluate("[document.querySelectorAll('[data-oyd]').length === KRCOyun.T[KRCOyun.ozet().g].length + 1, !document.querySelector('[data-oy]')]") == [True, True], 'İki Kişilik listesi'); pg.click('[data-oyd="*"]'); kontrol(pg.evaluate("KRCOyun._k.D.k") == '*', 'karışık düello açılmadı')
+        pg.evaluate("() => { const e = document.getElementById('L'); e.className = 'oyWrap'; KRCOyun.mount(e); }"); pg.click('[data-oyk="2"]'); kontrol(pg.evaluate("[document.querySelectorAll('[data-oyd]').length === KRCOyun.UN(KRCOyun.ozet().g).length + 1, !document.querySelector('[data-oy]')]") == [True, True], 'İki Kişilik listesi'); pg.click('[data-oyd="*"]'); kontrol(pg.evaluate("KRCOyun._k.D.k") == '*', 'karışık düello açılmadı')
         pg.fill('[data-ad="0"]', 'Defne <b>'); pg.click('.dlP.p1 .dlS'); pg.click('[data-dl=basla]'); pg.wait_for_function("KRCOyun._k.D.scr === 'oyun'"); kontrol(pg.evaluate("document.querySelector('.dlB b').textContent") == 'Defne <b>', 'oyuncu adı'); pg.evaluate('history.back()'); pg.wait_for_function("KRCOyun._k.D.scr === 'giris'"); pg.evaluate('history.back()'); pg.wait_for_function("!document.querySelector('.oyPlay')")
-        pg.click('[data-oyk="1"]'); kontrol(pg.evaluate("document.querySelectorAll('[data-oyp]').length === KRCOyun.T[KRCOyun.ozet().g].length"), 'ünite kartları'); pg.locator('[data-oyp]').first.click(); pg.click('[data-kr=basla]')
+        pg.click('[data-oyk="1"]'); kontrol(pg.evaluate("document.querySelectorAll('[data-oyp]').length === KRCOyun.UN(KRCOyun.ozet().g).length"), 'ünite kartları'); pg.locator('[data-oyp]').first.click(); pg.click('[data-kr=basla]')
         for _ in range(3): pg.wait_for_function("KRCOyun._k.P.scr === 'oyun' && !KRCOyun._k.P.kilit"); pg.evaluate("KRCOyun._k.cevap((KRCOyun._k.P.s.a + 1) % KRCOyun._k.P.s.opts.length)"); pg.click('.oyFb .btn')
-        pg.wait_for_function("KRCOyun._k.P.scr === 'son'"); kontrol('Canı Kaldı' in pg.inner_text('.ptK h2'), 'kaybetme ekranı'); hal('kaybetme', False); pg.click('[data-kr=kupa]'); kontrol(pg.evaluate("document.querySelectorAll('.kpL > div').length === KRCOyun.T[KRCOyun._k.P.g].length"), 'kupa penceresi'); pg.keyboard.press('Escape'); pg.click('[data-kr=don]'); pg.wait_for_function("!document.querySelector('.oyPlay')")
+        pg.wait_for_function("KRCOyun._k.P.scr === 'son'"); kontrol('Canı Kaldı' in pg.inner_text('.ptK h2'), 'kaybetme ekranı'); hal('kaybetme', False); pg.click('[data-kr=kupa]'); kontrol(pg.evaluate("document.querySelectorAll('.kpL > div').length === KRCOyun.UN(KRCOyun._k.P.g).length"), 'kupa penceresi'); pg.keyboard.press('Escape'); pg.click('[data-kr=don]'); pg.wait_for_function("!document.querySelector('.oyPlay')")
     elif mod == 'macera':
         pg.set_default_timeout(15000); kontrol = lambda k, ad: None if k else hata.append(ad)
         pg.add_script_tag(path=str(ROOT / 'tests/oyun_kontrol.js')); r = pg.evaluate('n => gunKontrol(n)', int(os.environ.get('ADET', 40))); hata += r['hata']; print('günün soruları', r['top'], 'şıklara dağılım', r['dag'], 'iki hafta içinde yinelenen', r['yinelenen'])
@@ -343,7 +343,7 @@ with sync_playwright() as p:
         dursun = lambda: pg.wait_for_function("() => document.fonts.status === 'loaded' && document.querySelector('.hrt').dataset.b && !document.querySelector('.hrT').getAnimations().length")
         # --- harita: bütün oyunlar ve kupalar yerinde mi, üst üste binen ya da adadan taşan var mı, yol düğümlerin ortasından geçiyor mu, karakter sıradaki oyunda mı
         HRT = """() => { const o = [], O = KRCOyun, H = document.querySelector('.hrt'), g = +H.dataset.g, hr = H.getBoundingClientRect(), { S0, T, KY } = H._yol, P = S0.map(p => [p.x + hr.left, p.y + hr.top]), m = r => [r.left + r.width / 2, r.top + r.height / 2], cak = (x, y) => x.left < y.right - 1 && y.left < x.right - 1 && x.top < y.bottom - 1 && y.top < x.bottom - 1, sr = L => L.slice().sort().join(), R = document.createRange();
-          if (sr([...H.querySelectorAll('[data-oy]')].map(e => e.dataset.oy)) !== sr(O.games.filter(x => x.g === g).map(x => x.id))) o.push('haritada eksik ya da fazla oyun'); if ([...H.querySelectorAll('[data-oyp]')].map(e => e.dataset.oyp).join() !== O.T[g].map(t => t.k).join()) o.push('kupa durakları'); if (document.documentElement.scrollWidth > innerWidth + 1) o.push('yana taşma');
+          if (sr([...H.querySelectorAll('[data-oy]')].map(e => e.dataset.oy)) !== sr(O.games.filter(x => x.g === g).map(x => x.id))) o.push('haritada eksik ya da fazla oyun'); if ([...H.querySelectorAll('[data-oyp]')].map(e => e.dataset.oyp).join() !== O.UN(g).map(t => t.k).join()) o.push('kupa durakları'); if (document.documentElement.scrollWidth > innerWidth + 1) o.push('yana taşma');
           /* adaların sırası: 1 solda, 2 sağda, 3 ikinin altında, 4 solda… (çok dar ekranda tek sütun) */
           const A = [...H.querySelectorAll('.hrA')].map(a => a.getBoundingClientRect()); A.forEach((r, i) => { const sag = r.left > hr.left + hr.width / 2; if (hr.width >= 296 && sag !== (i % 4 === 1 || i % 4 === 2)) o.push(i + 1 + '. ada yanlış sütunda'); const u = A[i - 1]; if (u && (hr.width < 296 || i % 2 === 0 ? r.top < u.bottom + 20 : Math.abs(r.top - u.top) > 1)) o.push(i + 1 + '. ada yanlış satırda'); if (r.left < hr.left || r.right > hr.right || r.bottom > hr.bottom) o.push('ada dışarıda'); });
           const K = [...H.querySelectorAll('.hrN')].map(n => { const b = n.querySelector('b'); R.selectNodeContents(b); return { n, ad: b.textContent, r: n.querySelector('.hrI').getBoundingClientRect(), L: [...R.getClientRects()], a: n.closest('.hrA').getBoundingClientRect(), h: n.closest('.hrA').querySelector('h2').getBoundingClientRect() }; }), z = H.querySelector('.hrT').getBoundingClientRect(), t = m(z);

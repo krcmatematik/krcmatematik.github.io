@@ -5,7 +5,7 @@ const O = window.KRCOyun, U = O.U, { int, pick, shuf, take, gcd, lcm, range, sum
 const X = '<var>x</var>', tam = Number.isInteger, TL = x => num(x) + ' TL', YS = '#9ED3A2', KR = '#F0A08F', MR = '#C3B1E8', SR = '#F6DE6A', GR = '#D9DDE2';
 /* harfli kesir */
 const ks = (a, b) => { const d = s => String(s).replace(/<[^>]+>/g, ''); return `<span class="fr" role="img" aria-label="${d(a)} bölü ${d(b)}"><span><i>${a}</i><i>${b}</i></span></span>`; };
-const di = (x, y, w, h, r, at) => `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" class="lgBl" style="--r:${r}" ${at || ''}/>`;
+const di = (x, y, w, h, r, at) => { const k = /style="([^"]*)"/.exec(at || ''); return `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(w)}" height="${f1(h)}" class="lgBl" style="--r:${r}${k ? ';' + k[1] : ''}" ${k ? at.replace(k[0], '') : at || ''}/>`; };
 const cok = (P, r, at) => `<path d="M${P.map(p => f1(p[0]) + ' ' + f1(p[1])).join('L')}Z" class="lgBl" style="--r:${r}" ${at || ''}/>`;
 const tab = (H, R) => `<table class="lgTb"><tr>${H.map(x => `<th>${x}</th>`).join('')}</tr>${R.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
 /* ölçü çizgisi: iki ucu tırnaklı, ortasında yazı */

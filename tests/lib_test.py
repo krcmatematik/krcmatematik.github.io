@@ -135,12 +135,12 @@ with sync_playwright() as p:
     pg.goto(YOL)
     # açılış animasyonu: arkasında program yüklenir; dokununca hemen geçilir
     olana("() => ['appV', 'stuV', 'authV', 'pubV', 'oynV', 'bosV', 'talV'].some(i => !document.getElementById(i).hidden)", 'uygulamanın açılması')
-    if pg.locator('#splash').count(): pg.locator('#splash').click(); olana("() => !document.getElementById('splash')", 'açılış ekranının kapanması')
+    pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); olana("() => !document.getElementById('splash')", 'açılış ekranının kapanması')
     dur()
     # uygulama ana sayfadan açılır; diğer testler Ders Programım'dan başlar
     if MODE == 'hidden':
         pg.evaluate("localStorage.setItem('krcHide','1')"); pg.reload(); dur()
-        if pg.locator('#splash').count(): pg.locator('#splash').click(); dur()
+        pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); dur()
         pg.click('#tabbar button[data-page="notes"]'); dur()
         nt = pg.text_content('#notesL'); print('notes', nt[:60])
         pg.click('#tabbar button[data-page="pay"]'); dur()
@@ -222,7 +222,7 @@ with sync_playwright() as p:
             assert not pg.evaluate("() => document.getElementById('ntScrim').classList.contains('open')")
     elif MODE == 'authback':
         dur()
-        if pg.is_visible('#splash'): pg.click('#splash'); dur()
+        pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); dur()
         st = lambda: pg.evaluate("() => ['aStart','aPick','aLib','authFold','aShowX'].map(i => { const e = document.getElementById(i); return e && e.offsetParent !== null ? 1 : 0; }).join('')")
         r = [st()]
         pg.click('#aStart'); dur(); r.append(st())
@@ -751,7 +751,7 @@ with sync_playwright() as p:
         esit('kapaklar program verisinin içine yazıldı mı', pg.evaluate("(localStorage.getItem('krcCache') || '').includes('data:image')"), False)   # yer kaplar, program verisi sığmaz olur
         # yeniden açılış: sunucu dosyayı kapaksız döndürür
         pg.add_init_script('window.VERI = {notes: %s}' % json.dumps([dict({k: n.get(k) for k in NOTES[0]}, id=n['id'], created_at='2026-12-20T10:00:00Z')] + NOTES)); pg.reload(); pg.wait_for_selector('#appV:not([hidden])')
-        if pg.locator('#splash').count(): pg.locator('#splash').click()
+        pg.evaluate("(document.getElementById('splash') || { click() {} }).click()")
         pg.click('#tabbar button[data-page="notes"]'); klasor('o|5'); sinif = '#nFeed .lpage[data-ac="o|5"]'
         esit('5. sınıfın dosyaları', sorted(pg.eval_on_selector_all(sinif + ' .ncard', 'e => e.map(x => x.dataset.id)')), sorted([n['id'], 'a5'])); pg.screenshot(path=str(OUT / 'fgrid1.png'))
         olana("([s, id]) => { const i = document.querySelector(s + ' .ncard[data-id=\"' + id + '\"] img'); return i && i.complete && i.naturalWidth > 0 && i.getBoundingClientRect().width > 20; }", 'yeniden açılınca kapağın görünmesi', [sinif, n['id']]); pg.screenshot(path=str(OUT / 'fgrid2.png')); print('fgrid ok')
@@ -1035,7 +1035,7 @@ with sync_playwright() as p:
         pg.go_back(); dur(); assert not pg.query_selector('#tur') and pg.is_visible('#appV')
         # “Şimdi Değil” deyince bir daha ne tur ne ipucu
         pg.evaluate("localStorage.removeItem('krcTur')"); pg.reload(); dur()
-        if pg.locator('#splash').count(): pg.locator('#splash').click(); dur()
+        pg.evaluate("(document.getElementById('splash') || { click() {} }).click()"); dur()
         pg.wait_for_selector('#tur.sor', timeout=15000); pg.click('[data-t="gec"]'); dur()
         pg.click('#tabbar button[data-page="notes"]'); pg.wait_for_timeout(2600); assert not pg.query_selector('#tur')
     elif MODE == 'oyun':
@@ -1047,7 +1047,7 @@ with sync_playwright() as p:
             if pg.query_selector('#oyL .hrt') is None or liste:
                 if bool(liste) == bool(pg.query_selector('#oyL .hrt')): pg.click('#oyL [data-oyv]'); dur()
             pg.click('#oyL [data-oyg="%d"]' % g); dur(); assert bool(pg.query_selector('#oyL .hrt')) == (not liste), 'görünüm değişmedi'
-            c = pg.evaluate("() => [document.querySelectorAll('#oyL [data-oy]').length, document.querySelectorAll('#oyL .oyTm').length, document.querySelectorAll('#oyL [data-oyp]').length]"); print(g, 'liste' if liste else 'harita', 'oyun, tema, kupa', c); assert c[0] >= 17 and c[1] >= 7 and c[2] == c[1]
+            c = pg.evaluate("() => [document.querySelectorAll('#oyL [data-oy]').length, document.querySelectorAll('#oyL .oyTm').length, document.querySelectorAll('#oyL [data-oyp]').length]"); print(g, 'liste' if liste else 'harita', 'oyun, tema, kupa', c); assert c[0] >= 18 and c[1] >= 8 and c[2] == c[1] - 1   # son ada Bursluluk: kupası yok
             bol = pg.evaluate("""() => { const o = [], R = document.createRange(); document.querySelectorAll('#oyL [data-oy] b, #oyL [data-oy] small, #oyL .oyTm, #oyL .mcU, #oyL .oyKac').forEach(e => { const W = document.createTreeWalker(e, 4); let n; while ((n = W.nextNode())) for (const m of n.data.matchAll(/[^\\s-]+/g)) { R.setStart(n, m.index); R.setEnd(n, m.index + m[0].length); if (new Set([...R.getClientRects()].map(r => Math.round(r.top))).size > 1) o.push(m[0]); } }); return o; }""")
             pop = pg.evaluate("() => { const c = document.createElement('canvas').getContext('2d'), w = f => { c.font = '20px ' + f; return c.measureText('Bölen Balonları').width; }; return w('Poppins, monospace') !== w('monospace'); }")
             assert not bol or not pop, ('ortasından bölünen kelime', g, bol)   # Poppins yoksa (GitHub) yedek yazı daha geniş, ölçülmez

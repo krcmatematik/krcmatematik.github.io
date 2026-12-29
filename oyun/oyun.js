@@ -147,6 +147,7 @@ O.snd = snd;
 
 /* ---------- oyun kaydı ---------- */
 O.tema = (g, L) => { O.T[g] = L; };
+O.UN = g => O.T[g].filter(t => !t.tek); /* kupası olan üniteler; tek: Bursluluk gibi yalnız durağı olan ada (Ali Hoca, Düello, Günün 5 Sorusu yok) */
 O.add = o => { const v = O.byId[o.id]; if (v) Object.assign(v, o); else { O.games.push(o); O.byId[o.id] = o; } };
 /* liste.js: haritaya yeten bilgiler. Oyunların kendisi (motorlar, sorular) arkadan gelir ve aynı kaydın üstüne yazılır */
 O.liste = (T, L) => { Object.assign(O.T, T); L.forEach(([g, t, id, ic, ad, konu, l]) => O.add(Object.assign({ g, t, id, ic, ad, konu }, l ? { lgs: true } : {}))); };
@@ -164,13 +165,13 @@ function list(el, keep) {
   let h = `<div class="oyGr" role="group" aria-label="Sınıf seç">${[5, 6, 7, 8].map(g => `<button type="button" data-oyg="${g}" aria-pressed="${g === grade}">${g}. sınıf</button>`).join('')}</div>
     <div class="oyGr oyKac" role="group" aria-label="Kaç kişi oynayacak">${[[1, '👤 Tek Kişilik'], [2, '👥 İki Kişilik']].map(([n, a]) => `<button type="button" data-oyk="${n}" aria-pressed="${n === kac}">${a}</button>`).join('')}</div>`;
   const liste = store.gr === 'l'; /* Tek Kişilik: harita (varsayılan) ya da liste */
-  if (kac === 1) h += `${O.ustK(grade)}<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.T[grade].length} &nbsp; ★ ${got} / ${L.length * 9}</span><button type="button" class="oyGor" data-oyv aria-label="${liste ? 'Haritayı göster' : 'Listeyi göster'}">${liste ? '🗺️' : '☰'}</button></p>`; else h += O.ikiliK(grade);
+  if (kac === 1) h += `${O.ustK(grade)}<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.UN(grade).length} &nbsp; ★ ${got} / ${L.length * 9}</span><button type="button" class="oyGor" data-oyv aria-label="${liste ? 'Haritayı göster' : 'Listeyi göster'}">${liste ? '🗺️' : '☰'}</button></p>`; else h += O.ikiliK(grade);
   if (kac === 1 && !liste) h += O.haritaK(grade);
   if (kac === 1 && liste) O.T[grade].forEach((t, i) => {
     const G = L.filter(x => x.t === t.k); if (!G.length) return;
-    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${O.patronK(grade, t)}</section>`;
+    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${t.tek ? '' : O.patronK(grade, t)}</section>`;
   });
-  if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. Sondaki <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
+  if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
   el.innerHTML = h; O.haritaC(el);
   if (!el.dataset.oyOn) { el.dataset.oyOn = '1'; el.addEventListener('click', e => {
     const a = e.target.closest('[data-oyg]'), b = e.target.closest('[data-oy]'), k = e.target.closest('[data-oyk]'), p = e.target.closest('[data-oyp]'), d = e.target.closest('[data-oyd]'), v = e.target.closest('[data-oyv]');
@@ -273,7 +274,7 @@ function next() {
 /* sayı ile birimi satır sonunda ayrılmasın */
 /* satır sonu: sayı ile birimi ayrılmaz, işlem işareti satır başına düşmez (“− 135°” eksi 135 diye okunmasın), en çok n karakterlik işlem hiç bölünmez.
    “|” (\u2060) ve kesirden (.bt) sonra bölünmez boşluk tek başına yetmiyor */
-const ISR = '(?:[−+·×÷=≈≤≥]|&lt;|&gt;)', SAYI = `[^\\s<>&]+(?:\u00A0(?!${ISR} )[^\\s<>&]+)*(?:</b>)?`, KSR = '<span class="fr"[^>]*>(?:<u>−</u>)?<span><i>[^<]*</i><i>[^<]*</i></span></span>';
+const ISR = '(?:[−+·×÷=≈≤≥]|&lt;|&gt;)', SAYI = `[^\\s<>&]+(?:\u00A0(?!${ISR} )[^\\s<>&]+)*(?:</b>)?`, KSR = '<span class="fr"[^>]*>(?:<u>−</u>)?<span><i>(?:[^<]|</?var>|</?sup>)*</i><i>(?:[^<]|</?var>|</?sup>)*</i></span></span>';
 const ISRB = new RegExp(`<[^>]*>| (${ISR}) `, 'g'), ISLEM = new RegExp(`<[^>]*>|${SAYI}(?:\u00A0${ISR} (?:<b>)?${SAYI})+`, 'g'), KSRB = new RegExp(`(?:<b>${KSR}</b>|<span class="mx">[^<]*${KSR}</span>|${KSR}|<span class="oa">[^<]*</span>)\u00A0${ISR}`, 'g');
 const bag = (h, n = 18) => String(h).replace(/(\d) (?=(?:cm|mm|dm|km|m|kg|g|TL|L|mL|br|°C)(?:[²³]|\b))/g, '$1\u00A0').replace(ISRB, (m, o, y, s) => o ? (s[y - 1] === '|' ? '\u2060' : '') + '\u00A0' + o + ' ' : m).replace(ISLEM, m => m[0] === '<' || m.replace(/<[^>]*>|\u2060/g, '').replace(/&[lg]t;/g, '<').length > n ? m : m.replace(/ /g, '\u00A0')).replace(KSRB, '<span class="bt">$&</span>');
 O.bag = bag;

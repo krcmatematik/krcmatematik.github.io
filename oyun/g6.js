@@ -6,7 +6,8 @@ const { int, pick, shuf, take, gcd, lcm, isPrime, range, sum, q, num, fr, mix, q
 const add = o => O.add(Object.assign({ g: 6 }, o)), der = x => x + '°', N = '<var>n</var>';
 O.tema(6, [
   { k: 's1', ad: 'Sayılar ve Nicelikler (1)', c: '#C97A22' }, { k: 'ol', ad: 'Veriden Olasılığa', c: '#BF4F87' }, { k: 's2', ad: 'Sayılar ve Nicelikler (2)', c: '#C97A22' }, { k: 'ist', ad: 'İstatistiksel Araştırma Süreci', c: '#7566BF' },
-  { k: 'gs', ad: 'Geometrik Şekiller', c: '#2A8C9C' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme ve Değişimler', c: '#D05D44' }, { k: 'gn', ad: 'Geometrik Nicelikler', c: '#46935C' }
+  { k: 'gs', ad: 'Geometrik Şekiller', c: '#2A8C9C' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme ve Değişimler', c: '#D05D44' }, { k: 'gn', ad: 'Geometrik Nicelikler', c: '#46935C' },
+  { k: 'burs', ad: 'Bursluluk', c: '#A8741A', tek: 1 }
 ]);
 
 /* ---- Sayılar ve Nicelikler (1) ---- */

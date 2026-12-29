@@ -6,7 +6,8 @@ const { int, pick, shuf, take, gcd, lcm, range, sum, Q, q, num, fr, mix, qh, opt
 const add = o => O.add(Object.assign({ g: 5 }, o));
 O.tema(5, [
   { k: 'gs', ad: 'Geometrik Şekiller', c: '#2A8C9C' }, { k: 's1', ad: 'Sayılar ve Nicelikler (1)', c: '#C97A22' }, { k: 'gn', ad: 'Geometrik Nicelikler', c: '#46935C' }, { k: 's2', ad: 'Sayılar ve Nicelikler (2)', c: '#C97A22' },
-  { k: 'ist', ad: 'İstatistiksel Araştırma Süreci', c: '#7566BF' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme', c: '#D05D44' }, { k: 'ol', ad: 'Veriden Olasılığa', c: '#BF4F87' }
+  { k: 'ist', ad: 'İstatistiksel Araştırma Süreci', c: '#7566BF' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme', c: '#D05D44' }, { k: 'ol', ad: 'Veriden Olasılığa', c: '#BF4F87' },
+  { k: 'burs', ad: 'Bursluluk', c: '#A8741A', tek: 1 }
 ]);
 const der = x => x + '°';
 

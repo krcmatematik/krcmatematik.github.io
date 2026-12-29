@@ -6,7 +6,8 @@ const { int, pick, shuf, take, gcd, lcm, range, sum, Q, q, num, par, fr, mix, qh
 const add = o => O.add(Object.assign({ g: 7 }, o)), der = x => x + '°', X = '<var>x</var>';
 O.tema(7, [
   { k: 's1', ad: 'Sayılar ve Nicelikler (1)', c: '#C97A22' }, { k: 'g1', ad: 'Geometrik Nicelikler (1)', c: '#46935C' }, { k: 'ist', ad: 'İstatistiksel Araştırma Süreci', c: '#7566BF' }, { k: 'don', ad: 'Dönüşüm', c: '#3D78B8' }, { k: 'gs', ad: 'Geometrik Şekiller', c: '#2A8C9C' },
-  { k: 's2', ad: 'Sayılar ve Nicelikler (2)', c: '#C97A22' }, { k: 'ol', ad: 'Veriden Olasılığa', c: '#BF4F87' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme ve Değişimler', c: '#D05D44' }, { k: 'g2', ad: 'Geometrik Nicelikler (2)', c: '#46935C' }
+  { k: 's2', ad: 'Sayılar ve Nicelikler (2)', c: '#C97A22' }, { k: 'ol', ad: 'Veriden Olasılığa', c: '#BF4F87' }, { k: 'cb', ad: 'İşlemlerle Cebirsel Düşünme ve Değişimler', c: '#D05D44' }, { k: 'g2', ad: 'Geometrik Nicelikler (2)', c: '#46935C' },
+  { k: 'burs', ad: 'Bursluluk', c: '#A8741A', tek: 1 }
 ]);
 
 /* ---- Tam sayılar ve rasyonel sayılar ---- */

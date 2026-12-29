@@ -255,14 +255,14 @@ E.lgs = (t, A) => {
   return { auto: ok => { let i = t.a; if (!ok) do i = (i + 1) % t.opts.length; while (i === ilk); box.children[i].click(); } };
 };
 
-const yil = y => `<span class="lgY">🎓 ${y} LGS'de benzeri çıktı</span>`;
+const yil = (y, b) => `<span class="lgY">${b ? '🏅' : '🎓'} ${y} ${b ? "Bursluluk'ta" : "LGS'de"} benzeri çıktı</span>`;
 /* durak: seviye başına kalıp adları; her oynayışta seviyenin kalıpları karışık sırayla gelir */
 const DN = {}; /* sıradaki kalıplar: bir seviyenin bütün kalıpları gelmeden aynısı yinelenmez */
 const sira = (id, L) => { const Q = DN[id] = DN[id] || [], R = []; while (R.length < 5) { if (!Q.length) Q.push(...shuf(L)); const i = Q.findIndex(x => !R.includes(x)); R.push(...Q.splice(i < 0 ? 0 : i, 1)); } return R; };
 const durak = (o, KP, SV) => (O.lgs.K[o.id] = KP) && O.add(Object.assign({ g: 8, ic: '🎓', ad: 'LGS Durağı', e: 'lgs', run: '🎓', lgs: true, n: 5, lv: ['LGS havasına gir', 'LGS ayarında', 'LGS\'nin zorları'],
-  gen(lv, i, S) { if (!S.sr) S.sr = sira(o.id + lv, SV[lv]); const ad = S.sr[i % S.sr.length], z = KP[ad].yap(), q = opts(z.c, z.D.filter(x => typeof x !== 'number' || (Number.isInteger(x) && (z.eksi || x > 0))), z.f);
-    return { k: ad + '|' + JSON.stringify(z.d) + (z.s.length % 97), q: `${yil(KP[ad].y)}<span class="lgH">${z.s}</span><b class="lgSor">${z.so}</b>`, opts: q.opts, a: q.a, vals: q.vals, cls: z.cls, why: z.why, sah: z.sah, sok: z.sok, kalip: ad, d: z.d, c: z.c }; } }, o));
-O.lgs = { K: {}, SAH, KAT, GRUP, KOSE, coz, yapis, odaPlan, durak: (...a) => durak(...a), B, ara, KISI, bas, R1, R2, NASIL: 'LGS\'de çıkmış soruların <b>ikizleri</b>: aynı düşünme, yeni hikâye, yeni sayılar. Önce sahnede elinle dene, sonra şıkkı seç. Takılırsan <b>💡 İpucu</b> düğmesine dokun, can götürmez. İlk yanlışta bir hakkın daha olur.' };
+  gen(lv, i, S) { if (!S.sr) S.sr = sira(o.id + lv, SV[lv]); const ad = S.sr[i % S.sr.length]; let z; for (let k = 0; !z; k++) try { z = KP[ad].yap(); } catch (e) { if (k > 9) throw e; } /* sayılar uygun düşmediyse yeniden dener */ const q = opts(z.c, z.D.filter(x => typeof x !== 'number' || (Number.isInteger(x) && (z.eksi || x > 0))), z.f);
+    return { k: ad + '|' + JSON.stringify(z.d) + (z.s.length % 97), q: `${yil(KP[ad].y, o.bur)}<span class="lgH">${z.s}</span><b class="lgSor">${z.so}</b>`, opts: q.opts, a: q.a, vals: q.vals, cls: z.cls, why: z.why, sah: z.sah, sok: z.sok, kalip: ad, d: z.d, c: z.c }; } }, o));
+O.lgs = { K: {}, SAH, KAT, GRUP, KOSE, coz, yapis, odaPlan, durak: (...a) => durak(...a), bur: (o, KP, SV) => durak(Object.assign({ t: 'burs', ic: '🏅', run: '🏅', ad: 'Bursluluk Durağı', bur: true, konu: 'Bursluluk sorularının ikizleri', lv: ['Sınav havasına gir', 'Sınav ayarında', 'Sınavın zorları'], nasil: O.lgs.NASIL.replace("LGS'de", 'Bursluluk Sınavı\'nda') }, o), KP, SV), B, ara, KISI, bas, R1, R2, NASIL: 'LGS\'de çıkmış soruların <b>ikizleri</b>: aynı düşünme, yeni hikâye, yeni sayılar. Önce sahnede elinle dene, sonra şıkkı seç. Takılırsan <b>💡 İpucu</b> düğmesine dokun, can götürmez. İlk yanlışta bir hakkın daha olur.' };
 durak({ id: 'g8-lgsck', t: 'ck', konu: 'Çıkmış soruların ikizleri', kod: 'M.8.1.1.1 · M.8.1.1.2 · M.8.1.1.3',
   nasil: O.lgs.NASIL,
   hatirla: ['“En büyük, en uzun, en az sayıda parça” → <b>EBOB</b>', '“Eşitlenince, yeniden birlikte, en küçük ortak” → <b>EKOK</b>', 'Yan yana duran dikdörtgenlerin ortak kenarı, alanlarının <b>ortak bölenidir</b>.'] },

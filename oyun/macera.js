@@ -12,7 +12,7 @@ function gunSor(g, t) {
   U.seed(oz(`${t}/${g}/krc`)); for (let i = 0; i < 6; i++) U.rnd();
   try {
     const L = [];
-    for (const k of shuf(O.T[g].map(x => x.k))) for (let c = 0; c < 80 && L.length < ADET; c++) { const s = birSoru(g, k, [0, 0, 1, 1, 2][L.length]); if (s) { L.push(s); break; } }
+    for (const k of shuf(O.UN(g).map(x => x.k))) for (let c = 0; c < 80 && L.length < ADET; c++) { const s = birSoru(g, k, [0, 0, 1, 1, 2][L.length]); if (s) { L.push(s); break; } }
     return L;
   } finally { U.seed(null); }
 }
@@ -79,7 +79,7 @@ function haritaK(g) {
   const z = O.ozet().sira, sira = z && z.id;
   return `<div class="hrt" data-g="${g}"><svg class="hrS" aria-hidden="true"></svg>${O.T[g].map((t, i) => {
     const G = O.games.filter(x => x.g === g && x.t === t.k), v = S.kupaV(g, t.k);
-    return `<section class="hrA oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="hrD">${G.map(x => { const y = sum(O.yildiz(x.id)); return `<button type="button" class="hrN${x.lgs ? ' lgs' : ''}${y ? ' var' : ''}${y === 9 ? ' tam' : ''}${x.id === sira ? ' sira' : ''}" data-oy="${x.id}" style="--y:${Math.round(y / 9 * 100)}%" aria-label="${x.ad}. ${x.konu}. ${y ? y + ' yıldız' : 'Henüz oynanmadı'}${x.id === sira ? '. Sıradaki oyun' : ''}"><span class="hrI" aria-hidden="true">${x.ic}</span><b>${x.ad}</b>${y ? `<u aria-hidden="true">★ ${y}</u>` : ''}</button>`; }).join('')}<button type="button" class="hrN ali${v ? ' var' : ''}" data-oyp="${t.k}" aria-label="Ali Hoca'yı Yen. ${v ? 'Kupa kazanıldı' : 'Bu ünitenin kupası'}"><span class="hrI" aria-hidden="true"><img src="${S.RESIM}" width="560" height="514" alt="" draggable="false"></span><b>Ali Hoca'yı Yen</b><u aria-hidden="true">${v ? '🏆' : '⚔️'}</u></button></div></section>`; }).join('')}<svg class="hrY" aria-hidden="true"></svg><span class="hrT" aria-hidden="true">${K.ciz(K.bende())}</span></div>`;
+    return `<section class="hrA oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="hrD">${G.map(x => { const y = sum(O.yildiz(x.id)); return `<button type="button" class="hrN${x.lgs ? ' lgs' : ''}${y ? ' var' : ''}${y === 9 ? ' tam' : ''}${x.id === sira ? ' sira' : ''}" data-oy="${x.id}" style="--y:${Math.round(y / 9 * 100)}%" aria-label="${x.ad}. ${x.konu}. ${y ? y + ' yıldız' : 'Henüz oynanmadı'}${x.id === sira ? '. Sıradaki oyun' : ''}"><span class="hrI" aria-hidden="true">${x.ic}</span><b>${x.ad}</b>${y ? `<u aria-hidden="true">★ ${y}</u>` : ''}</button>`; }).join('')}${t.tek ? '' : `<button type="button" class="hrN ali${v ? ' var' : ''}" data-oyp="${t.k}" aria-label="Ali Hoca'yı Yen. ${v ? 'Kupa kazanıldı' : 'Bu ünitenin kupası'}"><span class="hrI" aria-hidden="true"><img src="${S.RESIM}" width="560" height="514" alt="" draggable="false"></span><b>Ali Hoca'yı Yen</b><u aria-hidden="true">${v ? '🏆' : '⚔️'}</u></button>`}</div></section>`; }).join('')}<svg class="hrY" aria-hidden="true"></svg><span class="hrT" aria-hidden="true">${K.ciz(K.bende())}</span></div>`;
 }
 const f1 = U.f1;
 /* haritanın kendi rastgelesi: her çizilişte aynı taşlar, aynı otlar; soruların sırasına dokunmaz */

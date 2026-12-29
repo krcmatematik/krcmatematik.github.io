@@ -131,7 +131,7 @@ function bitir(w) {
   O.kok().scrollTop = 0; odak('[data-kr=basla]');
 }
 const KUPA = '<span class="hlKp">🏆</span>', balUcu = e => { const B = O.kok().querySelector('.ptBal'), b = B.getBoundingClientRect(), x = e.getBoundingClientRect().left + P.h.kafaX() - b.left; B.style.setProperty('--ok', Math.max(20, Math.min(b.width - 20, x)) + 'px'); };
-function kupalar() { const d = document.createElement('div'); d.className = 'kpL'; d.innerHTML = O.T[P.g].map(t => { const v = kupaV(P.g, t.k); return `<div class="${v ? 'var' : ''}"><span aria-hidden="true">🏆</span><b>${t.ad}</b><small>${v ? '❤️'.repeat(v) + (v === 3 ? ' Canını hiç kaybetmedin' : ' canla kazandın') : 'Henüz kazanılmadı'}</small></div>`; }).join(''); O.pencere(`${P.g}. Sınıf Kupalarım`, d); }
+function kupalar() { const d = document.createElement('div'); d.className = 'kpL'; d.innerHTML = O.UN(P.g).map(t => { const v = kupaV(P.g, t.k); return `<div class="${v ? 'var' : ''}"><span aria-hidden="true">🏆</span><b>${t.ad}</b><small>${v ? '❤️'.repeat(v) + (v === 3 ? ' Canını hiç kaybetmedin' : ' canla kazandın') : 'Henüz kazanılmadı'}</small></div>`; }).join(''); O.pencere(`${P.g}. Sınıf Kupalarım`, d); }
 function tik(e) { const b = e.target.closest('[data-kr]'); if (!b || !P) return; const a = b.dataset.kr; if (a === 'basla') { snd.tap(); basla(); } else if (a === 'don') O.cik(); else if (a === 'kupa') kupalar(); }
 function tus(e) { if (!P || P.scr !== 'oyun') return; const i = +e.key - 1; if (!P.kilit && i >= 0 && i < P.s.opts.length) cevap(i); }
 
@@ -190,8 +190,8 @@ function dTus(e) { if (!D || D.scr !== 'oyun') return; const i = '1234'.indexOf(
 
 /* ---------- Oyunlarım sayfasındaki parçalar ---------- */
 O.patronK = (g, t) => { const v = kupaV(g, t.k); return `<button type="button" class="oyPat${v ? ' var' : ''}" data-oyp="${t.k}"><img src="${RESIM}" width="560" height="514" alt="" loading="lazy"><span><b>Ali Hoca'yı Yen</b><small>${v ? 'Kupa senin! Rövanş ister misin?' : 'Bu ünitenin kupası seni bekliyor'}</small></span><em aria-hidden="true">${v ? '🏆' : '⚔️'}</em></button>`; };
-O.ikiliK = g => { const L = t => O.games.find(x => x.g === g && x.t === t.k); return `<p class="oyIkA"><b>Düello</b> · Aynı telefon ya da tablette iki kişi yarışır. Konuyu seçin.</p><div class="oyGrid ikl">${[{ k: '*', ad: 'Karışık Konular', c: '#E3913B' }].concat(O.T[g]).map(t => `<button type="button" class="oyCard" style="--c:${t.c}" data-oyd="${t.k}"><span class="oyIc" aria-hidden="true">${t.k === '*' ? '🎲' : L(t).ic}</span><b>${t.ad}</b><small>${t.k === '*' ? 'Bütün üniteler' : '10 soru'}</small></button>`).join('')}</div>`; };
-O.kupaS = g => O.T[g].filter(t => kupaV(g, t.k)).length;
+O.ikiliK = g => { const L = t => O.games.find(x => x.g === g && x.t === t.k); return `<p class="oyIkA"><b>Düello</b> · Aynı telefon ya da tablette iki kişi yarışır. Konuyu seçin.</p><div class="oyGrid ikl">${[{ k: '*', ad: 'Karışık Konular', c: '#E3913B' }].concat(O.UN(g)).map(t => `<button type="button" class="oyCard" style="--c:${t.c}" data-oyd="${t.k}"><span class="oyIc" aria-hidden="true">${t.k === '*' ? '🎲' : L(t).ic}</span><b>${t.ad}</b><small>${t.k === '*' ? 'Bütün üniteler' : '10 soru'}</small></button>`).join('')}</div>`; };
+O.kupaS = g => O.UN(g).filter(t => kupaV(g, t.k)).length;
 O.patron = patron; O.duello = duello; O.krs = { cevir, soruH, sekil, figur, ust, konfeti, ali, kupaV, duz, RESIM };
 O._k = { cevir, soruBul, uygun2, CV, get P() { return P; }, get D() { return D; }, cevap, dCevap, dGec() { if (D && D.gec) D.gec(); } };
 })();
