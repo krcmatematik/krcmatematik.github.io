@@ -50,6 +50,12 @@ function readCache() {
   } catch (e) { return null; }
 }
 
+/* önbellekten açılışta kullanıcı, telefonda saklı oturumdan tam okunur: Ana Sayfa seçimi, ad ve hesap türü internetten gelmesi beklenmeden ilk andan bellidir */
+function sakliKul(c) {
+  try { const t = JSON.parse(localStorage.getItem(TK) || 'null'), u = t && (t.user || (t.currentSession && t.currentSession.user)); if (u && u.id === c.uid) return Object.assign({ email: c.email }, u); } catch (e) {}
+  return { id: c.uid, email: c.email };
+}
+
 /* standart haftalık program: 40 dk ders + 10 dk ara */
 function stdRows(from, to) {
   const m = t => +t.slice(0, 2) * 60 + +t.slice(3), f = x => String(Math.floor(x / 60)).padStart(2, '0') + ':' + String(x % 60).padStart(2, '0');
@@ -2496,7 +2502,7 @@ function renderHome() {
     /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
     kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
     oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '112 oyun', 0, 'data-go="oyun"']; },
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '118 oyun', 0, 'data-go="oyun"']; },
     notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
   /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
@@ -2546,10 +2552,10 @@ function gunIletki(les, nx, nm, stu, ti) {
     <text class="g1" x="200" y="${b1}" style="--n:${emGen(y1).toFixed(2)}">${y1}</text><text class="g2" x="200" y="${b2.toFixed(1)}" style="font-size:${bu.toFixed(1)}px">${esc(y2)}</text><text class="g3" x="200" y="${b3.toFixed(1)}" style="--n:${emGen(y3).toFixed(2)}">${esc(y3)}</text>${y4 ? `<text class="g4" x="200" y="${(b3 + 20).toFixed(1)}" style="--n:${emGen(y4).toFixed(2)}">${esc(y4)}</text>` : ''}</svg><button type="button" class="gO" data-go="prog" aria-label="${esc(yaz)}. Programı aç"></button>${dug}</div>${snr.length ? `<div class="gSn"><span>Sonra</span>${snr.map(x => `<b>${esc(x.s[0])}</b> ${nm(x)}`).join('<i></i>')}</div>` : ''}</div>`;
 }
 /* Ana Sayfa hiç kaymaz: iletkinin ve halkaların boyu, ekranda kalan yere en iyi sığacak biçimde seçilir. Yer azaldıkça önce “Sonra” satırı, sonra alt yazılar gizlenir;
-   yan duran telefonda halkalar iletkinin yanına geçer */
+   yan duran telefonda halkalar iletkinin yanına geçer. Sayfa yandan kayarken genişlik 799,99 gibi ölçülebilir: +.05 olmazsa halkalar kayma bitince birkaç piksel oynar */
 function gunOlc() {
   const s = document.querySelector('#hFeed .gun'); if (!s || !s.offsetParent) return;
-  const q = f => s.querySelector(f), a = q('.gA'), hs = q('.gHs'), sn = q('.gSn'), bi = q('.gBi'), n = hs ? hs.children.length : 0, W = Math.floor(s.getBoundingClientRect().width), H = s.clientHeight - 10 - (bi ? bi.offsetHeight + 10 : 0), gen = W >= 600, g = 12, ust = gen ? (H < 620 ? 94 : 128) : 108;
+  const q = f => s.querySelector(f), a = q('.gA'), hs = q('.gHs'), sn = q('.gSn'), bi = q('.gBi'), n = hs ? hs.children.length : 0, W = Math.floor(s.getBoundingClientRect().width + .05), H = s.clientHeight - 10 - (bi ? bi.offsetHeight + 10 : 0), gen = W >= 600, g = 12, ust = gen ? (H < 620 ? 94 : 128) : 108;
   let en = null;
   for (let sv = 0; sv < 4 && !en; sv++) {
     const snH = sn && !sv ? (gen ? 32 : 28) : 0, yz = 6 + (gen ? 22 : 18) + (sv < 2 ? (gen ? 19 : 16) : 0), dk = sv < 3 ? 52 : 30, gy = sv < 2 ? g : 6, ak = !a ? 0 : sv < 3 ? 140 : 70;
@@ -3425,12 +3431,12 @@ const useTokens = !recovering && (TOK_PARAM.length > 0 || (!cached && !stuCached
 if (recovering) showAuth('Yükleniyor…');
 else if (useTokens) { tokenMode = true; uiMode = null; hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); try { stuData = JSON.parse(localStorage.getItem(TSK) || 'null'); } catch (e) {} if (stuData) renderStudent(); else sMsg('Yükleniyor…'); uiMode = 'student'; }
 else if (stuCached) {
-  stuData = stuCached.data; me = { id: stuCached.uid, email: stuCached.email };
+  stuData = stuCached.data; me = sakliKul(stuCached);
   if (!cachedRole(me.id)) saveRole('student');
   openApp(me);
 } else if (cached) {
   setHours(cached.hours || STD_HOURS); slots = cached.slots || {}; studs = cached.studs || {}; avatar = okPic(cached.avatar) ? cached.avatar : null; applyAvatar(); brand1 = cached.brand1 == null ? null : cached.brand1; brand2 = cached.brand2 == null ? null : cached.brand2; renk1 = cached.renk1 || null; renk2 = cached.renk2 || null; applyBrand(); notes = withThumbs(cached.notes || []); fees = cached.fees || {}; pays = cached.pays || []; marks = cached.marks || {}; adj = cached.adj || {}; greet = typeof cached.greet === 'string' ? cached.greet : null;
-  me = { id: cached.uid, email: cached.email }; if (!cachedRole(me.id)) saveRole('teacher');
+  me = sakliKul(cached); if (!cachedRole(me.id)) saveRole('teacher');
   openApp(me);
 } else showAuth('Yükleniyor…');
 let started = false;
@@ -3458,7 +3464,7 @@ function start() {
       /* öğretmen hesabı açıksa bu cihazda öğretmen ekranı öncelikli (öğrenci bağlantısı denemek için açılmış olsa bile) */
       if (tokenMode && u && cachedRole(u.id) !== 'student') { tokenMode = false; uiMode = null; stuData = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} setManifest(); openApp(u); return; }
       if (tokenMode || isPub()) { me = u || null; if (isPub()) pubBackT(); return; }
-      if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { me = u; resolveRole(u); } }
+      if (u) { if (!uiMode || !me || me.id !== u.id) openApp(u); else { const esk = JSON.stringify(me.user_metadata || 0); me = u; if (uiMode === 'teacher' && JSON.stringify(u.user_metadata || 0) !== esk) anonUI(); resolveRole(u); } }   /* başka cihazda değişen seçim, sunucunun öteki yanıtları beklenmeden görünür */
       else if (!userOut && (me || readCache()) && !sessGone) {
         /* oturum internet yokken yenilenemedi: ekrandaki veriler silinmez, bağlantı gelince tekrar denenir */
         if (!sessWait) { sessWait = true; const retry = async () => { removeEventListener('online', retry); let s = null; try { s = (await sb.auth.refreshSession()).data.session; } catch (e) {} sessWait = false; if (!s && navigator.onLine !== false) { sessGone = true; sb.auth.signOut().catch(() => {}); } }; if (navigator.onLine === false) addEventListener('online', retry); else setTimeout(retry, 1500); }

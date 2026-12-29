@@ -33,7 +33,7 @@ with sync_playwright() as p:
     br, pg, h = roller.ac(p, 'ziyaretci'); s = {}
     for ne, L in (('liste', ['oyun', 'liste']), ('asıl', ['oyun'] + L2)):
         pg.goto(roller._url + 'gizlilik.html'); [pg.add_script_tag(path=str(roller.KOK / 'oyun' / (f + '.js'))) for f in L]; s[ne] = json.loads(pg.evaluate(KAYIT))
-    esit('üniteler', s['liste'][0], s['asıl'][0]); esit('oyun sayısı', len(s['liste'][1]), len(s['asıl'][1])); [esit('oyun bilgisi (sh tools/bump.sh ozet yeniler)', a, b) for a, b in zip(s['liste'][1], s['asıl'][1])]; assert len(s['asıl'][1]) >= 118; print('liste', len(s['liste'][1]), 'oyun aynı'); hepsi += h; br.close()
+    esit('üniteler', s['liste'][0], s['asıl'][0]); esit('oyun sayısı', len(s['liste'][1]), len(s['asıl'][1])); [esit('oyun bilgisi (sh tools/bump.sh ozet yeniler)', a, b) for a, b in zip(s['liste'][1], s['asıl'][1])]; assert len(s['asıl'][1]) >= 118; esit('Ana Sayfa’daki yuvarlakta yazan oyun sayısı', int(re.search(r"'Oyunlarım', '(\d+) oyun'", APP).group(1)), len(s['asıl'][1])); print('liste', len(s['liste'][1]), 'oyun aynı'); hepsi += h; br.close()
     for rol, sek, kutu, ev in (('misafir_ogretmen', '#tabbar [data-page=oyun]', 'tabOyun', '#tabbar [data-page=home]'), ('bagli_ogrenci', '#sTabbar [data-spage=oyun]', 'sOyun', '#sTabbar [data-spage=prog]')):
         for boyut in ('tel', 'a9', 'mini'):
             br, pg, h = roller.ac(p, rol, boyut); K = Kapi(pg); dok = lambda s: pg.evaluate("s => document.querySelector(s).click()", s); acik = lambda: pg.evaluate("KRCOyun._t && KRCOyun._t.scr + ':' + KRCOyun._t.G.id")
