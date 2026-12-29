@@ -27,15 +27,62 @@
 <link rel="preload" href="lib/poppins-500.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="krc-logo.webp" as="image" fetchpriority="high">
 <link rel="preconnect" href="https://krvfryxhuaiweuqzskry.supabase.co">
+<script>
+/* Yeni adres (krcmatematik.com). Eski adres kapanmaz: tarayıcıdan gelenleri, bu cihazda duran kayıtlarıyla birlikte yeni adrese götürür.
+   Ana ekrana eklenmiş uygulama yerinde kalır (yeni adreste ayrı bir kutusu olurdu). YONLENDIR false iken yalnız ?adres=yeni ile denenir.
+   Kayıtlar # işaretinden sonra gider: sunucuya gönderilmez, adres çubuğundan hemen silinir. E-postalı hesapların oturumu taşınmaz. */
+(function () {
+  var YENI = 'https://krcmatematik.com', ESKI = 'krcmatematik.github.io', YONLENDIR = false, L = location, h = L.hostname, TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
+  var K = ['krcOyun', 'krcGor', 'krcTokens', 'krcRole', 'krcTheme', 'krcHide', 'krcSaved', 'krcTimer', 'krcEv', 'krcLibNames', 'krcSonDosya', 'krcTur', 'krcSay', 'krcSayma', 'krcKesSor'];
+  window.KRC_ADRES = YONLENDIR ? YENI : 'https://' + ESKI;
+  if (h === 'www.krcmatematik.com' || (h === 'krcmatematik.com' && L.protocol === 'http:') || /^krcmatematik[\w-]*\.(pages|[\w-]+\.workers)\.dev$/.test(h)) { L.replace(YENI + L.pathname + L.search + L.hash); return; }
+  var al = function (k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, koy = function (k, v) { try { localStorage.setItem(k, v); } catch (e) {} }, oku = function (s) { try { return JSON.parse(s); } catch (e) { return null; } };
+  /* ---- eski adres ---- */
+  if (h === ESKI) {
+    var dene = /[?&]adres=yeni(&|$)/.test(L.search); if (!(YONLENDIR || dene) || /access_token|error=/.test(L.hash)) return;
+    var t = oku(al(TK)), u = t && t.user, mis = !!(u && u.is_anonymous), kur = navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+    if (kur && !dene && !(mis && al('krcTasindi'))) return;
+    var t0 = Date.now(), dokun = false; addEventListener('pointerdown', function () { dokun = true; }, true);
+    var git = function () {
+      var P = { v: 1, d: {} }, n = 0; K.forEach(function (k) { var s = al(k); if (s && (k !== 'krcGor' || s.length < 40000) && n + s.length < 200000) { P.d[k] = s; n += s.length; } });
+      t = oku(al(TK)); if (mis && t && t.refresh_token) { P.r = t.refresh_token; P.g = al('krcGuest') || 'teacher'; } else if (u) P.h = 1;
+      koy('krcTasindi', String(Date.now()));
+      var q = L.search.replace(/([?&])adres=yeni(&|$)/, function (x, a, b) { return b ? a : ''; }).replace(/^[?&]$/, '');
+      L.replace(YENI + L.pathname + q + '#tasi=' + btoa(unescape(encodeURIComponent(JSON.stringify(P)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''));
+    };
+    /* gönderilmemiş kayıt varsa önce onlar gitsin; yeni adres yanıt vermiyorsa ya da kullanıcı işe başladıysa bu kez kalınır */
+    var bak = function () {
+      if (dokun && Date.now() - t0 > 2500) return; var s = u && oku(al('krcQueue')); if (s && s.length) { if (Date.now() - t0 < 20000) setTimeout(bak, 1000); return; }
+      var son = false; setTimeout(function () { son = true; }, 5000);
+      fetch(YENI + '/adres.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { if (j && j.adres === YENI && !son && !(dokun && Date.now() - t0 > 2500)) git(); }).catch(function () {});
+    };
+    bak(); return;
+  }
+  /* ---- yeni adres ---- */
+  if (L.hash.indexOf('#tasi=') !== 0) return;
+  var P = null; try { P = JSON.parse(decodeURIComponent(escape(atob(L.hash.slice(6).replace(/-/g, '+').replace(/_/g, '/'))))); } catch (e) {}
+  try { history.replaceState(null, '', L.pathname + L.search); } catch (e) {}
+  /* yalnız eski adresten gelen kabul edilir (başkasının hazırladığı bağlantı kayıt yazamasın) */
+  var ref = document.referrer; if (!P || P.v !== 1 || !P.d || (ref ? ref.indexOf('https://' + ESKI + '/') !== 0 : !confirm('Eski adresteki kayıtlarınız buraya taşınsın mı?'))) return;
+  var yil = function (s) { var o = oku(s), n = 0; if (o && o.s) Object.keys(o.s).forEach(function (k) { [].concat(o.s[k]).forEach(function (x) { n += +x || 0; }); }); return n; };
+  K.forEach(function (k) {
+    var y = P.d[k], e = al(k); if (typeof y !== 'string' || y.length > 200000) return;
+    if (k === 'krcTokens' && e) { var a = oku(e), b = oku(y); if (Array.isArray(a) && Array.isArray(b)) koy(k, JSON.stringify(a.concat(b.filter(function (x) { return a.indexOf(x) < 0; })))); return; }
+    if (!e || (k === 'krcOyun' && yil(y) > yil(e))) koy(k, y);
+  });
+  if (typeof P.r === 'string' && P.r.length < 300 && !al(TK)) koy('krcTasiR', JSON.stringify({ r: P.r, g: P.g === 'student' || P.g === 'parent' ? P.g : 'teacher' }));
+  if (P.h && !al(TK)) window.__tasiH = true;
+})();
+</script>
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=238"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=239"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=238">
+<link rel="stylesheet" href="app.css?v=239">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -442,8 +489,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=238"></script>
-<script defer src="math.js?v=238"></script>
+<script defer src="app.js?v=239"></script>
+<script defer src="math.js?v=239"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

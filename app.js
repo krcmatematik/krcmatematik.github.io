@@ -63,6 +63,7 @@ function setHours(h) {
 
 /* ---------- auth ---------- */
 function showAuth(text) {
+  if (!text && window.__tasiH && sb) { window.__tasiH = false; text = 'Yeni adresimiz krcmatematik.com. Programınız hesabınızda duruyor; bir kez giriş yapmanız yeterli.'; }   /* eski adresten gelen e-postalı hesap */
   hideSplash();
   uiMode = null; hideAllViews(); $('authV').hidden = false;
   $('authP').textContent = text || 'Kendi ders programınızı tutmak için giriş yapın ya da yeni hesap açın.';
@@ -1582,7 +1583,8 @@ $('ntDel').onclick = async () => {
 /* ---------- teacher code (öğrenci bağlantısı) ---------- */
 const OGP = (() => { try { return (new URLSearchParams(location.search).get('ogretmen') || '').trim(); } catch (e) { return ''; } })();
 const slug = s => String(s || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
-const codeLink = c => 'https://krcmatematik.github.io/?ogretmen=' + encodeURIComponent(c);
+const ADRES = window.KRC_ADRES || 'https://krcmatematik.github.io';   /* paylaşılan bağlantılardaki adres (index.html başında seçilir) */
+const codeLink = c => ADRES + '/?ogretmen=' + encodeURIComponent(c);
 let myCode = '';
 async function ensureCode() {
   if (!sb || !me || myCode) return;
@@ -1600,7 +1602,7 @@ async function ensureCode() {
     if (!r.error) myCode = c; else if (!/duplicate|unique|23505|409/i.test(String(r.error.message || '') + ' ' + String(r.error.code || '') + ' ' + String(r.status || ''))) return;
   }
 }
-const bosLink = c => 'https://krcmatematik.github.io/?bos=' + encodeURIComponent(c);
+const bosLink = c => ADRES + '/?bos=' + encodeURIComponent(c);
 function icShow() {
   const l = myCode ? bosLink(myCode) : '';
   $('icL').textContent = l || 'Bağlantı hazırlanıyor…';
@@ -2014,7 +2016,7 @@ const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % 32]).join('');
 const waLink = (name, url) => 'https://wa.me/?text=' + encodeURIComponent(`Merhaba! ${name} için ders programı ve ders notları bu bağlantıda: ${url}\nBağlantıya dokunmanız yeterli, kayıt ya da şifre gerekmez. İsterseniz “Ana ekrana ekle” ile uygulama gibi kullanabilirsiniz.`);
 let stuCodeFor = '';
-const stuUrl = tk => 'https://krcmatematik.github.io/?o=' + tk;
+const stuUrl = tk => ADRES + '/?o=' + tk;
 async function showStuCode(name, renew) {
   stuCodeFor = name || '';
   const box = $('edStu');
@@ -3094,7 +3096,7 @@ function talKart() {
   const n = talYeni(), kb = kesBekleyen(), y = talepler.filter(t => t.status === 'yeni').slice(0, 2);
   return `<button type="button" class="hCard${n ? ' talY' : ''}" data-taller><span class="hH">📩 Ders Taleplerim ${n ? `<i class="tlR">${n} yeni</i>` : ''}<span>Aç ›</span></span><span class="hEmpty">${n ? (hide ? 'Bilgiler gizli.' : y.map(t => `${esc(t.student)} · ${tlSinif(t.grade)}`).join('<br>') + (n > 2 ? `<br>ve ${n - 2} talep daha` : '')) : talepler.length ? 'Yeni talep yok.' : 'Linkinizi paylaşın, ders isteyenler buraya düşsün.'}${kb ? `<br><b>👩‍🏫 ${kb} yeni öğretmen, kontrol edin</b>` : ''}</span></button>`;
 }
-const talLink = () => 'https://krcmatematik.github.io/?ders' + (me && me.id === OWNER_ID ? '' : '=' + talKod);
+const talLink = () => ADRES + '/?ders' + (me && me.id === OWNER_ID ? '' : '=' + talKod);
 async function talepListe() {
   talAc({ liste: true, ciz: talListeKal }); talListe();
   const T = TAL; let a; try { a = await sb.from('programs').select('ders_online,ders_yuz,ders_sehir,talep_kod').maybeSingle(); } catch (e) { a = { error: e }; }
@@ -3317,7 +3319,7 @@ async function sikKarar(id, d) {
   k.status = d; KES = null; buzz(); toast(d === 'kaldirildi' ? 'Yayından kaldırıldı' : 'Kaydedildi'); await sikYukle(); talRozet(); if (TAL && TAL.skl) sikListeCiz();
 }
 /* ---------- kullanım sayacı: gün gün yalnız sayı (kaç cihaz girdi, hangi oyun kaç kez açıldı); ad, hesap, cihaz bilgisi gitmez. "Bugün sayıldı" işareti cihazda durur. Sahibin cihazları sayılmaz */
-const SAY = { ac: (location.hostname === 'krcmatematik.github.io' && !navigator.webdriver) || window.__sayac === true /* deneme */, b: null };
+const SAY = { ac: (/^krcmatematik\.(github\.io|com)$/.test(location.hostname) && !navigator.webdriver) || window.__sayac === true /* deneme */, b: null };
 function sayGun() { const g = ymd(new Date()); if (!SAY.b || SAY.b.g !== g) { let o = null; try { o = JSON.parse(localStorage.getItem('krcSay') || 'null'); } catch (e) {} SAY.b = o && o.g === g && Array.isArray(o.k) ? o : { g, k: [] }; } return SAY.b; }
 function saySahip() { try { if (me && me.id === OWNER_ID) localStorage.setItem('krcSayma', '1'); return localStorage.getItem('krcSayma') === '1'; } catch (e) { return true; } }
 /* L: günde bir kez sayılanlar, H: her seferinde sayılanlar */
@@ -3437,8 +3439,20 @@ function start() {
     }, 0);
   });
 }
+/* eski adresten gelen misafirin programı: oturum burada yenilenir (yalnız misafir hesabı kabul edilir), sonra uygulama açılır */
+async function misafirTasi() {
+  let o = null; try { o = JSON.parse(localStorage.getItem('krcTasiR') || 'null'); if (o && localStorage.getItem(TK)) { localStorage.removeItem('krcTasiR'); o = null; } } catch (e) {} if (!o || !o.r) return;
+  const c = window.AbortController ? new AbortController() : null, z = setTimeout(() => c && c.abort(), 9000); let r = null, j = null;
+  try { r = await fetch(SB_URL + '/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY }, body: JSON.stringify({ refresh_token: o.r }), signal: c ? c.signal : undefined }); j = await r.json(); } catch (e) {}
+  clearTimeout(z);
+  try {
+    if (r && r.ok && j && j.access_token && j.user && j.user.is_anonymous) { j.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600); localStorage.setItem(GK, o.g); localStorage.setItem(TK, JSON.stringify(j)); localStorage.removeItem('krcTasiR'); setTimeout(() => toast('Programınız yeni adresimize taşındı'), 1200); }
+    else if (r && (r.ok || (r.status >= 400 && r.status < 500 && r.status !== 429))) localStorage.removeItem('krcTasiR');
+    else setTimeout(() => toast('Programınız henüz taşınamadı. İnternet gelince sayfayı yenileyin.'), 1200);
+  } catch (e) {}
+}
 /* giriş kitaplığı bu dosyadan önce çalışır (defer); yüklenemediyse de uygulama açılır, uyarı gösterilir */
-start();
+if ((() => { try { return !!localStorage.getItem('krcTasiR'); } catch (e) { return false; } })()) misafirTasi().then(start, start); else start();
 /* ilk açılışta (önbellek yokken) yazı tipi ya da veri geç gelince yan düğmeleri yeniden yerleştir */
 (function () {
   let t = null; const again = () => { clearTimeout(t); t = setTimeout(() => { try { alignCards(); placeBars(); } catch (e) {} }, 150); };
