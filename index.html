@@ -11,7 +11,7 @@
 <meta property="og:locale" content="tr_TR">
 <meta property="og:title" content="KRC Matematik: Ders Programı, Notlar ve Oyunlar">
 <meta property="og:description" content="Ders programı, ders notları, matematik oyunları ve özel ders talebi tek yerde. Öğretmen, öğrenci ve veliler için ücretsiz.">
-<meta property="og:image" content="https://krcmatematik.github.io/paylasim.jpg">
+<meta property="og:image" content="https://krcmatematik.com/paylasim.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -32,7 +32,7 @@
    Ana ekrana eklenmiş uygulama yerinde kalır (yeni adreste ayrı bir kutusu olurdu). YONLENDIR false iken yalnız ?adres=yeni ile denenir.
    Kayıtlar # işaretinden sonra gider: sunucuya gönderilmez, adres çubuğundan hemen silinir. E-postalı hesapların oturumu taşınmaz. */
 (function () {
-  var YENI = 'https://krcmatematik.com', ESKI = 'krcmatematik.github.io', YONLENDIR = false, L = location, h = L.hostname, TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
+  var YENI = 'https://krcmatematik.com', ESKI = 'krcmatematik.github.io', YONLENDIR = true, L = location, h = L.hostname, TK = 'sb-krvfryxhuaiweuqzskry-auth-token';
   var K = ['krcOyun', 'krcGor', 'krcTokens', 'krcRole', 'krcTheme', 'krcHide', 'krcSaved', 'krcTimer', 'krcEv', 'krcLibNames', 'krcSonDosya', 'krcTur', 'krcSay', 'krcSayma', 'krcKesSor'];
   window.KRC_ADRES = YONLENDIR ? YENI : 'https://' + ESKI;
   if (h === 'www.krcmatematik.com' || (h === 'krcmatematik.com' && L.protocol === 'http:') || /^krcmatematik[\w-]*\.(pages|[\w-]+\.workers)\.dev$/.test(h)) { L.replace(YENI + L.pathname + L.search + L.hash); return; }
@@ -86,14 +86,14 @@
 })();
 </script>
 <script>try{var t=localStorage.getItem("krcTheme");if(t==="light"||t==="dark"){document.documentElement.dataset.theme=t;document.documentElement.style.colorScheme=t}}catch(e){}</script>
-<script id="sbjs" defer src="lib/supabase.js?v=240"></script>
+<script id="sbjs" defer src="lib/supabase.js?v=241"></script>
 <script>
 window.__errs=[];
 window.addEventListener('error',function(e){window.__errs.push((e.message||'hata')+(e.filename?' @'+String(e.filename).split('/').pop()+':'+e.lineno:''));});
 window.addEventListener('unhandledrejection',function(e){var r=e.reason;window.__errs.push('P:'+(r&&r.message?r.message:String(r)));});
 setTimeout(function(){var p=document.getElementById('authP'),v=document.getElementById('authV');if(p&&v&&!v.hidden&&p.textContent.indexOf('Yükleniyor')===0){p.textContent='Yükleniyor… [tanı: '+(window.__errs.join(' | ')||'hata yok')+' | sb:'+(!!window.supabase)+' | '+navigator.userAgent.replace(/^.*OS ([\d_]+).*$/,'iOS $1')+']';}},12000);
 </script>
-<link rel="stylesheet" href="app.css?v=240">
+<link rel="stylesheet" href="app.css?v=241">
 </head>
 <body>
 <div id="splash" aria-hidden="true"><div class="spRing"><div class="spLg" id="spLg"></div></div><div class="spT"><b id="spA">KRC</b> <span id="spB">Matematik</span></div><div class="spBar"><i></i></div></div>
@@ -500,8 +500,8 @@ setTimeout(function(){var p=document.getElementById('authP'),v=document.getEleme
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="undo">Geri al</button></div>
 
-<script defer src="app.js?v=240"></script>
-<script defer src="math.js?v=240"></script>
+<script defer src="app.js?v=241"></script>
+<script defer src="math.js?v=241"></script>
 <div id="anonSh" hidden>
   <form id="anonF" class="anonCard" autocomplete="on">
     <h3>E-postanızı ekleyin</h3>

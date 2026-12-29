@@ -509,7 +509,7 @@ with sync_playwright() as p:
             pg.click('#homeV [data-talep]'); dur(); pg.click('.ksK'); dur(); assert pg.is_visible('#talV .tlM')
         else:
             pg.click('#tabbar button[data-page="home"]'); dur(); k = '#homeV [data-taller]'; assert '2 yeni' in pg.inner_text(k) and pg.query_selector('#tabbar .nokta') and pg.evaluate("document.querySelector('#hFeed .hCard').hasAttribute('data-taller')"); cek('t0'); pg.click(k); dur()
-            assert 'krcmatematik.github.io/?ders=ab12cd34' in pg.inner_text('#talV .tlL') and pg.locator('.tlKt').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('t1')
+            assert 'krcmatematik.com/?ders=ab12cd34' in pg.inner_text('#talV .tlL') and pg.locator('.tlKt').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('t1')
             assert pg.get_attribute('.tlKt a.tlN >> nth=0', 'href') == 'tel:+905001234567' and pg.get_attribute('.tlKt a.ys >> nth=0', 'href').startswith('https://wa.me/905001234567?text=')
             pg.click('.tlKt >> nth=0 >> [data-tdur="arandi"]'); dur(); assert '1 yeni' in pg.inner_text('#talV header'); pg.click('[data-tsuz="arandi"]'); dur(); assert pg.locator('.tlKt').count() == 1; pg.click('[data-tsuz="hepsi"]')
             pg.click('#talV summary'); dur(); pg.click('[data-tay="online"]'); pg.fill('#talSeh', 'Örnekşehir'); sigar('ayar'); cek('t2'); pg.click('[data-tkay]'); dur()
