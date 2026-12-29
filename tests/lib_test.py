@@ -487,23 +487,39 @@ with sync_playwright() as p:
             ileri(); assert 'sınıfını' in E(); sec('grade', '8'); sec('goal', 'lgs'); sigar('adım 1'); cek(ek + '1'); ileri()
             pg.fill('#tl_student', 'Deniz <b>Örnek</b>'); pg.fill('#tl_school', 'Atatürk Ortaokulu'); pg.fill('#tl_score', '165'); sec('reasons', 'temel'); ileri(); assert '100' in E()
             pg.fill('#tl_score', '65'); sec('reasons', 'temel'); ileri(); assert 'Neden' in E(); sec('reasons', 'temel'); sec('reasons', 'sinav'); sigar('adım 2'); cek(ek + '2'); ileri()
-            pg.fill('#tl_parent', 'Örnek Veli'); pg.fill('#tl_phone', '0500 12'); ileri(); assert 'Telefon' in E(); pg.fill('#tl_phone', '+90 500 123 45 67'); ileri(); assert 'onay' in E()
+            pg.fill('#tl_parent', 'Örnek Veli'); pg.fill('#tl_phone', '0500 12'); ileri(); assert 'Telefon' in E(); pg.fill('#tl_phone', '+90 500 123 45 67'); ileri(); assert 'Doğum' in E()
+            for y in ('85', '3000', '1800', 'abcd'): pg.fill('#tl_yil', y); ileri(); assert 'Doğum yılını' in E(), y
+            pg.fill('#tl_yil', '1985'); ileri(); assert 'onay' in E(); dur(); assert pg.evaluate("(() => { const k = document.getElementById('tl_onay').getBoundingClientRect(), y = document.querySelector('.tlY').getBoundingClientRect(); return k.top >= y.top && k.bottom <= y.bottom; })()"), 'onay kutusu görünmüyor'
             sec('days', 'cmt'); sec('times', 'ogle'); pg.check('#talV [data-tonay]'); sigar('adım 3'); cek(ek + '3')
         gon = lambda: [x[1] for x in pg.evaluate('window.__tal') if x[0] == 'talep_gonder']
+        def kucuk(link, ek=''):
+            # 18 yaşından küçük tek başına gönderemez; yazdıkları durur, velisi kendi doğum yılıyla gönderir
+            yil = pg.evaluate('new Date().getFullYear()'); soru = lambda: pg.inner_text('#talV label[for="tl_yil"]')
+            assert soru() == 'Formu dolduran kişinin doğum yılı' and '18' not in pg.inner_text('#talV'), 'yaş sınırı önceden söylenmemeli: ' + soru()
+            pg.evaluate("navigator.share = o => { window.__pay = o; return Promise.resolve(); }")
+            for n, don in ((18, lambda: pg.click('#talV [data-tveli]')), (12, pg.go_back), (5, lambda: pg.click('#talV [data-tg]'))):
+                pg.fill('#tl_yil', str(yil - n)); pg.check('#talV [data-tonay]'); ileri(); assert pg.inner_text('#talV h2') == 'Velinizle Birlikte Gönderin' and not gon(), ('küçük gönderebildi', n)
+                sigar('veliyle'); cek(ek + 'k%d' % n); assert pg.is_visible('#talV [data-tvelig]') == bool(link), 'velime gönder düğmesi'
+                assert ('kendi telefonundan' in pg.inner_text('#talV .tlA')) == bool(link)
+                if link: pg.click('#talV [data-tvelig]'); dur(); o = pg.evaluate('window.__pay'); assert o['url'] == link and 'doldurur musun' in o['text'] and not any(x in json.dumps(o, ensure_ascii=False) for x in ('Deniz', 'Atatürk', '123 45')), o   # çocuğun yazdıkları bağlantıyla gitmez
+                don(); dur(); assert soru() == 'Velinin doğum yılı' and pg.input_value('#tl_yil') == '' and not pg.is_checked('#talV [data-tonay]') and pg.input_value('#tl_parent') == 'Örnek Veli', ('veli ekranından dönüş', n)
+                if n == 18: assert pg.evaluate("document.activeElement.id") == 'tl_yil'
+            ileri(); assert 'Doğum' in E(); pg.fill('#tl_yil', str(yil - 19)); pg.check('#talV [data-tonay]')
         if rol == 'link':
             assert pg.is_visible('#talV') and 'KRC Matematik' in pg.inner_text('.tlH') and pg.evaluate("window.__tal[0][1].p_hedef.kod") == 'ab12cd34', 'linkle form açılmadı'
-            doldur(); pg.click('#talV [data-tg]'); dur(); assert pg.input_value('#tl_student') == 'Deniz <b>Örnek</b>', 'geri dönünce bilgi silindi'
+            doldur(); kucuk('https://krcmatematik.com/?ders=ab12cd34'); pg.click('#talV [data-tg]'); dur(); assert pg.input_value('#tl_student') == 'Deniz <b>Örnek</b>', 'geri dönünce bilgi silindi'
             ileri(); assert pg.is_checked('#talV [data-tonay]'); ileri(); dur(); assert 'Talebiniz ulaştı' in pg.inner_text('#talV') and '<b>Örnek</b>' in pg.inner_text('.tlOz'); sigar('son'); cek('4')
+            assert str(pg.evaluate('new Date().getFullYear()') - 19) not in json.dumps(gon()), 'doğum yılı gönderildi'
             g = gon(); assert len(g) == 1 and g[0]['p_hedef'] == {'kod': 'ab12cd34'} and [g[0]['p'][k] for k in ('phone', 'reasons', 'days', 'times', 'score', 'mode', 'city', 'area')] == ['0500 123 45 67', ['temel', 'sinav'], ['cmt'], ['ogle'], '65', 'online', 'Ankara', ''], g
             pg.click('#talV [data-tson]'); dur(); assert not pg.is_visible('#talV') and pg.is_visible('#aTal') and 'ders' not in pg.url, pg.url
         elif rol == 'giris':
-            assert pg.is_visible('#aTal'); cek('0'); pg.click('#aStart'); assert not pg.is_visible('#aTal'); pg.click('#aPickBk'); dur(); pg.click('#aTal'); dur(); pg.click('.ksK'); dur(); doldur(True, 'y')
+            assert pg.is_visible('#aTal'); cek('0'); pg.click('#aStart'); assert not pg.is_visible('#aTal'); pg.click('#aPickBk'); dur(); pg.click('#aTal'); dur(); pg.click('.ksK'); dur(); doldur(True, 'y'); h = [x[1]['p_hedef'] for x in pg.evaluate('window.__tal') if x[0] == 'talep_bilgi'][-1]; kucuk('https://krcmatematik.com/?ders' + ('=' + h['kod'] if h else ''), 'y')
             pg.evaluate('window.COK = 1'); ileri(); dur(); assert 'yarın' in E()
             for k in range(4): assert pg.is_visible('#talV'); pg.go_back(); dur()
             assert not pg.is_visible('#talV') and pg.is_visible('#aTal') and not pg.evaluate("document.getElementById('authV').inert"), 'geri tuşu'
         elif rol == 'ogrenci':
             assert pg.is_visible('#sProg [data-talep]'); cek('o0'); pg.click('#sProg [data-talep]'); dur(); cek('o1'); pg.click('[data-tsec="1"]'); dur()
-            doldur(ek='o'); ileri(); dur(); assert gon()[0]['p_hedef'] == {'ogretmen': 't2'}; pg.click('#talV [data-tson]'); dur(); assert not pg.is_visible('#talV') and pg.is_visible('#stuV') and 'iletildi' in pg.inner_text('#sProg .tlS')
+            doldur(ek='o'); kucuk('', 'o'); ileri(); dur(); assert gon()[0]['p_hedef'] == {'ogretmen': 't2'}; pg.click('#talV [data-tson]'); dur(); assert not pg.is_visible('#talV') and pg.is_visible('#stuV') and 'iletildi' in pg.inner_text('#sProg .tlS')
         elif rol == 'veli':
             pg.click('#tabbar button[data-page="home"]'); dur(); assert pg.is_visible('#homeV [data-talep]') and not pg.query_selector('#homeV [data-taller]') and not pg.query_selector('#tabbar .nokta'); cek('v0')
             pg.click('#homeV [data-talep]'); dur(); pg.click('.ksK'); dur(); assert pg.is_visible('#talV .tlM')
@@ -534,7 +550,7 @@ with sync_playwright() as p:
             assert not pg.query_selector('#aKes') and pg.is_visible('#aTal'); cek('0'); pg.click('#aTal'); dur(); assert pg.locator('.ksK').count() == 3 and pg.evaluate('window.__x === undefined'); sigar('liste'); cek('1'); R = pg.evaluate("[...document.querySelectorAll('.ksF')].map(e => [e.textContent, e.style.backgroundImage.slice(0, 16)])"); assert R == [['', 'url("krc-logo.web'[:16]], ['İ', ''], ['', 'url("data:image/']], R
             assert '5–8. sınıf' in T() and '9, 10. sınıf, mezun' in T()
             pg.fill('[data-kq]', 'örnekşehir'); assert pg.locator('.ksK').count() == 1; pg.fill('[data-kq]', ''); pg.click('[data-kmod="yuz"]'); assert pg.locator('.ksK').count() == 2; pg.click('[data-kmod=""]'); pg.select_option('[data-ksin]', '9'); assert pg.locator('.ksK').count() == 1; pg.select_option('[data-ksin]', '')
-            pg.click('.ksK >> nth=1'); dur(); assert pg.is_visible('#talV .tlM') and pg.evaluate("window.__tal.pop()[1].p_hedef.kod") == 'kod22222' and pg.get_attribute('.tlIg', 'href') == 'https://www.instagram.com/ornek.hoca/'; sigar('instagram'); assert pg.inner_text('.tlH span') == 'İ'; pg.click('[data-skog]'); dur(); assert 'İkinci Örnek' in pg.inner_text('#talV'); sigar('şikâyet'); cek('s'); pg.click('[data-skn="sahte"]'); pg.click('[data-skgon]'); dur(); assert pg.evaluate("(p => p.kind + p.kod + p.neden)(window.__sik.filter(x => x[0] === 'sikayet_gonder').pop()[1].p)") == 'ogretmenkod22222sahte'; pg.click('[data-skkapat]'); dur(); assert pg.is_visible('#talV .tlM'); cek('2'); uyar(True)
+            pg.click('.ksK >> nth=1'); dur(); assert pg.is_visible('#talV .tlM') and pg.evaluate("window.__tal.pop()[1].p_hedef.kod") == 'kod22222' and pg.get_attribute('.tlIg', 'href') == 'https://www.instagram.com/ornek.hoca/'; sigar('instagram'); assert pg.inner_text('.tlH span') == 'İ' and pg.inner_text('.tlH b') == 'İkinci Örnek (Matematik Öğretmeni)', pg.inner_text('.tlH b'); pg.click('[data-skog]'); dur(); assert 'İkinci Örnek' in pg.inner_text('#talV'); sigar('şikâyet'); cek('s'); pg.click('[data-skn="sahte"]'); pg.click('[data-skgon]'); dur(); assert pg.evaluate("(p => p.kind + p.kod + p.neden)(window.__sik.filter(x => x[0] === 'sikayet_gonder').pop()[1].p)") == 'ogretmenkod22222sahte'; pg.click('[data-skkapat]'); dur(); assert pg.is_visible('#talV .tlM'); cek('2'); uyar(True)
             pg.go_back(); dur(); assert pg.locator('.ksK').count() == 3, 'geri tuşu listeye dönmedi'; pg.go_back(); dur(); assert not pg.is_visible('#talV') and pg.is_visible('#aTal')
             pg.click('#aTal'); dur(); assert pg.locator('.ksO').count() == 1; pg.click('.ksK >> nth=0'); dur(); assert not pg.query_selector('.tlIg'); uyar(False); pg.click('[data-tg]'); dur(); pg.click('#ksL .tlS'); dur(); assert pg.evaluate("JSON.stringify(window.__tal.pop()[1].p_hedef)") == '{}'
         elif rol == 'tek':

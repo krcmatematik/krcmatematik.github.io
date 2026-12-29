@@ -43,6 +43,9 @@ with sync_playwright() as p:
     pg.evaluate("sessionStorage.kurulu = 1"); pg.goto('http://local.test/'); pg.wait_for_selector('#splash.kur')
     r = pg.evaluate("() => { const R = document.querySelector('.spRing'), o = () => { const r = R.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }, git = t => R.getAnimations().forEach(a => { a.pause(); a.currentTime = t; }); git(0); const b = o(); git(5000); return [b, Math.round(innerHeight / 2), o(), R.offsetTop + 68]; }"); print('kurulu uygulamada halka', r)
     assert abs(r[0] - r[1]) <= 1 and abs(r[2] - r[3]) <= 1 and r[2] < r[0] - 20, r
+    # Google Play uygulaması siyah ekranla açılır, önce simge görünmez: açılış tarayıcıdaki gibi baştan başlar
+    pg.add_init_script("if (sessionStorage.kurulu === '2') Object.defineProperty(document, 'referrer', { get: () => 'android-app://com.krcmatematik.app/' });")
+    pg.evaluate("sessionStorage.kurulu = 2"); pg.goto('http://local.test/'); pg.wait_for_selector('#splash'); assert pg.evaluate("matchMedia('(display-mode: standalone)').matches && !document.querySelector('#splash.kur')"), 'Play uygulamasında açılış'
     pg.evaluate("sessionStorage.removeItem('kurulu')"); pg.emulate_media(color_scheme='light')
     pg.goto('http://local.test/'); pg.wait_for_selector('#authV:not([hidden])'); pg.wait_for_selector('#aLib')
     print('login ok', pg.is_visible('#aLib'), errs)
