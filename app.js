@@ -38,6 +38,25 @@ function saveThumbs() {
   let keys = notes.filter(n => (kapakOf(n) || {}).t).map(n => n.id);
   while (true) { try { const o = {}; keys.forEach(k => o[k] = thumbMap[k]); localStorage.setItem(THK, JSON.stringify(o)); return; } catch (e) { if (!keys.length) { try { localStorage.removeItem(THK); } catch (x) {} return; } keys = keys.slice(0, Math.floor(keys.length / 2)); } }
 }
+/* öğrenci ekranı ve açık kitaplık sunucudan resimsiz gelir (kz: dosya kapağının, az: öğretmen resminin kısa özeti). Önce yazılar görünür; yalnız bu cihazda olmayan resimler sonra istenir */
+const RSK = 'krcResim';
+let resimler = (() => { try { return JSON.parse(localStorage.getItem(RSK) || '{}') || {}; } catch (e) { return {}; } })();
+const resimTak = (F, T) => { F.forEach(f => { if (!f.thumb && resimler[f.kz]) f.thumb = resimler[f.kz]; }); T.forEach(t => { if (!t.avatar && resimler[t.az]) t.avatar = resimler[t.az]; }); };
+const resimsiz = (k, v) => k === 'thumb' || k === 'avatar' ? undefined : v;   /* saklanan veride resim yinelenmez */
+const resimBek = new Set();   /* yolda olan resim ikinci kez istenmez */
+async function resimIste(F, T, toks) {
+  const al = x => x && !(x in resimler) && !resimBek.has(x) && resimBek.add(x), id = F.filter(f => al(f.kz)), az = T.map(t => t.az).filter(al); let yeni = 0;
+  for (let i = 0; i < Math.max(id.length, az.length && 1); i += 20) {
+    let r; try { r = await sb.rpc('kucuk_resimler', { p_ids: id.slice(i, i + 20).map(f => f.id), p_az: i ? [] : az.slice(0, 10), p_tokens: (toks || []).slice(0, 10) }); } catch (e) { break; }
+    if (r.error || !r.data) break;
+    const { k = {}, a = {} } = r.data; F.forEach(f => { if (f.kz && k[f.id]) { resimler[f.kz] = okThumb(k[f.id]) || 0; yeni++; } }); Object.entries(a).forEach(([x, v]) => { resimler[x] = okPic(v) ? v : 0; yeni++; });
+  }
+  [...id.map(f => f.kz), ...az].forEach(x => resimBek.delete(x)); if (!yeni) return false;
+  /* ekrandakiler önce, en çok 1,5 MB saklanır; yer kalmadıysa yarısı bırakılır */
+  const kul = new Set([...F.map(f => f.kz), ...T.map(t => t.az)]); let K = Object.keys(resimler).sort((a, b) => kul.has(b) - kul.has(a));
+  while (K.length) { const o = {}; let n = 0; K.forEach(k => { n += String(resimler[k]).length; if (n < 15e5) o[k] = resimler[k]; }); try { localStorage.setItem(RSK, JSON.stringify(o)); break; } catch (e) { K = K.slice(0, K.length >> 1); } }
+  return true;
+}
 function saveCache() {
   try { if (me) localStorage.setItem(CK, JSON.stringify({ uid: me.id, email: me.email || '', hours, slots, studs, avatar, brand1, brand2, renk1, renk2, greet, notes: notes.map(n => n.thumb ? Object.assign({}, n, { thumb: null }) : n), fees, pays, marks, adj })); } catch (e) {}
   saveThumbs();
@@ -341,8 +360,8 @@ setInterval(gunKontrol, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gunKontrol(); });
 /* tam gece yarısı dokunulursa: eski günün düğmesi işlem yapmaz, önce ekran yenilenir */
 $('todayV').addEventListener('click', e => { if (!gunKontrol()) return; e.preventDefault(); e.stopImmediatePropagation(); toast('Yeni güne geçildi, program yenilendi.'); }, true);
-/* öğretmenin ekranı dakikada bir (telefonda yapılan değişiklik bilgisayarda da görünsün), öğrencininki ve herkese açık kitaplık on dakikada bir tazelenir: bunlarda dosya kapakları da iner */
-setInterval(() => { tick++; if (uiMode !== 'teacher' && tick % 10) return; if (!document.hidden && tazelenir() && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+/* öğretmenin ekranı dakikada bir (telefonda yapılan değişiklik bilgisayarda da görünsün), öğrencininki ve herkese açık kitaplık üç dakikada bir tazelenir */
+setInterval(() => { tick++; if (uiMode !== 'teacher' && tick % 3) return; if (!document.hidden && tazelenir() && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
 /* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
 function netState() {
   let b = $('offBar');
@@ -1418,14 +1437,15 @@ async function loadPubNotes() {
   if (!sb) return;
   /* e-postayla kaydolmuş öğretmenler kendi dosyalarını paylaşır: onların kitaplığına başkalarının dosyaları eklenmez (misafirler, öğrenciler ve veliler görür) */
   if (!isAnon() && !noPay()) { if (pubNotes.length) { pubNotes = []; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} } return; }
-  if (loadPubNotes.u === me.id && Date.now() - loadPubNotes.t < 18e5) return;   /* kapaklarıyla birlikte büyük: yarım saatte bir */
-  let r; try { r = await sb.rpc('public_library'); } catch (e) { return; }
+  if (loadPubNotes.u === me.id && Date.now() - loadPubNotes.t < 6e5) return;   /* on dakikada bir yeter */
+  let r; try { r = await sb.rpc('acik_kitaplik'); } catch (e) { return; }
   if (r.error || !Array.isArray(r.data)) return; loadPubNotes.t = Date.now(); loadPubNotes.u = me && me.id;
   const mine = new Set(notes.map(n => n.id));
   const next = r.data.filter(x => !mine.has(x.id)).map(x => ({ ...x, body: x.body || '', student: '', share: 'all', _pub: true }));
   const sig = a => a.map(x => x.id + (x.topic || '') + (x.file_path || '') + (x.thumb ? 1 : 0)).join('|');
-  if (sig(next) === sig(pubNotes)) return;
-  pubNotes = next; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {}
+  const ciz = () => { try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} };
+  resimTak(next, []); if (sig(next) !== sig(pubNotes)) { pubNotes = next; ciz(); }
+  if (await resimIste(pubNotes, [])) { resimTak(pubNotes, []); ciz(); }
 }
 function renderNotes() {
   { const n = libAll().filter(x => x.file_path || okLink(x.link_url)).length; const el = $('nInfo'); if (el) el.dataset.n = n; if (el) el.textContent = n ? 'Ders notları' : 'Henüz dosya yok'; }
@@ -1680,10 +1700,11 @@ function openPublic() {
 }
 async function loadPublic() {
   if (!sb) { $('pMsg').textContent = 'Yükleniyor…'; $('pMsg').hidden = false; return; }
-  let r; try { r = await sb.rpc('public_library'); } catch (e) { r = { error: e }; }
+  let r; try { r = await sb.rpc('acik_kitaplik'); } catch (e) { r = { error: e }; }
   if (r.error) { $('pMsg').textContent = 'Kitaplık yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'; $('pMsg').hidden = false; return; }
   $('pMsg').hidden = true; sonYuk = Date.now(); const ham = JSON.stringify(r.data); if (pubData && loadPublic.s === ham) return; loadPublic.s = ham;   /* değişen yok: ekran yeniden çizilmez */
-  pubData = Array.isArray(r.data) ? r.data : []; renderPublic();
+  pubData = Array.isArray(r.data) ? r.data : []; resimTak(pubData, []); renderPublic();
+  if (await resimIste(pubData, [])) { resimTak(pubData, []); renderPublic(); }
 }
 function renderPublic() {
   if (uiMode !== 'public') return;
@@ -1776,6 +1797,7 @@ const saveTokens = a => { try { localStorage.setItem(TOKK, JSON.stringify(a)); }
 const TOK_PARAM = (() => { try { return (new URLSearchParams(location.search).get('o') || '').split(',').map(s => s.trim().toLowerCase()).filter(t => /^[a-z0-9]{8,40}$/.test(t)); } catch (e) { return []; } })();
 if (TOK_PARAM.length) { const cur = readTokens(); TOK_PARAM.forEach(t => { if (!cur.includes(t)) cur.push(t); }); saveTokens(cur); }
 let tokenMode = false;
+const readTok = () => { try { return stuTak(JSON.parse(localStorage.getItem(TSK) || 'null')); } catch (e) { return null; } }, saveTok = () => { try { localStorage.setItem(TSK, JSON.stringify(stuData, resimsiz)); } catch (e) {} };
 const tokUrl = a => location.origin + location.pathname + '?o=' + a.join(',');
 function setManifest() {
   const toks = tokenMode ? readTokens() : [], el = $('mfst'); if (!el) return;
@@ -1788,7 +1810,7 @@ function openTokenStudent() {
   tokenMode = true; const first = uiMode !== 'student'; uiMode = 'student';
   try { history.replaceState(null, '', tokUrl(readTokens())); } catch (e) {}
   setManifest();
-  if (!stuData) { try { stuData = JSON.parse(localStorage.getItem(TSK) || 'null'); } catch (e) { stuData = null; } }
+  if (!stuData) stuData = readTok();
   if (first) { hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); }
   if (stuData) renderStudent(); else sMsg('Yükleniyor…');
   loadTokens(true);
@@ -1796,7 +1818,7 @@ function openTokenStudent() {
 async function loadTokens(quiet) {
   if (!sb) return;
   const toks = readTokens();
-  const rs = await Promise.all(toks.map(t => sb.rpc('token_view', { p_token: t }).then(r => r, e => ({ error: e }))));
+  const rs = await Promise.all(toks.map(t => sb.rpc('baglanti_ekrani', { p_token: t }).then(r => r, e => ({ error: e }))));
   if (!tokenMode) return;
   if (rs.some(r => r.error)) { if (!quiet || !stuData) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); if (stuData) return; }
   const keep = [], T = [];
@@ -1808,10 +1830,7 @@ async function loadTokens(quiet) {
     if (me) { openApp(me); return; }
     showAuth(); openFold(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninizden yeni bağlantıyı isteyin.'; return;
   }
-  sonYuk = Date.now(); const yeni = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar }); if (quiet && stuData && JSON.stringify(yeni) === JSON.stringify(stuData)) { sMsg(''); return; }
-  stuData = yeni;
-  try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (e) {}
-  sMsg(''); renderStudent();
+  sonYuk = Date.now(); await stuKoy({ name: T[0].name, teachers: T, brand1: T[0].brand1, brand2: T[0].brand2 }, quiet, saveTok);
 }
 
 /* ---------- student accounts ---------- */
@@ -1823,10 +1842,20 @@ function readStu() {
   try {
     const c = JSON.parse(localStorage.getItem(SK) || 'null'), t = JSON.parse(localStorage.getItem(TK) || 'null');
     const tu = t && (t.user || (t.currentSession && t.currentSession.user));
-    return c && tu && tu.id === c.uid ? c : null;
+    if (!(c && tu && tu.id === c.uid)) return null;
+    stuTak(c.data); return c;
   } catch (e) { return null; }
 }
-const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData })); } catch (e) {} };
+const saveStu = () => { try { if (me && stuData) localStorage.setItem(SK, JSON.stringify({ uid: me.id, email: me.email || '', data: stuData }, resimsiz)); } catch (e) {} };
+const stuDos = T => T.flatMap(t => t.files || []);
+/* saklanan ya da yeni gelen öğrenci verisine cihazdaki resimleri takar */
+function stuTak(d) { if (d) { const T = d.teachers || [d]; resimTak(stuDos(T), T); if (T[0] && T[0].avatar) d.avatar = T[0].avatar; } return d; }
+/* yeni gelen veriyi gösterir ve saklar: değişen yoksa ekran yeniden çizilmez (okurken kaymasın), eksik resimler arkadan iner */
+async function stuKoy(d, quiet, sakla) {
+  const ham = JSON.stringify(d), T = d.teachers || [d]; sMsg('');
+  if (!(quiet && stuData && stuKoy.s === ham)) { stuKoy.s = ham; stuData = stuTak(d); sakla(); renderStudent(); } else d = stuData;
+  const G = d.teachers || [d]; if (await resimIste(stuDos(G), G, T.map(t => t._tok).filter(Boolean)) && stuData && uiMode === 'student') { stuTak(stuData); renderStudent(); }
+}
 function hideAllViews() { hideSplash(); document.body.classList.remove('appOn');
   ['appV', 'stuV', 'authV', 'pubV', 'oynV', 'bosV'].forEach(id => $(id).hidden = true);
   ['tabbar', 'sTabbar'].forEach(id => $(id).hidden = true);
@@ -1914,12 +1943,11 @@ const sMsg = t => { $('sMsg').textContent = t; $('sMsg').hidden = !t; };
 async function loadStudent(quiet) {
   if (tokenMode) return loadTokens(quiet);
   if (!sb || !me || uiMode !== 'student') return;
-  const r = await sb.rpc('student_view');
+  const r = await sb.rpc('ogrenci_ekrani');
   if (uiMode !== 'student') return;
   if (r.error) { if (!quiet) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); return; }
   if (!r.data) { showClaim(); return; } sonYuk = Date.now();
-  if (quiet && stuData && JSON.stringify(r.data) === JSON.stringify(stuData)) { sMsg(''); talDurum(); return; }   /* değişen yok: okurken ekran yeniden çizilmesin */
-  stuData = r.data; sMsg(''); saveStu(); renderStudent(); talDurum();
+  const bit = stuKoy(r.data, quiet, saveStu); talDurum(); await bit;
 }
 function renderStudent() {
   const d = stuData || {};
@@ -1994,7 +2022,7 @@ $('stuV').addEventListener('click', async e => {
   const r = t._tok ? await sb.rpc('token_hw', { p_token: t._tok, p_done: done }) : await sb.rpc('student_hw', { p_teacher: t.teacher_id, p_done: done });
   b.disabled = false;
   if (r.error || r.data === false) { toast('Kaydedilemedi, internet bağlantınızı kontrol edin.'); return; }
-  t.last.hw_done = done; try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (x) {}
+  t.last.hw_done = done; if (tokenMode) saveTok(); else saveStu();
   b.classList.toggle('on', done); b.textContent = done ? '✓ Ödevi yaptım' : 'Ödevi yaptım olarak işaretle';
   toast(done ? '👏 Ödev yapıldı olarak işaretlendi. Öğretmeniniz görecek.' : 'İşaret kaldırıldı');
 });
@@ -3425,7 +3453,7 @@ setTab(false);
 const cached = readCache(), stuCached = readStu();
 const useTokens = !recovering && (TOK_PARAM.length > 0 || (!cached && !stuCached && readTokens().length > 0));
 if (recovering) showAuth('Yükleniyor…');
-else if (useTokens) { tokenMode = true; uiMode = null; hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); try { stuData = JSON.parse(localStorage.getItem(TSK) || 'null'); } catch (e) {} if (stuData) renderStudent(); else sMsg('Yükleniyor…'); uiMode = 'student'; }
+else if (useTokens) { tokenMode = true; uiMode = null; hideAllViews(); $('stuV').hidden = false; $('sTabbar').hidden = false; showSPage(spage); stuData = readTok(); if (stuData) renderStudent(); else sMsg('Yükleniyor…'); uiMode = 'student'; }
 else if (stuCached) {
   stuData = stuCached.data; me = sakliKul(stuCached);
   if (!cachedRole(me.id)) saveRole('student');

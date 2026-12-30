@@ -12,6 +12,11 @@ FAKE = r"""
   Object.defineProperty(navigator, 'onLine', {get: () => !window.__net.off});
   /* window.__KUL: oturumdaki kullanıcı (null: oturum yok); window.__RPC: sunucu işlevlerinin yanıtları */
   let user = '__KUL' in window ? window.__KUL : {id:'u1', email:'test@example.com', is_anonymous:false, user_metadata:{}}, CB = null;
+  /* kapaksız görünümler (ogrenci_ekrani, baglanti_ekrani, acik_kitaplik) tam görünümlerden (student_view, token_view, public_library) türetilir: resmin yerine özeti gelir, resimler kucuk_resimler ile istenir */
+  const oz = s => s ? ('k' + [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7).toString(16) + 'aaaaaaaaaaaa').slice(0, 12) : null, ds = f => (f || []).map(x => { const y = Object.assign({}, x, {kz: oz(x.thumb)}); delete y.thumb; return y; });
+  const hf = d => { if (!d) return null; const y = Object.assign({}, d, {az: oz(d.avatar), files: ds(d.files)}); delete y.avatar; if (d.teachers) y.teachers = d.teachers.map(hf); return y; };
+  const HAFIF = {ogrenci_ekrani: () => hf(RPC.student_view), baglanti_ekrani: () => hf(RPC.token_view), acik_kitaplik: () => ds(RPC.public_library), kucuk_resimler(a){ const T = [RPC.student_view, RPC.token_view].filter(Boolean).flatMap(d => d.teachers || [d]), k = {}, r = {};
+    T.flatMap(t => t.files || []).concat(RPC.public_library || []).forEach(f => { if (f.thumb && a.p_ids.includes(f.id)) k[f.id] = f.thumb; }); T.forEach(t => { if (t.avatar && a.p_az.includes(oz(t.avatar))) r[oz(t.avatar)] = t.avatar; }); return {k, a: r}; }};
   const RPC = window.__RPC || {}, bekle = ms => new Promise(r => setTimeout(r, ms));
   /* __isle: sürmekte olan sunucu işi, __bitti: biten iş sayısı (testler sabit süre yerine bunlara bakar) */
   window.__isle = 0; window.__bitti = 0; const say = p => { window.__isle++; return Promise.resolve(p).finally(() => { window.__isle--; window.__bitti++; }); };
@@ -48,7 +53,7 @@ FAKE = r"""
       signOut(){haber('SIGNED_OUT', null); return res(null)}, updateUser(){return res({user})}, resetPasswordForEmail(){return res({})}, signInWithPassword(){return Promise.resolve({data:null, error:{message:'Invalid login credentials'}})},
       signUp(o){return res({user:{id:'y1', email:o.email, user_metadata:(o.options || {}).data || {}}, session:null})}, signInAnonymously(o){ const u = {id:'u1', email:'', is_anonymous:true, user_metadata:o.options.data}; haber('SIGNED_IN', u); return res({user:u, session:{user:u}}) }},
     from:q, rpc(n, a){ (window.__rpc = window.__rpc || []).push([n, a]); const F = (window.__RPCF || {})[n];   /* __RPCF: yanıtı verilen bilgiye göre değişen sunucu işlevleri (kayıtları okuyup yazabilir) */
-      return say(F ? bekle(10 + Math.random() * 60).then(() => { const D = oku(), c = F(a, D); yazDb(D); return {data:c, error:null}; }) : gec(n in RPC ? RPC[n] : null)) },
+      return say(F ? bekle(10 + Math.random() * 60).then(() => { const D = oku(), c = F(a, D); yazDb(D); return {data:c, error:null}; }) : gec(n in RPC ? RPC[n] : HAFIF[n] ? HAFIF[n](a || {}) : null)) },
     storage:{from(){const D = Object.assign({createSignedUrl(){return res({signedUrl:'about:blank'})}, upload(){return res({})}, remove(){return res([])}, list(){return res([])}}, window.__depo || {}); return Object.fromEntries(Object.entries(D).map(([k, f]) => [k, (...a) => say(f(...a))]));}} } }};})();
 """
 class _Sessiz(http.server.SimpleHTTPRequestHandler):
