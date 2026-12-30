@@ -4,7 +4,7 @@
      goster: { p: [sürgü], x, y: görünen aralık, ciz(v, D) → svg, yazi(v) → sol üstteki kutu, adim: [{ b: başlangıç (yazılmazsa olduğu yerden), v: sürgülerin gideceği yer, s: açıklama, ms }] },
      oyna: { p, v0, x, y, hedef(i) → h, soru(h), ok(v, h), coz(h) → hedefi sağlayan v, ciz(v, h, D), yazi(v, h), dene: 'Dene' düğmesiyle mi bakılır, neden(v, h) } },
      KP: soru kalıpları (lgs.js'teki biçimde, y yok; gun: 1 → kısa, Günün 5 Sorusu ve Düello'da da çıkar), SV: seviyelerin kalıpları)
-   sürgü: { ad, oku: ekran okuyucuya adı, min, max, by, v, f: yazılış } ya da { ad, sec: [seçenekler], v: sırası } */
+   sürgü: { ad, oku: ekran okuyucuya adı, min, max, by, v, f: yazılış } ya da { ad, sec: [seçenekler], v: sırası, kc: seçenek yazıları uzunsa 1 (küçük yazılır) } */
 (function () {
 'use strict';
 const O = window.KRCOyun, U = O.U, { int, shuf, range, num, f1 } = U, L = O.lise = {}, snd = O.snd;
@@ -113,7 +113,7 @@ function surgu(P, v, on, son) {
   const k = el('lsK1' + (P.length > 3 ? ' cok' : '')); k.style.setProperty('--lw', Math.max(...P.map(p => duz(p.ad).length)));
   P.forEach((p, i) => {
     const ad = duz(p.oku || p.ad); let s;
-    if (p.sec) { s = el('lsR1 sec', `<span class="lsAd">${p.ad}</span><div role="group" aria-label="${ad}">${p.sec.map((x, j) => `<button type="button" data-j="${j}">${x}</button>`).join('')}</div>`); s.ciz = () => s.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === Math.round(v[i]))); s.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; snd.tap(); v[i] = +b.dataset.j; s.ciz(); on(i); if (son) son(i); }; }
+    if (p.sec) { s = el('lsR1 sec' + (p.kc ? ' kc' : ''), `<span class="lsAd">${p.ad}</span><div role="group" aria-label="${ad}">${p.sec.map((x, j) => `<button type="button" data-j="${j}">${x}</button>`).join('')}</div>`); s.ciz = () => s.querySelectorAll('button').forEach((b, j) => b.setAttribute('aria-pressed', j === Math.round(v[i]))); s.onclick = e => { const b = e.target.closest('[data-j]'); if (!b) return; snd.tap(); v[i] = +b.dataset.j; s.ciz(); on(i); if (son) son(i); }; }
     else { s = el('lsR1', `<span class="lsAd">${p.ad}</span><input type="range" min="${p.min}" max="${p.max}" step="${p.by || 1}" aria-label="${ad}"><output></output>`); const g = s.querySelector('input'); s.ciz = () => { g.value = v[i]; s.style.setProperty('--p', (v[i] - p.min) / (p.max - p.min)); s.lastElementChild.innerHTML = p.f ? p.f(v[i], v) : num(yv(v[i])); if (p.f) g.setAttribute('aria-valuetext', duz(p.f(v[i], v))); }; g.addEventListener('input', () => { v[i] = +g.value; s.ciz(); on(i); }); if (son) g.addEventListener('change', () => son(i)); }
     k.appendChild(s); s.ciz();
   });
@@ -189,5 +189,25 @@ L.test = (g, t, ad) => {
   O.byId[id] = { g, t, id, tt: true, ic: '🏁', ad: 'Tema Testi', konu: ad, e: 'lgs', run: '🎓', n: 10, lv: ['10 soru', '', ''], nasil: `<b>${ad}</b> temasının bütün duraklarından karışık 10 soru. Üç canın var. İlk yanlışta bir hakkın daha olur; takılırsan <b>💡 İpucu</b> can götürmez.`, get hatirla() { return D().map(x => `<b>${x.ad}:</b> ${x.hatirla[0]}`); },
     gen(lv, i, S) { if (!S.d) { S.d = []; while (S.d.length < 10) S.d.push(...shuf(D())); S.s = {}; } const G = S.d[i % 10], z = G.id + (i > 3 ? i > 7 ? 2 : 1 : 0), s = S.s[z] = S.s[z] || { j: int(0, 4) }, q = G.gen(+z.slice(-1), s.j++, s); q.k = G.id + '|' + q.k; return q; } };
 };
+/* ================= 10 ve 11. sınıf duraklarının ortak yardımcıları ================= */
+/* burada dururlar: her sınıf yalnız kendi dosyalarını indirir */
+(function () {
+const { int, pick, take, gcd, range, num, kok, f1 } = U, { B } = O.lgs, { X, RK, onc, nb } = L;
+const YOK = { t: 'yok' }, DR = Math.PI / 180, TR = '#C97A22', PB = RK.pembe, MV = RK.mavi, ink = 'var(--ink)', V = s => `<var>${s}</var>`, uz = z => `|${V(z)}|`, der = x => num(x) + '°', cm = v => num(v) + ' cm', cm2 = v => num(v) + ' cm²', duz = h => String(h).replace(/<[^>]+>/g, ''), arada = (p, r, u) => [p[0] + (r[0] - p[0]) * u, p[1] + (r[1] - p[1]) * u];
+/* k√a / d: 'k|a|d' olarak taşınır (kd sadeleştirir, KD yazar, val değerini verir) */
+const kd = (k, a, d) => { a = a === undefined ? 1 : a; d = d || 1; if (!k || !a) return '0|1|1'; for (let i = 2; i * i <= a; i++) while (a % (i * i) === 0) { a /= i * i; k *= i; } const g = gcd(Math.abs(k), d); return `${k / g}|${a}|${d / g}`; }, val = s => { const [k, a, d] = String(s).split('|').map(Number); return k * Math.sqrt(a) / d; };
+const ks = (a, b, e) => `<span class="fr" role="img" aria-label="${e ? 'eksi ' : ''}${duz(a)} bölü ${duz(b)}">${e ? '<u>−</u>' : ''}<span><i>${a}</i><i>${b}</i></span></span>`, KD = s => { const [k, a, d] = String(s).split('|').map(Number), u = Math.abs(k), p = a === 1 ? num(u) : kok(a, u); return d === 1 ? (k < 0 ? '−' : '') + p : ks(p, num(d), k < 0); }, KC = s => nb(KD(s) + ' cm');
+/* çeldiriciler: doğrudan ve birbirinden değerce farklı, eldekiler */
+const cel = (c, L0, eksi) => L0.filter((x, i, A) => x !== undefined && isFinite(val(x)) && (eksi || val(x) > 0) && Math.abs(val(x) - val(c)) > 1e-9 && A.findIndex(y => y !== undefined && Math.abs(val(y) - val(x)) < 1e-9) === i), tamC = (c, L0) => L0.filter((x, i, A) => x > 0 && x !== c && Number.isInteger(x) && A.indexOf(x) === i), onc6 = (H, bas0, so, ek) => { const Y = take(H, 3).map(h => h[pick([0, 1])]); if (!Y.some(y => y[1])) Y[int(0, 2)] = pick(H.filter(h => !Y.includes(h[1])))[0]; const o = onc(Y); return Object.assign({ s: bas0 + o.h, so: so || 'ifadelerinden hangileri doğrudur?', c: o.c, D: o.D, f: x => x, sah: YOK, why: `${Y.map((y, i) => `${['I', 'II', 'III'][i]} ${y[1] ? 'doğru' : 'yanlış'}`).join(', ')}: ${B(o.c)}.`, d: { Y: Y.map(y => duz(y[0]).slice(0, 40) + y[1]) } }, ek); };
+/* tam değerler: sin ve cos, 30° ve 45°'nin katlarında */
+const SN0 = { 0: [0, 1, 1], 30: [1, 1, 2], 45: [1, 2, 2], 60: [1, 3, 2], 90: [1, 1, 1] }, sinT = a => { a = ((a % 360) + 360) % 360; const e = a > 180 ? -1 : 1; if (a > 180) a -= 180; if (a > 90) a = 180 - a; const [k, r, d] = SN0[a]; return [e * k, r, d]; }, tamT = (f, a) => { const s = sinT(a), c = sinT(a + 90); if (f === 'sin') return kd(...s); if (f === 'cos') return kd(...c); const [p, r] = f === 'tan' ? [s, c] : [c, s]; return kd(Math.sign(r[0]) * p[0] * r[2], p[1] * r[1], p[2] * Math.abs(r[0]) * r[1]); };
+const FN = { sin: a => Math.sin(a * DR), cos: a => Math.cos(a * DR), tan: a => Math.tan(a * DR), cot: a => 1 / Math.tan(a * DR) }, FX = f => nb(`${f} ${X}`), FA = (f, a) => nb(`${f} ${der(a)}`);
+const kareli = (D, x1, x2, y1, y2) => `<path d="${range(x1, x2).map(i => `M${f1(D.X(i))} ${f1(D.Y(y1))}V${f1(D.Y(y2))}`).join('')}${range(y1, y2).map(i => `M${f1(D.X(x1))} ${f1(D.Y(i))}H${f1(D.X(x2))}`).join('')}" class="lsZ" style="stroke-width:1.2"/>`;
+/* kenar yazısı: çizginin e yanına, yazının enine göre açılır */
+const kyn = (D, p, r, h, c, e) => { const dx = D.X(r[0]) - D.X(p[0]), dy = D.Y(r[1]) - D.Y(p[1]); return D.boy(p, r, h, c, (e || 1) * (13 + 3.6 * duz(h).length * Math.abs(dy) / (Math.hypot(dx, dy) || 1))); };
+/* yazışlar ve çeldiriciler */
+const kkS = s => `<span class="kk"><span class="kks">√</span><span class="ko">${s}</span></span>`, nkt = p => nb(`(${num(p[0])}, ${num(p[1])})`), pn = s => nkt(s.split('|').map(Number)), nA = (h, p) => nb(`${h}(${num(p[0])}, ${num(p[1])})`), ayr = (c, L0) => L0.map(x => x.join('|')).filter((x, i, A) => x !== c && A.indexOf(x) === i), tamS = (c, L0) => L0.filter((x, i, A) => Number.isInteger(x) && x !== c && A.indexOf(x) === i), I_ = (a, x, y, b) => `${a}|${x}|${y}|${b}`, yon = (r, k) => `${Math.abs(r)} birim ${r > 0 ? 'sağa' : 'sola'}, ${Math.abs(k)} birim ${k > 0 ? 'yukarı' : 'aşağı'}`;
+L.k10 = { kyn, kd, val, ks, KD, KC, cel, tamC, onc6, tamT, FN, FX, FA, kareli, arada, V, uz, der, cm, cm2, duz, YOK, DR, TR, PB, MV, ink, kkS, nkt, pn, nA, ayr, tamS, I_, yon };
+})();
 L._t = { get Z() { return Z; }, git };
 })();

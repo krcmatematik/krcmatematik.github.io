@@ -19,7 +19,7 @@ DENE = """async ([g, d]) => { const O = KRCOyun, h = [], L = O.games.filter(x =>
 hata = []
 with sync_playwright() as p:
     b = p.chromium.launch(**LAUNCH, args=['--no-sandbox'])
-    for s in sys.argv[1:] or ['5', '6', '7', '8', '9', '5d', '6d', '7d', '8d', '9d']:
+    for s in sys.argv[1:] or ['5', '6', '7', '8', '9', '10', '11', '5d', '6d', '7d', '8d', '9d']:
         g, d = int(s.rstrip('d')), s.endswith('d'); pg = b.new_page(viewport={'width': 390, 'height': 760}, has_touch=True); js = []; pg.on('pageerror', lambda e: js.append(str(e))); pg.goto('about:blank')
         F = pg.evaluate('([OYF2, g, d]) => (%s)(g, d)' % GER, [DIZ('OYF2'), g, d]); SAYFA = '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><link rel="stylesheet" href="app.css"><link rel="stylesheet" href="oyun/oyun.css"></head><body><div id="L" class="kosBox no-math"></div>' + ''.join(f'<script src="oyun/{x}.js"></script>' for x in DIZ('OYF1') + F) + '</body></html>'
         def serve(r):

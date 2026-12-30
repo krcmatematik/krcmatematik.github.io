@@ -588,8 +588,9 @@ document.addEventListener('keydown', e => {
 });
 function feedSize(id) {
   const f = $(id); if (!f || !f.offsetParent) return;
-  /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın */
-  const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && f.contains(ae)) return;
+  /* klavye açılınca (yazı yazılırken) akışı küçültme: kutu yerinden kaymasın. Tablet döndürüldüyse (en değişir) ya da klavye kapandıysa (boy büyür) yeniden ölçülür */
+  const ae = document.activeElement; if (ae && ae.tagName === 'INPUT' && f.contains(ae) && innerWidth === f._en && innerHeight <= f._by) return;
+  f._en = innerWidth; f._by = innerHeight;
   const tb = document.querySelector('.tabbar:not([hidden])'), top = f.getBoundingClientRect().top + scrollY;
   /* alttaki sekme çubuğunun kapladığı yükseklik (yüzen çubukta alttaki boşluk dahil; yandaki çubukta 0) */
   const tbH = tb && tb.offsetHeight ? Math.max(0, innerHeight - tb.getBoundingClientRect().top) : 0;
@@ -632,6 +633,8 @@ function fitPosts(f) {
     satir(p, l[1]); slotGen(p);
   });
 }
+/* bir öğe o sırada animasyonla kayıyorsa ne kadar kaymış (sekme geçişi, gün cetveli, Kitaplık klasörü) */
+const kayma = e => { try { const tr = e ? getComputedStyle(e).transform : 'none'; if (tr && tr !== 'none') { const m = new DOMMatrixReadOnly(tr); return [m.m41, m.m42]; } } catch (x) {} return [0, 0]; };
 /* sağdaki düğmeler: yer varsa kutunun hemen sağına */
 function placeBars() {
   [['#todayV .abar', 'tFeed'], ['#tAbar', 'nFeed'], ['#pAbar', 'pFeed'], ['#sAbar', 'sNFeed']].forEach(([bs, fid]) => {
@@ -640,9 +643,9 @@ function placeBars() {
     if (f && f.offsetParent) {
       const fr = f.getBoundingClientRect();
       let cur = null, best = 1e9; [...f.children].forEach(p => { const d = Math.abs(p.getBoundingClientRect().top - fr.top); if (d < best) { best = d; cur = p; } });
-      const r0 = ((cur && cur.querySelector('.day')) || f).getBoundingClientRect();
-      /* sekme geçişinde kutu kayarken (animasyon) ölçülse bile son yerini hesapla: kaymayı çıkar */
-      let tx = 0, ty = 0; try { const tr = getComputedStyle(f).transform; if (tr && tr !== 'none') { const m = new DOMMatrixReadOnly(tr); tx = m.m41; ty = m.m42; } } catch (e) {}
+      const kart = cur && cur.querySelector('.day'), r0 = (kart || f).getBoundingClientRect();
+      /* kutu ya da içindeki kart kayarken (animasyon) ölçülse bile son yerini hesapla: kaymayı çıkar */
+      const [fx, ty] = kayma(f), tx = fx + kayma(kart)[0];
       /* kaydırma sırasında oynamasın: kartın, kendi gönderisinin üstüne göre yerini kutunun üstüne ekle (kaydırma miktarından bağımsız) */
       const pr = cur ? cur.getBoundingClientRect() : fr, off = r0.bottom - pr.top;
       const r = { right: r0.right - tx, bottom: fr.top - ty + off, top: fr.top - ty + (r0.top - pr.top), left: r0.left - tx };
@@ -662,8 +665,7 @@ function placeBars() {
     let x; if (bar && bar.classList.contains('side')) { const br = bar.getBoundingClientRect(); x = br.left + br.width / 2 - 23; }
     else { const card = sec.querySelector('.post>.day') || fe; const cr = card && card.offsetParent ? card.getBoundingClientRect() : fr;
       /* sekme kayarken ölçülse de son yeri: kaymayı çıkar */
-      let tx = 0; try { const tr = fe ? getComputedStyle(fe).transform : 'none'; if (tr && tr !== 'none') tx = new DOMMatrixReadOnly(tr).m41; } catch (e) {}
-      const right = cr.right - tx; x = right + 61.5 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
+      const tx = kayma(fe)[0], right = cr.right - tx - (card === fe ? 0 : kayma(card)[0]); x = right + 61.5 <= innerWidth ? right + 14 + 24 - 23 : fr.right - tx - 46; }
     m.classList.add('atbar'); m.style.left = Math.round(x) + 'px'; m.style.top = Math.round(hr.top + hr.height / 2 - 23) + 'px';
   } else if (m.classList.contains('atbar')) { m.classList.remove('atbar'); m.style.left = m.style.top = ''; }
 }
@@ -2520,7 +2522,7 @@ function renderHome() {
     /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
     kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
     oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g([5-9]|1[0-2])-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '154 oyun', 0, 'data-go="oyun"']; },
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '197 oyun', 0, 'data-go="oyun"']; },
     notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
   /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
@@ -2664,7 +2666,7 @@ function kosCard() {
 }
 /* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
 const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
-const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b', 'l9c', 'l9d', 'l9e', 'l9f', 'l9g', 'burs9'];   /* oyunların kendisi, yüklenme sırasıyla */
+const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b', 'l9c', 'l9d', 'l9e', 'l9f', 'l9g', 'burs9', 'l10a', 'l10b', 'l10c', 'l10d', 'l10e', 'l10f', 'l10g', 'l10h', 'l11a', 'l11b', 'l11c', 'l11d', 'l11e', 'l11f', 'l11g'];   /* oyunların kendisi, yüklenme sırasıyla */
 /* bir sınıfın oyunlarına gereken dosyalar; d: LGS ve Bursluluk durakları (onlara dokununca iner). g6 g5'in, g7 ile g8 öncekilerin yardımcılarını kullanır: 5–8'de alt sınıfların dosyaları da iner (tests/oyun_test.py ayri) */
 const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (g > 8 ? f === 'lgs' || f === 'lise' || (d ? f === 'burs' + g : new RegExp(`^l${g}[a-z]$`).test(f)) : /^(lgs|burs[5-8])/.test(f) ? d : /^l(ise|\d)|^burs/.test(f) ? 0 : /^g\d/.test(f) ? !d && +f[1] <= g : 1));
 let oyP = null, oyHazir = false, oyAcil = false, oyDur = null, oyG = 0; const oyT = {}, oyVar = {};

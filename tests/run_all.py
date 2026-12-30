@@ -2,6 +2,7 @@
 Kullanım: python tests/run_all.py   (CHROME=/yol/chrome isteğe bağlı)
 Her test sahte (fake) bir Supabase ile çalışır; gerçek verilere dokunmaz."""
 import os, subprocess, sys, pathlib
+from concurrent.futures import ThreadPoolExecutor
 T = pathlib.Path(__file__).resolve().parent
 SITE = str(T.parent / 'index.html')
 PDF = str(T / 'sample.pdf')
@@ -12,22 +13,30 @@ cases = [
      ['lib_test.py', SITE, 'oyun'], ['lib_test.py', SITE, 'oyun', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['lib_test.py', SITE, 'oyun', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'oyun', {'VW': '360', 'VH': '640', 'ANON': 'parent', 'CS': 'dark'}],
      ['lib_test.py', SITE, 'tur'], ['lib_test.py', SITE, 'tur', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['lib_test.py', SITE, 'tur', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'tur', {'VW': '844', 'VH': '390'}], ['lib_test.py', SITE, 'tur', {'EMPTY': '1'}], ['lib_test.py', SITE, 'tur', {'ANON': 'student'}],
      ['lib_test.py', SITE, 'isaret', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['lib_test.py', SITE, 'isaret', {'ANON': 'student'}], ['lib_test.py', SITE, 'isaret', {'VW': '1388', 'VH': '837'}], ['lib_test.py', SITE, 'isaret', {'VW': '844', 'VH': '390'}],
-     ['oyun_test.py', 'kontrol'], ['oyun_test.py', 'kontrol', 'g9'], ['ayri_test.py'], ['tazele_test.py'], ['resim_test.py'], ['oyun_test.py', 'ozel'], ['oyun_test.py', 'ozel', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lgs'], ['oyun_test.py', 'lgs', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lgs', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'karsi'], ['oyun_test.py', 'karsi', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'karsi', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'macera'], ['oyun_test.py', 'macera', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'macera', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'oyna', 'g5', 'g6'], ['oyun_test.py', 'oyna', 'g7'], ['oyun_test.py', 'oyna', 'g8', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['oyun_test.py', 'oyna', 'g9'], ['oyun_test.py', 'lise'], ['oyun_test.py', 'lise', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lise', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'lise', {'VW': '1194', 'VH': '834', 'CS': 'dark'}], ['oyun_test.py', 'lise', {'VW': '820', 'VH': '1180'}],
-     ['mobil_test.py', 'maymun', 'yeni_ogretmen:tel:3', 'misafir_ogrenci:kucuk:4', 'bagli_ogrenci:tel:5', 'ogrenci_linki:yatay:6', 'ziyaretci:tel:7'], ['mobil_test.py', 'maymun', 'misafir_ogretmen:tab:8', 'kayitli_ogretmen:tabyatay:9', 'bagli_ogrenci:tab:10', 'misafir_veli:mini:11', 'misafir_ogretmen:tel:12'], ['mobil_test.py', 'kaydir'], ['mobil_test.py', 'ad'], ['mobil_test.py', 'dongu', 'ogretmen'], ['mobil_test.py', 'dongu', 'ogrenci'], ['mobil_test.py', 'iphone'],
+     ['oyun_test.py', 'kontrol'], ['oyun_test.py', 'kontrol', 'g9'], ['oyun_test.py', 'kontrol', 'g10'], ['oyun_test.py', 'kontrol', 'g11'], ['ayri_test.py'], ['tazele_test.py'], ['resim_test.py'], ['oyun_test.py', 'ozel'], ['oyun_test.py', 'ozel', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lgs'], ['oyun_test.py', 'lgs', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lgs', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'karsi'], ['oyun_test.py', 'karsi', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'karsi', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'macera'], ['oyun_test.py', 'macera', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'macera', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'oyna', 'g5', 'g6'], ['oyun_test.py', 'oyna', 'g7'], ['oyun_test.py', 'oyna', 'g8', {'VW': '360', 'VH': '640', 'CS': 'dark'}], ['oyun_test.py', 'oyna', 'g9'], ['oyun_test.py', 'oyna', 'g10'], ['oyun_test.py', 'oyna', 'g11'], ['oyun_test.py', 'lise'], ['oyun_test.py', 'lise', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lise', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'lise', {'VW': '1194', 'VH': '834', 'CS': 'dark'}], ['oyun_test.py', 'lise', {'VW': '820', 'VH': '1180'}], ['oyun_test.py', 'lise', 'g10'], ['oyun_test.py', 'lise', 'g11'], ['oyun_test.py', 'lise', 'g10', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lise', 'g11', {'VW': '844', 'VH': '390', 'CS': 'dark'}], ['oyun_test.py', 'lise', 'g10', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'lise', 'g11', {'VW': '320', 'VH': '568'}], ['oyun_test.py', 'lise', 'g10', {'VW': '820', 'VH': '1180'}], ['oyun_test.py', 'lise', 'g11', {'VW': '820', 'VH': '1180'}],
+     ['mobil_test.py', 'maymun', 'yeni_ogretmen:tel:3', 'misafir_ogrenci:kucuk:4', 'bagli_ogrenci:tel:5', 'ogrenci_linki:yatay:6', 'ziyaretci:tel:7'], ['mobil_test.py', 'maymun', 'misafir_ogretmen:tab:8', 'kayitli_ogretmen:tabyatay:9', 'bagli_ogrenci:tab:10', 'misafir_veli:mini:11', 'misafir_ogretmen:tel:12'], ['mobil_test.py', 'kaydir'], ['mobil_test.py', 'ad'], ['mobil_test.py', 'dongu', 'ogretmen'], ['mobil_test.py', 'dongu', 'ogrenci'], ['mobil_test.py', 'iphone'], ['mobil_test.py', 'dondur'], ['mobil_test.py', 'cetvel'],
      ['iletki_test.py'], ['marka_test.py'], ['ad_test.py'], ['pesin_test.py'], ['alet_test.py'], ['yukle_test.py'], ['kapak_test.py'], ['tok_test.py'], ['pub_test.py'], ['bos_test.py'], ['sw_test.py'], ['sayac_test.py'], ['adres_test.py'], ['menu_test.py'], ['harita_test.py'], ['acilis_test.py']]
 def adi(c): c = [x for x in c if isinstance(x, str)]; return ' '.join(c[2:] if c[0] == 'lib_test.py' else [c[0][:-8]] + c[1:])
 if os.environ.get('PARCA'): i, n = map(int, os.environ['PARCA'].split('/')); cases = cases[i - 1::n]   # GitHub'da aynı anda birkaç makinede: PARCA=2/4
 if sys.argv[1:]: cases = [c for c in cases if any(adi(c).startswith(a) for a in sys.argv[1:])]   # yalnız istenenler: run_all.py stab oyun
 bad = []
-for c in cases:
+def calistir(c):
     env = dict(os.environ); name = adi(c)
     if c and isinstance(c[-1], dict): env.update(c[-1]); c = c[:-1]
     try: r = subprocess.run([sys.executable, str(T / c[0])] + c[1:], capture_output=True, text=True, env=env, timeout=300)
-    except subprocess.TimeoutExpired: print('FAIL ' + name + ' (300 saniyede bitmedi)'); bad.append(name); continue
+    except subprocess.TimeoutExpired: return name, False, '300 saniyede bitmedi'
     out = r.stdout + r.stderr
     ok = r.returncode == 0 and ('errors: []' in out or 'errors []' in out or ('login ok True []' in out)) and 'Traceback' not in out and 'xss 1' not in out and 'xss 2' not in out
     if c[0] == 'pub_test.py': ok = r.returncode == 0 and 'Traceback' not in out and 'direct pub True []' in out
-    print(('OK   ' if ok else 'FAIL ') + name)
-    if not ok: bad.append(name); print(out[-2500:])
+    return name, ok, out
+def yaz(name, ok, out):
+    print(('OK   ' if ok else 'FAIL ') + name, flush=True)
+    if not ok: bad.append(name); print(out[-2500:], flush=True)
+# süre ölçmeyen oyun testleri aynı makinede birkaçı birden (GitHub'da 3), ötekiler tek tek çalışır
+birlikte = [c for c in cases if c[0] in ('oyun_test.py', 'ayri_test.py')]
+with ThreadPoolExecutor(int(os.environ.get('ES') or (3 if os.environ.get('CI') else 1))) as h:
+    for z in h.map(calistir, birlikte): yaz(*z)
+for c in cases:
+    if c not in birlikte: yaz(*calistir(c))
 print('\n%d/%d geçti' % (len(cases) - len(bad), len(cases)))
 sys.exit(1 if bad else 0)

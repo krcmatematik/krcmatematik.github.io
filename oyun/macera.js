@@ -17,9 +17,11 @@ function gunSor(g, t) {
     return L;
   } finally { U.seed(null); }
 }
+/* günün sorusu her ekrana sığmalı */
+const sigar = s => S.duz(s.q).length + S.duz(String(s.fig || '').replace(/<svg[\s\S]*?<\/svg>/g, '')).length <= 190;
 function birSoru(g, k, z) {
   const G = pick(O.games.filter(x => x.g === g && x.t === k && !x.lgs && x.gen)), n = typeof G.n === 'function' ? G.n(z) : Array.isArray(G.n) ? G.n[z] : G.n || 8, D = {}; let t; for (let i = 0, r = int(0, n - 1); i <= r; i++) t = G.gen(z, i, D);
-  const s = S.cevir(t, t.e || G.e, G.id); if (!s || S.duz(s.q).length + S.duz(String(s.fig || '').replace(/<svg[\s\S]*?<\/svg>/g, '')).length > 190) return null; s.G = G; return s;
+  const s = S.cevir(t, t.e || G.e, G.id); if (!s || !sigar(s)) return null; s.G = G; return s;
 }
 const gun = () => { const k = O.kayit(); if (!k.gun || typeof k.gun !== 'object') k.gun = {}; if (!k.gun.s || typeof k.gun.s !== 'object') k.gun.s = {}; return k.gun; };
 const bugunku = g => { const r = gun().s[g]; return r && r.t === bugun() && Array.isArray(r.c) ? r : null; };
@@ -36,9 +38,9 @@ function gunSoru() {
   const R = O.kok(), i = Q.r.c.length, s = Q.L[i], T = O.T[Q.g].find(t => t.k === s.G.t); Q.kilit = false; R.classList.remove('ak'); R.style.setProperty('--c', T.c);
   R.innerHTML = `${S.ust('Günün 5 Sorusu', `${gunAd(Q.t)} · ${Q.g}. Sınıf`)}${noktalar()}<div class="gnO"><div class="ptQ"><p class="gnK">${T.ad}</p><div class="ptX">${S.soruH(s)}</div></div></div><div class="oyFb" role="status" aria-live="polite"></div>`;
   const E = R.querySelector('.gnO'), q = R.querySelector('.ptQ'), sg = () => R.scrollHeight <= R.clientHeight + 1 && q.offsetHeight <= E.clientHeight + 1; let t = false;
-  /* yatay telefonda şekil solda, şıklar sağda da denenir */
-  const M = innerWidth > innerHeight && innerHeight <= 540 && q.querySelector('.krF') && !q.querySelector('.cetvel') ? [[0, 0], [0, 1], [1, 0], [1, 1]] : [[0, 0], [1, 0]];
-  for (const e of [0.8, 0.62, 0.3]) { for (const [c, y] of M) { R.classList.toggle('sik', !!c); q.classList.toggle('yan', !!y); if ((t = S.sekil(q, e, sg, y && e > 0.5))) break; } if (t) break; }
+  /* yatay telefonda şekil solda, şıklar sağda da denenir (1); uzun soruda yazı da sağa geçer (2); şekilsiz uzun soruda yazı solda, şıklar sağda (3) */
+  const M = innerWidth > innerHeight && innerHeight <= 540 && !q.querySelector('.cetvel') ? (q.querySelector('.krF') ? [[0, 0], [0, 1], [1, 0], [1, 1], [0, 2], [1, 2]] : [[0, 0], [1, 0], [0, 3], [1, 3]]) : [[0, 0], [1, 0]];
+  for (const e of [0.8, 0.62, 0.3]) { for (const [c, y] of M) { R.classList.toggle('sik', !!c); q.classList.toggle('yan', !!y); q.classList.toggle('tam', y === 2); q.classList.toggle('yaz', y === 3); if ((t = S.sekil(q, e, sg, y && y < 3 && e > 0.5))) break; } if (t) break; }
   q.querySelectorAll('.oyOp').forEach((b, n) => { b.onclick = () => gunCevap(n); }); R.scrollTop = 0;
 }
 function gunCevap(n) {
@@ -146,5 +148,5 @@ const izle = el => { haritaC(el); if (el.dataset.hrOn) return; el.dataset.hrOn =
 /* lisede Karakterim yerine: en son açılan durak, yoksa haritadaki sıradaki */
 const devamK = g => { const k = (O.kayit().ld || {})[g], z = O.byId[k] || O.ozet().sira || O.games.find(x => x.g === g); return `<button type="button" class="mcG dvm" data-oy="${z.id}"><span class="dvI" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg></span><span><b>Devam Et</b><small>${z.ad}</small></span></button>`; };
 O.ustK = g => `<div class="mcU">${g > 8 ? devamK(g) : K.karK()}${gunK(g)}</div>`; O.haritaK = haritaK; O.haritaC = izle; O.gunAc = gunAc;
-O._m = { gunSor, bugun, kaydir, seri, get Q() { return Q; }, gunCevap };
+O._m = { gunSor, bugun, kaydir, seri, get Q() { return Q; }, gunCevap, gunSoru, sigar };
 })();

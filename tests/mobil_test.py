@@ -4,6 +4,8 @@ python3 tests/mobil_test.py kaydir                               parmakla kaydı
 python3 tests/mobil_test.py ad                                   öğrenci / ders adları kutuda ortadan bölünmemeli
 python3 tests/mobil_test.py dongu [ogretmen|ogrenci]             günler ve öğrenciler arasında parmakla döngü: her kaydırma bir kutu, hızlıda da takılmaz
 python3 tests/mobil_test.py iphone                               eski iPhone taklidinde bütün sekmeler: kutu ekranı doldurur, sayaç okunur, yazı kesilmez
+python3 tests/mobil_test.py dondur                               yazı yazarken cihaz dönünce ve klavye kapanınca kutu yerine oturur
+python3 tests/mobil_test.py cetvel                               tablette gün cetveline dokununca sağdaki düğmeler yerinden oynamaz
 python3 tests/mobil_test.py goruntu rol:boyut[:koyu] …           bütün sekmelerin görüntüsünü tests/out klasörüne yan yana koyar"""
 import io, os, pathlib, random, sys, time
 from playwright.sync_api import sync_playwright
@@ -175,6 +177,32 @@ def iphone(p):
             if hata: not_(boyut + ' ' + rol, hata)
             br.close()
     print('iphone', 'OK' if not kotu else ''); [print('  ', k, '·', ', '.join(v[:6]), '(%d yerde)' % len(v)) for k, v in kotu.items()]; return list(kotu)
+def dondur(p):
+    """Ödemeler'de ücret yazarken tablet / telefon döndürülür, klavye açılıp kapanır: kutu ekrana yeniden oturur, sayfa kaymaz"""
+    kotu = []; OLC = "(() => { const k = document.querySelector('#payFeed').getBoundingClientRect(), c = document.querySelector('#tabbar').getBoundingClientRect(); return [document.documentElement.scrollHeight - innerHeight, Math.round(k.bottom - (c.width > c.height ? c.top : innerHeight)), Math.round(k.height), document.activeElement.className]; })()"
+    for boyut in ('tabyatay', 'tab', 'tel'):
+        br, pg, hata = roller.ac(p, 'kayitli_ogretmen', boyut); W, H = roller.BOYUT[boyut]; pg.evaluate("document.querySelector('#payTab').click()"); dur(pg); pg.locator('input.pfee').first.click(); pg.wait_for_timeout(150); iz = []
+        for ad, w, h, tam in (('döndü', H, W, 1), ('klavye açık', H, int(W * .55), 0), ('klavye kapandı', H, W, 1), ('geri döndü', W, H, 1), ('klavye açık', W, int(H * .55), 0), ('klavye açıkken döndü', H, int(W * .55), 0), ('klavye kapandı', H, W, 1)):
+            pg.set_viewport_size({'width': w, 'height': h}); pg.wait_for_timeout(350); s, alt, boy, odak = pg.evaluate(OLC); iz.append((ad, s, alt, boy))
+            if tam and (s > 1 or alt > 0 or boy < 150 or odak != 'pfee'): kotu.append((boyut, iz[-3:], odak))
+        kotu += hata; print('döndür', boyut, iz[-1]); br.close()
+    return kotu
+def cetvel(p):
+    """Tablette gün cetveliyle gün değiştirince ve Kitaplık'ta klasör açılınca kart yandan kayarak gelir: sağdaki düğmeler ve ⋯ bu sırada ölçülse bile yerinden oynamaz"""
+    kotu = []; YER = "(() => ['#todayV .abar', '#moreB', '#tAbar'].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.width ? Math.round(r.left) : 0; }))()"
+    for boyut in ('ipad', 'tab', 'tabyatay', 'a9'):
+        br, pg, hata = roller.ac(p, 'kayitli_ogretmen', boyut); pg.evaluate("document.querySelector('#tabbar [data-page=prog]').click()"); dur(pg); pg.wait_for_timeout(500); once = pg.evaluate(YER); iz = []
+        if not once[0] or not once[1]: kotu.append((boyut, 'yan düğmeler yok', once))
+        for g in ('Cuma', 'Pazartesi', 'Çarşamba', 'Salı'):
+            pg.evaluate("g => [...document.querySelectorAll('#ceG button')].find(b => b.getAttribute('aria-label').startsWith(g)).click()", g); dur(pg); pg.wait_for_timeout(450); iz.append(pg.evaluate(YER))
+            if iz[-1] != once: kotu.append((boyut, g, once, iz[-1]))
+        pg.evaluate("document.querySelector('#tabbar [data-page=notes]').click()"); dur(pg); pg.wait_for_timeout(500); once = pg.evaluate(YER)[1:]
+        for q in ('.kl[data-kl]', '[data-klgeri]', '.kl[data-kl]', '[data-klgeri]'):
+            if not pg.evaluate("q => { const b = [...document.querySelectorAll('#nFeed ' + q)].find(b => b.offsetParent); if (b) b.click(); return !!b; }", q): kotu.append((boyut, 'Kitaplık', q + ' yok')); break
+            pg.evaluate("document.querySelector('#nFeed').dispatchEvent(new Event('scroll'))"); pg.wait_for_timeout(600); iz.append(pg.evaluate(YER)[1:])
+            if iz[-1] != once: kotu.append((boyut, 'Kitaplık ' + q, once, iz[-1]))
+        kotu += hata; print('cetvel', boyut, iz); br.close()
+    return kotu
 def goruntu(p, rol, boyut, koyu=''):
     from PIL import Image
     br, pg, hata = roller.ac(p, rol, boyut, bool(koyu)); K = []; cek = lambda: K.append(Image.open(io.BytesIO(pg.screenshot())).convert('RGB'))
@@ -189,5 +217,5 @@ if __name__ == '__main__':
     with sync_playwright() as p:
         if sys.argv[1] in ('maymun', 'goruntu'):
             for a in sys.argv[2:]: r, b, *k = a.split(':'); kotu += maymun(p, r, b, *map(int, k)) if sys.argv[1] == 'maymun' else goruntu(p, r, b, *k)
-        else: kotu = {'kaydir': kaydir, 'ad': ad, 'dongu': dongu, 'iphone': iphone}[sys.argv[1]](p, *sys.argv[2:])
+        else: kotu = {'kaydir': kaydir, 'ad': ad, 'dongu': dongu, 'iphone': iphone, 'dondur': dondur, 'cetvel': cetvel}[sys.argv[1]](p, *sys.argv[2:])
     print('errors:', kotu); sys.exit(1 if kotu else 0)

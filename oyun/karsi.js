@@ -163,10 +163,12 @@ function dBasla() { O.sayac('duello');
   const s = O.kok().querySelector('.dlSay'), sy = n => { if (!n) { s.remove(); D.scr = 'oyun'; dSoru(); return; } s.innerHTML = `<b>${n}</b>`; snd.tap(); dSonra(() => sy(n - 1), 650); }; dTop(); sy(3);
 }
 const dTop = () => { const t = O.kok().querySelector('.dlT span'); t.innerHTML = D.altin ? '⭐<small>Altın Soru</small>' : `${Math.min(TUR, D.i + 1)}<small>/ ${TUR}</small>`; };
+/* yazı düğmesine rahat sığmıyor: köklü ve kesirli şıklar harf sayısından geniştir */
+const darMi = b => { const r = document.createRange(); r.selectNodeContents(b); return r.getBoundingClientRect().width > b.clientWidth - 8; };
 function dSoru() {
   D.don = [0, 0]; D.gec = null; dTop(); const Y = [...O.kok().querySelectorAll('.dlY')], z = D.altin ? 2 : D.i < 3 ? 0 : D.i < 7 ? 1 : 2; let s = null;
   /* sığan soru aranır; çok küçük ekranda konuda sığan yoksa sınıfın öteki konularından, o da yoksa yalnız sığdırılarak */
-  const koy = enk => { let t = true; Y.forEach(y => { if (y.lastElementChild.classList.contains('dlN')) y.lastElementChild.remove(); y.querySelector('.dlQ').innerHTML = soruH(s); const o = y.querySelector('.oyOpts'), w = document.createElement('div'); if (s.opts.length === 4 && s.fig && s.opts.every(h => duz(h).length < 8)) o.classList.add('dlK4'); w.className = 'dlW'; o.before(w); w.append(o); w.insertAdjacentHTML('beforeend', '<div class="dlN" role="status"></div>'); let u = false; for (const m of [false, true]) { y.classList.toggle('sik', m); if ((u = sekil(y, enk, () => y.scrollHeight <= y.clientHeight + 1 && y.firstElementChild.offsetTop >= 0))) break; } t = t && u; }); return t; };
+  const koy = enk => { let t = true; Y.forEach(y => { if (y.lastElementChild.classList.contains('dlN')) y.lastElementChild.remove(); y.querySelector('.dlQ').innerHTML = soruH(s); const o = y.querySelector('.oyOpts'), w = document.createElement('div'); const k4 = s.opts.length === 4 && s.fig && s.opts.every(h => duz(h).length < 8); w.className = 'dlW'; o.before(w); w.append(o); w.insertAdjacentHTML('beforeend', '<div class="dlN" role="status"></div>'); let u = false; for (const m of [false, true]) { y.classList.toggle('sik', m); o.classList.toggle('dlK4', !!k4); if (k4 && [...o.children].some(darMi)) o.classList.remove('dlK4'); if ((u = sekil(y, enk, () => y.scrollHeight <= y.clientHeight + 1 && y.firstElementChild.offsetTop >= 0))) break; } t = t && u; }); return t; };
   let t = false; for (let c = 0; c < 46 && !t; c++) { s = soruBul(D.g, c < 30 ? D.k : '*', z, true, D.cik); if (!s) return O.cik(); t = koy(c < 16 ? 0.8 : c < 24 ? 0.6 : 0.5); } if (!t) koy(0.3);
   s.kabul(); D.s = s; D.kilit = false;
 }
