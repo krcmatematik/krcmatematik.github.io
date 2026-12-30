@@ -322,8 +322,10 @@ async function loadAll(quiet) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
   } finally { loading = false; if (yine) setTimeout(() => loadAll(quiet), 300); }
 }
+let sonYuk = 0;   /* öğrenci ekranı ve açık kitaplık en son ne zaman yüklendi */
 const refresh = q => uiMode === 'student' ? loadStudent(q) : uiMode === 'public' ? loadPublic() : loadAll(q);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { loadAll.r = talYukle.t = 0; refresh(true); } });
+const tazelenir = () => !!me || tokenMode || uiMode === 'public';   /* hesapsız açılan öğrenci bağlantısı ve açık kitaplık da: açık kalan uygulama dünkü dersi göstermesin */
+document.addEventListener('visibilitychange', () => { if (document.hidden || !tazelenir() || uiMode !== 'teacher' && Date.now() - sonYuk < 6e4) return; loadAll.r = talYukle.t = 0; refresh(true); });
 let tick = 0;
 /* gece yarısını açık geçiren ya da ertesi gün arka plandan dönen uygulama yeni güne geçer; yoksa dünün kutusu “Bugün” görünür ve ✓ yanlış haftaya yazılır */
 let cizGun = ymd(new Date());
@@ -340,7 +342,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) gunK
 /* tam gece yarısı dokunulursa: eski günün düğmesi işlem yapmaz, önce ekran yenilenir */
 $('todayV').addEventListener('click', e => { if (!gunKontrol()) return; e.preventDefault(); e.stopImmediatePropagation(); toast('Yeni güne geçildi, program yenilendi.'); }, true);
 /* öğretmenin ekranı dakikada bir (telefonda yapılan değişiklik bilgisayarda da görünsün), öğrencininki ve herkese açık kitaplık on dakikada bir tazelenir: bunlarda dosya kapakları da iner */
-setInterval(() => { tick++; if (uiMode !== 'teacher' && tick % 10) return; if (!document.hidden && me && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+setInterval(() => { tick++; if (uiMode !== 'teacher' && tick % 10) return; if (!document.hidden && tazelenir() && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
 /* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
 function netState() {
   let b = $('offBar');
@@ -352,7 +354,7 @@ function netState() {
   clearTimeout(netState.t); if (off || !n) b.hidden = !off; else if (b.hidden) netState.t = setTimeout(() => { if (queue.some(benimOp)) b.hidden = false; }, 2500);
 }
 addEventListener('offline', netState);
-addEventListener('online', () => { flushBek = 0; netState(); flushQ().then(() => { if (me || uiMode === 'public') refresh(true); }); });
+addEventListener('online', () => { flushBek = 0; netState(); flushQ().then(() => { if (tazelenir()) refresh(true); }); });
 netState();
 
 /* ---------- render ---------- */
@@ -1680,7 +1682,8 @@ async function loadPublic() {
   if (!sb) { $('pMsg').textContent = 'Yükleniyor…'; $('pMsg').hidden = false; return; }
   let r; try { r = await sb.rpc('public_library'); } catch (e) { r = { error: e }; }
   if (r.error) { $('pMsg').textContent = 'Kitaplık yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'; $('pMsg').hidden = false; return; }
-  $('pMsg').hidden = true; pubData = Array.isArray(r.data) ? r.data : []; renderPublic();
+  $('pMsg').hidden = true; sonYuk = Date.now(); const ham = JSON.stringify(r.data); if (pubData && loadPublic.s === ham) return; loadPublic.s = ham;   /* değişen yok: ekran yeniden çizilmez */
+  pubData = Array.isArray(r.data) ? r.data : []; renderPublic();
 }
 function renderPublic() {
   if (uiMode !== 'public') return;
@@ -1805,7 +1808,7 @@ async function loadTokens(quiet) {
     if (me) { openApp(me); return; }
     showAuth(); openFold(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninizden yeni bağlantıyı isteyin.'; return;
   }
-  const yeni = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar }); if (quiet && stuData && JSON.stringify(yeni) === JSON.stringify(stuData)) { sMsg(''); return; }
+  sonYuk = Date.now(); const yeni = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar }); if (quiet && stuData && JSON.stringify(yeni) === JSON.stringify(stuData)) { sMsg(''); return; }
   stuData = yeni;
   try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (e) {}
   sMsg(''); renderStudent();
@@ -1914,7 +1917,7 @@ async function loadStudent(quiet) {
   const r = await sb.rpc('student_view');
   if (uiMode !== 'student') return;
   if (r.error) { if (!quiet) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); return; }
-  if (!r.data) { showClaim(); return; }
+  if (!r.data) { showClaim(); return; } sonYuk = Date.now();
   if (quiet && stuData && JSON.stringify(r.data) === JSON.stringify(stuData)) { sMsg(''); talDurum(); return; }   /* değişen yok: okurken ekran yeniden çizilmesin */
   stuData = r.data; sMsg(''); saveStu(); renderStudent(); talDurum();
 }
