@@ -174,7 +174,7 @@ with sync_playwright() as p:
         for id in KIM:
             s = pg.evaluate(HER, id); kontrol(not s.get('hata') and s['sn'] and s['kafa'] and s['kal'] == 0, f'sünger çıkmadı: {s}'); say['alan' if s.get('alan') else 'yazi'] += 1
             kontrol(s['dm'] == 0 and s['ym'] >= min(2, s['y']) and s['geri'] and not s['kilit'], f'sünger yanlış yeri sildi ya da yazı geri gelmedi: {s}')
-        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 136 and say['alan'] > 15, f'sünger dağılımı {say}')
+        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 144 and say['alan'] > 15, f'sünger dağılımı {say}')
         # dokunmadan sonuna kadar: çizim silinen oyunda da açıklama kendiliğinden açılır
         for id in ('g5-bahce', 'g8-lazer', 'g5-es', 'g5-kasa'):
             pg.evaluate("i => { KRCOyun.close(); KRCOyun.open(i, 1); KRCOyun._t.S.cur.auto(false); }", id); pg.wait_for_selector('.sn .hlA', timeout=5000); pg.wait_for_selector('.oyFb.bad', timeout=5000); pg.wait_for_selector('.sn', state='detached', timeout=2000)
@@ -249,7 +249,7 @@ with sync_playwright() as p:
             const d = s.querySelector(s.querySelector('.lgHn') ? '.lgTu button' : '[data-d], .lgKa button:not([disabled])'); /* basamak tablosunda tuş takımı yazar */ if (d) { const once = s.innerHTML; d.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bek(5); if (s.innerHTML === once) h.push(k + ': dokununca değişmedi'); olc('dokununca'); }
             document.querySelector('.lgSb').click(); await bek(5); const b = () => document.querySelector('.lgSk .btn'); b().click(); b().click(); if (document.querySelectorAll('.lgSk section').length !== 3 || b().textContent !== 'Soruya Dön') h.push(k + ': İpucu'); b().click(); if (S.lives !== can || S.i) h.push(k + ': denemek soruyu etkiledi'); }
           G.gen = E; O.close(); const L = [0, 1, 2].flatMap(l => { let S = {}; const r = []; for (let i = 0; i < 60; i++) { if (i % 5 === 0) S = {}; r.push(E(l, i % 5, S).kalip); } const F = [...new Set(r)]; if (az && F.length !== 5) h.push('seviyede beş ayrı kalıp yok ' + F); return F; }); if ((az ? [...new Set(L)] : L).sort().join() !== TK.slice().sort().join()) h.push('seviyeler kalıpları birer kez kapsamıyor ' + L); return [Object.keys(O.lgs.K[id]).length, h]; }"""
-        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7, 'g5-burs': 20, 'g6-burs': 20, 'g7-burs': 20, 'g8-burs': 20, 'g9-uslu': 11, 'g9-koklu': 13, 'g9-aralik': 10, 'g9-kumeler': 10, 'g9-islem': 11, 'g9-dogrusal': 14, 'g9-mutlak': 13, 'g9-denklem': 11}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
+        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7, 'g5-burs': 20, 'g6-burs': 20, 'g7-burs': 20, 'g8-burs': 20, 'g9-uslu': 11, 'g9-koklu': 13, 'g9-aralik': 10, 'g9-kumeler': 10, 'g9-islem': 11, 'g9-dogrusal': 14, 'g9-mutlak': 13, 'g9-denklem': 11, 'g9-ucgenaci': 11, 'g9-ucgenes': 9, 'g9-donusum': 9, 'g9-kosul': 10, 'g9-benzer': 10, 'g9-tales': 11, 'g9-oklid': 10, 'g9-pisagor': 13}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
     elif mod == 'lise':
         # lise durağının sayfası: Göster'in her adımı ve sürgülerin uçları (taşma, okunurluk, bozuk değer), Oynat/Durdur, Oyna'nın beş hedefi ve rekoru, Sına, geri tuşu, Tema Testi ve haritası
         pg.set_default_timeout(15000)
@@ -271,7 +271,7 @@ with sync_playwright() as p:
             pg.evaluate("() => { const K = KRCOyun.kayit(); delete K.ls; KRCOyun.lise._t.git('o'); }")
             for i in range(5):
                 pg.wait_for_function("i => { const z = KRCOyun.lise._t.Z.o; return z.i === i && !document.querySelector('.lsP.tam'); }", arg=i); tasan = pg.evaluate("() => { const W = document.querySelector('.lsW'), K = document.querySelector('.lsK'), P = document.querySelector('.lsP').getBoundingClientRect(); return [W.scrollHeight - W.clientHeight, K.scrollHeight - K.clientHeight, P.height < 100 ? 99 : 0, document.querySelectorAll('.lsH .v').length]; }"); kontrol(max(tasan[:3]) <= 1 and tasan[3] == i, f'{id} hedef {i + 1}: {tasan}')
-                pg.evaluate("() => { const z = KRCOyun.lise._t.Z.o; if (z.T.dene) { const v = z.v.slice(); z.v[0] = (z.T.coz(z.h)[0] + 1) % z.T.p[0].sec.length; z.bak(true); if (!document.querySelector('.lsQ .yn')) throw new Error('yanlış denemede uyarı yok'); } z.T.coz(z.h).forEach((x, j) => { z.v[j] = x; }); z.S.ciz(); z.bak(); }")
+                pg.evaluate("() => { const z = KRCOyun.lise._t.Z.o; if (z.T.dene) { const v = z.v.slice(); const d = z.T.p[0], x = z.T.coz(z.h)[0]; z.v[0] = d.sec ? (x + 1) % d.sec.length : x + (d.by || 1) > d.max ? x - (d.by || 1) : x + (d.by || 1); z.bak(true); if (!document.querySelector('.lsQ .yn')) throw new Error('yanlış denemede uyarı yok'); } z.T.coz(z.h).forEach((x, j) => { z.v[j] = x; }); z.S.ciz(); z.bak(); }")
             pg.wait_for_selector('.lsSon'); kontrol(pg.evaluate("i => KRCOyun.kayit().ls[i] > 0", id) and 'İlk rekorun' in pg.inner_text('.lsSon'), f'{id}: rekor yazılmadı'); pg.click('.lsSon .sec'); kontrol(pg.locator('.lsSn .oyLv').count() == 3 and pg.evaluate("(() => { const e = document.querySelector('.lsB'); return e.scrollWidth <= e.clientWidth + 1; })()"), f'{id}: Sına bölümü')
             pg.click('.lsSn .oyLv >> nth=0'); pg.wait_for_selector('.oyMain .oyOp'); kontrol(pg.evaluate("[KRCOyun._t.scr, KRCOyun._t.S.n, !document.querySelector('.lsA')]") == ['play', 5, True], f'{id}: Sına açılmadı'); pg.evaluate('history.back()'); pg.wait_for_selector('.lsSn'); kontrol(pg.evaluate("[KRCOyun.kayit().last.id, KRCOyun.kayit().ld[9]]") == [id, id], f'{id}: son açılan'); pg.evaluate('KRCOyun.close()')
         # Oynat: adımlar kendiliğinden ilerler, Durdur bekletir, oklar elle gezdirir, Baştan başa alır
@@ -295,25 +295,31 @@ with sync_playwright() as p:
             for o in pg.evaluate("""() => { const o = [], H = document.querySelector('.hrt'), k = H.getBoundingClientRect(), L = [...H.querySelectorAll('.hrN')].flatMap(n => [n.querySelector('.hrI'), n.querySelector('b')].map(e => [n.textContent, n, e.getBoundingClientRect()])); L.forEach((a, i) => { if (a[2].left < k.left - 1 || a[2].right > k.right + 1) o.push('haritadan taşan ' + a[0]); const A = a[1].closest('.hrA').getBoundingClientRect(); if (a[2].left < A.left - 2 || a[2].right > A.right + 2) o.push('adadan taşan ' + a[0]); L.slice(i + 1).forEach(b => { if (a[1] !== b[1] && a[2].left < b[2].right - 1 && b[2].left < a[2].right - 1 && a[2].top < b[2].bottom - 1 && b[2].top < a[2].bottom - 1) o.push('üst üste ' + a[0] + ' / ' + b[0]); }); }); H.querySelectorAll('.lsm').forEach(e => { if (e.scrollWidth > e.closest('.hrI').clientWidth - 2 || e.getBoundingClientRect().width > e.closest('.hrI').getBoundingClientRect().width - 6) o.push('sığmayan işaret ' + e.textContent); }); return o; }"""): hata.append(f'lise haritası {w}x{h}: {o}')
         pg.set_viewport_size(ilkB); pg.click('[data-oyv]'); kontrol(pg.locator('.oyPat.tt').count() == len(T) and pg.locator('.oyCard .lsm').count() == pg.evaluate("KRCOyun.games.filter(g => g.lise).length"), 'liste görünümü'); pg.click('[data-oyv]'); pg.click('[data-oyk="2"]'); kontrol(pg.locator('[data-oyd]').count() == len(T) + 1, 'lisede İki Kişilik')
     elif mod == 'kontrol':
-        if n != 136 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
+        # lise duraklarındaki her işaret sitenin yazı tipinde (Poppins ya da küçük işaret dosyası) var: hiçbir telefonda boş kare çıkmaz
+        CSS = (ROOT / 'oyun/oyun.css').read_text(encoding='utf-8'); VAR = {k for a, b in re.findall(r'U\+([0-9A-F]+)(?:-([0-9A-F]+))?', re.search(r'"KRC Isaret".*?unicode-range:([^}]+)', CSS).group(1)) for k in range(int(a, 16), int(b or a, 16) + 1)} | set(range(0xA0, 0x180)) | {ord(c) for c in '–—‘’“”„•…‰‹›−∕⁄'}
+        eksik = {c + ' ' + hex(ord(c)): f.name for f in sorted((ROOT / 'oyun').glob('l*.js')) if re.fullmatch(r'l(ise|\d+[a-z])', f.stem) for c in set(f.read_text(encoding='utf-8')) if ord(c) > 126 and ord(c) not in VAR and c not in '✓✗✕▶❚★○●️̂̅' and ord(c) < 0x1F000}
+        if eksik: hata.append(f'yazı tipinde olmayan işaret {eksik}')
+        if n != 144 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         [pg.add_script_tag(path=str(ROOT / 'tests' / f)) for f in ('oyun_kontrol.js', 'lise_kontrol.js')]
         top = 0
-        for s in on or ['g5', 'g6', 'g7', 'g8']:
+        dene = on or ['g5', 'g6', 'g7', 'g8']
+        for s in dene:
             r = pg.evaluate('([a, n]) => oyunKontrol(a, n)', [s, int(os.environ.get('ADET', 160))]); top += r['say']; hata += r['hata']
             for k, d in r['dag'].items():
                 if sum(d) >= 200 and max(d) > sum(d) * 0.42: hata.append(f'{k}: doğru cevap hep aynı yerde {d}')
         # denetleyicinin kendisi çalışıyor mu: doğru şık kaydırılınca yakalamalı
-        y = pg.evaluate("""() => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli', 'g8-lgsck', 'g8-lgsus', 'g8-lgskk', 'g8-lgsva', 'g8-lgsol', 'g8-lgsce', 'g8-lgsdd', 'g8-lgses', 'g8-lgsuc', 'g8-lgseb', 'g8-lgsdg', 'g8-lgsgc', 'g5-burs', 'g6-burs', 'g7-burs', 'g8-burs'].filter(id => !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""")
+        y = pg.evaluate("""S => ['g5-aci', 'g6-indirim', 'g7-oran', 'g8-pisagor', 'g8-silindir', 'g5-iddia', 'g5-cember', 'g6-iddia', 'g7-iddia', 'g7-ondalik', 'g7-problem', 'g7-kur', 'g7-adil', 'g8-iddia', 'g8-ikidogru', 'g8-algo', 'g8-yeterli', 'g8-lgsck', 'g8-lgsus', 'g8-lgskk', 'g8-lgsva', 'g8-lgsol', 'g8-lgsce', 'g8-lgsdd', 'g8-lgses', 'g8-lgsuc', 'g8-lgseb', 'g8-lgsdg', 'g8-lgsgc', 'g5-burs', 'g6-burs', 'g7-burs', 'g8-burs', ...KRCOyun.games.filter(g => g.lise).map(g => g.id)].filter(id => S.some(k => id.startsWith(k)) && !oyunKontrol(id, 12, 3, t => t.opts ? Object.assign({}, t, { a: (t.a + 1) % t.opts.length }) : t).hata.length)""", dene)
         if y: hata.append('denetleyici bozuk cevabı kaçırdı: ' + ', '.join(y))
         print('denetlenen soru', top)
         # satır sonları: telefonun en darından tablete; bir de gerçekten yanlış yapılan soruda
-        ilk = pg.viewport_size; pg.evaluate("() => document.fonts.ready")
-        for w, h in [(320, 568), (390, 844), (600, 900)]: pg.set_viewport_size({'width': w, 'height': h}); r = pg.evaluate('satirKontrol(2)'); print('satır sonu', w, r['say']); hata += [f'{w}: {x}' for x in r['hata']]
-        for id in ('g5-kayip', 'g6-aci', 'g7-ondalik'):
-            for k in range(4):
-                pg.evaluate("([id, k]) => { KRCOyun.close(); KRCOyun.U.seed(k + 40); KRCOyun.open(id, 1); KRCOyun._t.git(k); }", [id, k]); pg.wait_for_selector('.oyOp'); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb.bad'); m = pg.evaluate("satirBak(document.querySelector('.oyFbT > div'))")
-                if m: hata.append(f'{id} yanlış cevap kutusu: {m}')
-        pg.evaluate("() => { KRCOyun.U.seed(null); KRCOyun.close(); }"); pg.set_viewport_size(ilk)
+        if not on:
+            ilk = pg.viewport_size; pg.evaluate("() => document.fonts.ready")
+            for w, h in [(320, 568), (390, 844), (600, 900)]: pg.set_viewport_size({'width': w, 'height': h}); r = pg.evaluate('satirKontrol(2)'); print('satır sonu', w, r['say']); hata += [f'{w}: {x}' for x in r['hata']]
+            for id in ('g5-kayip', 'g6-aci', 'g7-ondalik'):
+                for k in range(4):
+                    pg.evaluate("([id, k]) => { KRCOyun.close(); KRCOyun.U.seed(k + 40); KRCOyun.open(id, 1); KRCOyun._t.git(k); }", [id, k]); pg.wait_for_selector('.oyOp'); pg.evaluate("KRCOyun._t.S.cur.auto(false)"); pg.wait_for_selector('.oyFb.bad'); m = pg.evaluate("satirBak(document.querySelector('.oyFbT > div'))")
+                    if m: hata.append(f'{id} yanlış cevap kutusu: {m}')
+            pg.evaluate("() => { KRCOyun.U.seed(null); KRCOyun.close(); }"); pg.set_viewport_size(ilk)
     elif mod == 'karsi':
         # Ali Hoca'yı Yen ve Düello: sorular bağımsız denetlenir, sonra her ünite baştan sona oynanır (sığıyor mu, şekildeki yazı okunuyor mu)
         [pg.add_script_tag(path=str(ROOT / 'tests' / f)) for f in ('oyun_kontrol.js', 'lise_kontrol.js')]; r = pg.evaluate('n => karsiKontrol(n)', int(os.environ.get('ADET', 40))); hata += r['hata']; print('denetlenen soru', r['say'], 'şıklara dağılım', r['dag'], 'en az çeşit', sorted(r['fark'].items(), key=lambda x: x[1])[:6])
