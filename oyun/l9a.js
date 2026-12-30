@@ -371,7 +371,7 @@ const ISM = {
   } },
   ozellik: { gun: 1, yap() {
     const [a, b, c] = [int(3, 29), int(2, 9), int(11, 60)], o = pick([0, 1]) ? '+' : '·', K = [['Dağılma', `${b} · (${c} + ${a}) = ${b} · ${c} + ${b} · ${a}`], ['Birleşme', `(${a} ${o} ${b}) ${o} ${c} = ${a} ${o} (${b} ${o} ${c})`], ['Değişme', `${a} ${o} ${c} = ${c} ${o} ${a}`], ['Etkisiz eleman', o === '+' ? `${a} + 0 = ${a}` : `${a} · 1 = ${a}`], ['Ters eleman', o === '+' ? `${a} + (−${a}) = 0` : `${b} · ${fr(1, b)} = 1`]], [ad, y] = pick(K);
-    return { s: '', so: `${nb(y)} eşitliğinde hangi özellik kullanılmıştır?`, c: ad, D: shuf(K.map(k => k[0]).filter(x => x !== ad)), f: x => x, sah: YOK,
+    return { s: '', so: `${nb(y.replace(/ = .*$/, ' ='))} ${nb(y.replace(/^.* = /, ''))} eşitliğinde hangi özellik kullanılmıştır?`, c: ad, D: shuf(K.map(k => k[0]).filter(x => x !== ad)), f: x => x, sah: YOK,
       sok: [y, 'Eşitliği sağlayan işlem özelliği.', 'Neler değişmiş? Sıra mı, parantezin yeri mi, parantez açılmış mı, sonuç aynı sayı mı, 0 ya da 1 mi?'], why: `${{ Dağılma: 'Çarpma, toplamanın her terimine dağıtılmış', 'Birleşme': 'Sıra aynı, yalnız parantezin yeri değişmiş', 'Değişme': 'Sayıların sırası değişmiş', 'Etkisiz eleman': 'İşlem sayıyı değiştirmemiş', 'Ters eleman': 'Sonuç etkisiz eleman olmuş' }[ad]}: ${B(ad)}.`, d: { y: y.replace(/<[^>]+>/g, ''), ad } };
   } },
   ters: { gun: 1, yap() {
