@@ -191,7 +191,7 @@ const izi = () => JSON.stringify(store) + '|' + new Date().toDateString();
 O.mount = el => { if (el === listEl && el.firstElementChild && el._iz === izi()) { if (O.degis) O.degis(); return; } list(el, true); el._iz = izi(); };
 /* seçili sınıfın yıldızları ve sıradaki oyun: önce hiç yıldızı olmayan, hepsi oynandıysa yıldızı eksik ilk oyun (listedeki sırayla) */
 O.ozet = () => { const L = O.games.filter(x => x.g === grade), S = [].concat(...O.T[grade].map(t => L.filter(x => x.t === t.k))), n = S.find(x => !starSum(x.id)) || S.find(x => starSum(x.id) < 9); return { g: grade, s: sum(L.map(x => starSum(x.id))), m: L.length * 9, sira: n ? { id: n.id, ad: n.ad } : null }; };
-O.simge = x => x.lise ? `<i class="lsm">${x.ic}</i>` : x.ic; /* lisede matematik işareti */
+O.simge = x => x.g > 8 && !x.lgs ? `<i class="lsm">${x.ic}</i>` : x.ic; /* lisede matematik işareti (harita ilk açılışta liste.js'ten çizilir, orada da aynı görünsün) */
 O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade, n: L.length, s: sum(L.map(x => starSum(x.id))) }; };
 
 /* ---------- oyun ekranı ---------- */

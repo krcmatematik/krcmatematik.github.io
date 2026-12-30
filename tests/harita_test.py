@@ -9,6 +9,7 @@ def esit(ne, a, b): assert a == b, '%s: %r, beklenen %r' % (ne, a, b)
 APP = (roller.KOK / 'app.js').read_text(encoding='utf-8'); L1, L2 = (re.findall(r"'([a-z0-9]+)'", re.search(r'const %s = \[(.*?)\]' % k, APP).group(1)) for k in ('OYF1', 'OYF2'))
 esit('oyun klasöründeki dosyaların hepsi yükleniyor', sorted(L1 + L2), sorted(f.stem for f in (roller.KOK / 'oyun').glob('*.js')))
 KAYIT = "JSON.stringify([KRCOyun.T, KRCOyun.games.map(o => [o.g, o.t, o.id, o.ic, o.ad, o.konu, !!o.lgs])])"
+CIZ = "(() => { const O = KRCOyun, r = {}; for (const g in O.T) if (O.T[g].length) r[g] = O.T[g].map(t => O.games.filter(x => x.g === +g && x.t === t.k).map(x => O.simge(x) + x.ad + x.konu).join()).join(); return r; })()"
 YAZI = "(() => { const y = document.querySelector('.oyYuk'); return !!(y && y.offsetParent && +getComputedStyle(y).opacity); })()"
 HARITA = "(() => { const y = document.querySelector('.hrt .hrY path'); return !!(y && y.closest('.hrt').offsetParent); })()"
 YER = "() => JSON.stringify([scrollY, ...[...document.querySelectorAll('#appV:not([hidden]) > *, #appV:not([hidden]) .phead, #hFeed, #hFeed *, #stuV:not([hidden]) *')].filter(e => e.offsetParent && !e.closest('svg') && !e.closest('#alDog')).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); })])"
@@ -30,10 +31,10 @@ def gir(pg, kapi, tut, bekle=True):   # 'commit': bekletilen oyun dosyaları say
     if bekle: dur(pg)
 with sync_playwright() as p:
     # haritanın bilgileri (oyun/liste.js) oyunların kendisiyle aynı: ünite, simge, ad, konu, sıra
-    br, pg, h = roller.ac(p, 'ziyaretci'); s = {}
+    br, pg, h = roller.ac(p, 'ziyaretci'); s, m = {}, {}
     for ne, L in (('liste', ['oyun', 'liste']), ('asıl', ['oyun'] + L2)):
-        pg.goto(roller._url + 'gizlilik.html'); [pg.add_script_tag(path=str(roller.KOK / 'oyun' / (f + '.js'))) for f in L]; s[ne] = json.loads(pg.evaluate(KAYIT))
-    esit('üniteler', s['liste'][0], s['asıl'][0]); esit('oyun sayısı', len(s['liste'][1]), len(s['asıl'][1])); [esit('oyun bilgisi (sh tools/bump.sh ozet yeniler)', a, b) for a, b in zip(s['liste'][1], s['asıl'][1])]; assert len(s['asıl'][1]) >= 118; esit('Ana Sayfa’daki yuvarlakta yazan oyun sayısı', int(re.search(r"'Oyunlarım', '(\d+) oyun'", APP).group(1)), len(s['asıl'][1])); print('liste', len(s['liste'][1]), 'oyun aynı'); hepsi += h; br.close()
+        pg.goto(roller._url + 'gizlilik.html'); [pg.add_script_tag(path=str(roller.KOK / 'oyun' / (f + '.js'))) for f in L]; s[ne] = json.loads(pg.evaluate(KAYIT)); m[ne] = pg.evaluate(CIZ)
+    [esit('harita, oyunlar inmeden ve indikten sonra aynı çizilir: %s. sınıf' % g, m['liste'][g], m['asıl'][g]) for g in m['asıl']]; assert len(m['asıl']) >= 5 and all(len(x) > 400 for x in m['asıl'].values()), {g: len(x) for g, x in m['asıl'].items()}; esit('üniteler', s['liste'][0], s['asıl'][0]); esit('oyun sayısı', len(s['liste'][1]), len(s['asıl'][1])); [esit('oyun bilgisi (sh tools/bump.sh ozet yeniler)', a, b) for a, b in zip(s['liste'][1], s['asıl'][1])]; assert len(s['asıl'][1]) >= 118; esit('Ana Sayfa’daki yuvarlakta yazan oyun sayısı', int(re.search(r"'Oyunlarım', '(\d+) oyun'", APP).group(1)), len(s['asıl'][1])); print('liste', len(s['liste'][1]), 'oyun aynı'); hepsi += h; br.close()
     for rol, sek, kutu, ev in (('misafir_ogretmen', '#tabbar [data-page=oyun]', 'tabOyun', '#tabbar [data-page=home]'), ('bagli_ogrenci', '#sTabbar [data-spage=oyun]', 'sOyun', '#sTabbar [data-spage=prog]')):
         for boyut in ('tel', 'a9', 'mini'):
             br, pg, h = roller.ac(p, rol, boyut); K = Kapi(pg); dok = lambda s: pg.evaluate("s => document.querySelector(s).click()", s); acik = lambda: pg.evaluate("KRCOyun._t && KRCOyun._t.scr + ':' + KRCOyun._t.G.id")
