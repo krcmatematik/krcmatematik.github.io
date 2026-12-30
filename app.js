@@ -2644,8 +2644,8 @@ function kosCard() {
 /* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
 const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
 const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b', 'l9c', 'l9d', 'l9e', 'l9f', 'l9g', 'burs9'];   /* oyunların kendisi, yüklenme sırasıyla */
-/* bir sınıfın oyunlarına gereken dosyalar; d: LGS ve Bursluluk durakları (onlara dokununca iner) */
-const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (g > 8 ? f === 'lgs' || f === 'lise' || (d ? f === 'burs' + g : new RegExp(`^l${g}[a-z]$`).test(f)) : /^(lgs|burs[5-8])/.test(f) ? d : /^l(ise|\d)|^burs/.test(f) ? 0 : /^g\d/.test(f) ? !d && f === 'g' + g : 1));
+/* bir sınıfın oyunlarına gereken dosyalar; d: LGS ve Bursluluk durakları (onlara dokununca iner). g6 g5'in, g7 ile g8 öncekilerin yardımcılarını kullanır: 5–8'de alt sınıfların dosyaları da iner (tests/oyun_test.py ayri) */
+const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (g > 8 ? f === 'lgs' || f === 'lise' || (d ? f === 'burs' + g : new RegExp(`^l${g}[a-z]$`).test(f)) : /^(lgs|burs[5-8])/.test(f) ? d : /^l(ise|\d)|^burs/.test(f) ? 0 : /^g\d/.test(f) ? !d && +f[1] <= g : 1));
 let oyP = null, oyHazir = false, oyAcil = false, oyDur = null, oyG = 0; const oyT = {}, oyVar = {};
 const oyDosya = f => new Promise((ok, no) => {
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0], c = f === 'css', x = document.createElement(c ? 'link' : 'script');
