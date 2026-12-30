@@ -2501,8 +2501,8 @@ function renderHome() {
     talep: () => { if (ogrVeli()) return [talDurumT ? '✓' : '', 'Ders Talebi', !talDurumT ? 'Ders isteyin' : /gördü/.test(talDurumT) ? 'Öğretmen gördü' : 'Talep iletildi', talDurumT ? 1 : 0, 'data-talep', 'iste']; const n = talYeni(), kb = kesBekleyen(); return [n || kb || '', 'Talepler', n ? 'yeni talep' : kb ? 'yeni öğretmen' : 'Yeni yok', n + kb ? 1 : 0, 'data-taller']; },
     /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
     kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
-    oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g[5-8]-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '128 oyun', 0, 'data-go="oyun"']; },
+    oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g([5-9]|1[0-2])-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '136 oyun', 0, 'data-go="oyun"']; },
     notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
   /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
@@ -2643,30 +2643,33 @@ function kosCard() {
 }
 /* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
 const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
-const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'halat', 'sunger'];   /* oyunların kendisi */
-let oyP = null, oyHazir = false, oyT = null, oyN = 0, oyAcil = false, oyDur = null;
+const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b'];   /* oyunların kendisi, yüklenme sırasıyla */
+/* bir sınıfın oyunlarına gereken dosyalar; d: LGS ve Bursluluk durakları (onlara dokununca iner) */
+const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (/^(lgs|burs)/.test(f) ? d || (g > 8 && f === 'lgs') : /^l(ise|\d)/.test(f) ? g > 8 && !d && (f === 'lise' || parseInt(f.slice(1), 10) === g) : /^g\d/.test(f) ? !d && f === 'g' + g : d || g < 9));
+let oyP = null, oyHazir = false, oyAcil = false, oyDur = null, oyG = 0; const oyT = {}, oyVar = {};
 const oyDosya = f => new Promise((ok, no) => {
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0], c = f === 'css', x = document.createElement(c ? 'link' : 'script');
   if (c) { x.rel = 'stylesheet'; x.href = 'oyun/oyun.css' + v; } else { x.src = 'oyun/' + f + '.js' + v; x.async = false; } x.onload = ok; x.onerror = () => { x.remove(); no(new Error('oyun/' + f)); }; document.head.appendChild(x);
-});
+}), oyAl = f => oyVar[f] || (oyVar[f] = oyDosya(f));
 function loadOyun() {
   if (oyP) return oyP;
-  oyP = Promise.all(['css', ...OYF1].map(oyDosya)).then(() => { if (!(window.KRCOyun && KRCOyun.games.length && KRCOyun.krk && KRCOyun.gunAc)) throw new Error('oyun'); oyHazir = true; KRCOyun.sayac = sayOyun; KRCOyun.degis = dogruCiz; KRCOyun.iste = () => loadOyunTam(true); setTimeout(() => bosta(oyunOnCiz), 1500); setTimeout(oyunArka, 2600); });
+  oyP = Promise.all(['css', ...OYF1].map(oyDosya)).then(() => { if (!(window.KRCOyun && KRCOyun.games.length && KRCOyun.krk && KRCOyun.gunAc)) throw new Error('oyun'); oyHazir = true; KRCOyun.sayac = sayOyun; KRCOyun.degis = () => { dogruCiz(); const g = KRCOyun.info().g; if (oyG && g !== oyG) oyunArka(); oyG = g; }; KRCOyun.iste = (g, d) => loadOyunTam(g, d, true); setTimeout(() => bosta(oyunOnCiz), 1500); setTimeout(oyunArka, 2600); });
   oyP.catch(() => { oyP = null; document.querySelectorAll('script[src^="oyun/"], link[href^="oyun/"]').forEach(x => x.remove()); });
   return oyP;
 }
-const oyunArka = () => { if (oyHazir && !oyT) bosta(() => loadOyunTam().catch(() => {})); };
-/* harita göründükten sonra: arkada birer birer (ekran takılmasın); bir oyuna dokunulduysa kalanlar hemen, birlikte */
-function loadOyunTam(hemen) {
-  if (hemen) { oyAcil = true; if (oyDur) oyDur(); }
-  if (!oyT) {
-    oyT = loadOyun().then(async () => {
-      while (oyN < OYF2.length) if (oyAcil) { const S = await Promise.allSettled(OYF2.slice(oyN).map(oyDosya)), k = S.findIndex(x => x.reason); oyN = k < 0 ? OYF2.length : oyN + k; if (k >= 0) throw S[k].reason; } else { await oyDosya(OYF2[oyN]); oyN++; if (!oyAcil) await new Promise(ok => { oyDur = ok; bosta(ok); }); }
-      if (!(KRCOyun.lgs && KRCOyun.byId['g8-kapat'].gen && KRCOyun.sunger)) { oyN = 0; throw new Error('oyun'); } KRCOyun.tam = true;
+/* bakılan sınıfın oyunları arkada iner; 8. sınıfta LGS durakları da */
+const oyunArka = () => { if (!oyHazir) return; const g = KRCOyun.info().g; if (!oyT[g]) bosta(() => loadOyunTam(g).then(() => { if (g === 8 && !oyT['8d']) bosta(() => loadOyunTam(8, true).catch(() => {})); }).catch(() => {})); };
+/* arkada birer birer (ekran takılmasın); bir oyuna dokunulduysa kalanlar hemen, birlikte. Yarıda kalan dosyadan sonrası baştan alınır: sonrakiler ona dayanır */
+function loadOyunTam(g, d, hemen) {
+  const ad = g + (d ? 'd' : ''); if (hemen) { oyAcil = true; if (oyDur) oyDur(); }
+  if (!oyT[ad]) {
+    const L = oyGer(g, d); oyT[ad] = loadOyun().then(async () => {
+      for (let i = 0; i < L.length;) if (oyAcil) { const S = await Promise.allSettled(L.slice(i).map(oyAl)), k = S.findIndex(x => x.reason); if (k >= 0) { L.slice(i + k).forEach(f => { delete oyVar[f]; }); throw S[k].reason; } i = L.length; } else { try { await oyAl(L[i]); } catch (e) { delete oyVar[L[i]]; throw e; } i++; if (!oyAcil) await new Promise(ok => { oyDur = ok; bosta(ok); }); }
+      if (!(KRCOyun.sunger && KRCOyun.games.every(x => x.g !== g || !x.lgs !== !d || x.gen))) { L.forEach(f => { delete oyVar[f]; }); throw new Error('oyun'); } KRCOyun.var[ad] = true; oyAcil = false;
     });
-    oyT.catch(() => { if (oyAcil) toast('Oyun yüklenemedi. İnternet bağlantınızı kontrol edip tekrar dokunun.'); oyT = null; oyAcil = false; });
+    oyT[ad].catch(() => { if (oyAcil) toast('Oyun yüklenemedi. İnternet bağlantınızı kontrol edip tekrar dokunun.'); delete oyT[ad]; oyAcil = false; });
   }
-  return oyT;
+  return oyT[ad];
 }
 function renderOyun() {
   const st = uiMode === 'student' || uiMode === 'oyunlar';

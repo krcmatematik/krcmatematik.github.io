@@ -7,7 +7,7 @@ OUT = pathlib.Path(__file__).resolve().parent / 'out'; OUT.mkdir(exist_ok=True)
 SAHIP = re.search(r"OWNER_ID = '([^']+)'", (roller.KOK / 'app.js').read_text(encoding='utf-8')).group(1)
 OZET = {'bugun': '2026-12-24', 'ilk': '2026-12-20', 'gunler': {'2026-12-24': {'kisi': 14, 'ogretmen': 3, 'ogrenci': 6, 'misafir': 2, 'oynayan': 9, 'oyun': 32}, '2026-12-23': {'kisi': 7, 'oyun': 12}, '2026-12-21': {'kisi': 21, 'oyun': 140}},
         'oyunlar': [['g6-asal', 41], ['patron', 22], ['g8-kirici', 9], ['duello', 4], ['gun', 3], ['g5-yok', 1]], 'hesap': 12, 'yeni': 3}
-IZIN = re.compile(r'^(kisi|ogretmen|ogrenci|misafir|oynayan|oyun|o:(g[5-8]-[a-z0-9]{2,16}|patron|duello|gun))$')
+IZIN = re.compile(r'^(kisi|ogretmen|ogrenci|misafir|oynayan|oyun|o:(g([5-9]|1[0-2])-[a-z0-9]{2,16}|patron|duello|gun))$')
 giden = lambda pg: [x[1]['p'] for x in pg.evaluate('window.__rpc || []') if x[0] == 'sayac_ekle']
 AC = "window.__sayac=true;"
 def gir(pg): pg.evaluate("document.dispatchEvent(new Event('visibilitychange'))"); pg.wait_for_timeout(1650); dur(pg)
@@ -25,6 +25,7 @@ with sync_playwright() as p:
     br, pg, h = roller.ac(p, 'oyunlar', 'tel', ek=AC); gir(pg)
     # oyun: kişi günde bir, oyun her açılışta; karşılaşma, düello ve günün soruları da sayılır
     pg.evaluate("window.__rpc = []"); pg.wait_for_function("!!(window.KRCOyun && KRCOyun.tam && KRCOyun.sayac && String(KRCOyun.sayac).includes('sayGonder'))")
+    pg.evaluate("Promise.all([6, 8].map(g => KRCOyun.iste(g))).then(() => 1)")   # oyunlar sınıf sınıf iner
     pg.evaluate("KRCOyun.open('g6-asal')"); assert giden(pg) == [], 'başlamadan sayıldı'; pg.evaluate("KRCOyun.open('g6-asal', 0)"); pg.evaluate("KRCOyun.open('g8-kirici', 1)"); pg.evaluate("KRCOyun.close()"); dur(pg)
     assert giden(pg) == [['oynayan', 'oyun', 'o:g6-asal'], ['oyun', 'o:g8-kirici']], giden(pg)
     pg.evaluate("KRCOyun.gunAc(6)"); dur(pg); pg.evaluate("KRCOyun.close(); KRCOyun.patron(6, KRCOyun.T[6][0].k)"); dur(pg); assert giden(pg)[2:] == [['oyun', 'o:gun']], giden(pg); pg.click('.oyPlay .btn >> nth=0'); dur(pg); assert giden(pg)[3:] == [['oyun', 'o:patron']], giden(pg)

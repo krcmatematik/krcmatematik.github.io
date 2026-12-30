@@ -46,6 +46,8 @@ const CV = {
   dilim: t => { const q = t.q.replace('bir yay oluştur.', 'bir yayın ölçüsü kaç derecedir?').replace('olan yayı oluştur.', 'olan yayın ölçüsü kaç derecedir?').replace('olan dilimi oluştur.', 'olan dilimin merkez açısı kaç derecedir?'), h = t.hedef; return q === t.q || /Ölçüsü|Merkez açısı/.test(t.q) ? null : Object.assign(say(h, [360 - h, h / 2, h + 30, h - 20, h + 15].filter(x => x > 0 && x < 360 && Number.isInteger(x)), x => x + '°'), { q, why: t.why }); },
   kutu: t => { const [a, b, c] = t.coz, v = a * b * c, y = 2 * (a * b + a * c + b * c), f = int(0, 2), ad = `Ayrıtları <b>${a}, ${b}</b> ve <b>${c} birim</b> olan dikdörtgenler prizmasının`; if (f === 0) return Object.assign(say(v, [y, a * b + c, a + b + c, v + a, v - b].filter(x => x > 0), x => x + ' birimküp'), { k: 'v' + [a, b, c].sort(), q: `${ad} hacmi kaçtır?`, why: `${a} · ${b} · ${c} = <b>${v}</b>` }); if (f === 1) return Object.assign(say(y, [v, y / 2, y + 2, a * b + a * c + b * c + 4, y - 4].filter(x => x > 0), x => x + ' birimkare'), { k: 'y' + [a, b, c].sort(), q: `${ad} yüzey alanı kaçtır?`, why: `2 · (${a * b} + ${a * c} + ${b * c}) = <b>${y}</b>` }); return Object.assign(say(c, [c + 1, c - 1, a, b, c + 2, a * b - c].filter(x => x > 0), x => x + ' birim'), { k: 'h' + a * b + '-' + c, q: `Taban alanı <b>${a * b} birimkare</b>, hacmi <b>${v} birimküp</b> olan prizmanın yüksekliği kaçtır?`, why: `${v} ÷ ${a * b} = <b>${c}</b>` }); },
   boya: t => { const c = t.ans, [p, r] = t.r, [x, y] = t.i === 0 ? [p, r] : [r, p]; return Object.assign(say(c, [t.v + Math.abs(p - r), t.v * y - x, c + 1, c + 2, c - 1, t.v].filter(z => z > 0), z => z + ' ölçek'), { q: t.q, why: `${t.v} ÷ ${x} = ${qh(U.q(t.v, x))} kat. ${y} · ${qh(U.q(t.v, x))} = <b>${c}</b>` }); },
+  /* lise durakları: kısa kalıplar (gun) */
+  lgs: t => t.gun ? { k: t.k, q: t.q, fig: t.gun === 2 ? U.svg(300, t.sah.h, t.sah.c([], new Set()), 'lgSv') : '', opts: t.opts, a: t.a, why: t.why } : null,
   ayna: donSor, orta: donSor
 };
 const cevir = (t, e, id) => { const f = CV[e]; if (!f) return null; const s = f(t); if (!s || !s.opts || s.a < 0) return null; s.k = id + '|' + (s.k || t.k || t.q); s.t = t; s.e = e; return s; };
@@ -54,7 +56,7 @@ const cevir = (t, e, id) => { const f = CV[e]; if (!f) return null; const s = f(
 const DR = {}, YOK = {};
 const uygun2 = s => s.opts.length > 2 && !s.opts.some(o => svgli(o) || duz(o).length > 34) && !/oyFlow|oyOrn|oyIkt|oyKg|<table/.test(s.fig || '') && duz(s.q).length + duz(String(s.fig || '').replace(/<svg[\s\S]*<\/svg>/g, '')).length < 165;
 function soruBul(g, k, z, ikili, cikan) {
-  const L = O.games.filter(x => x.g === g && !x.lgs && (k === '*' || x.t === k)), ad = (ikili ? 'dl' : 'pt') + '-' + g + '-' + k; let en = null, ey = 1e9;
+  const L = O.games.filter(x => x.g === g && !x.lgs && x.gen && (k === '*' || x.t === k)), ad = (ikili ? 'dl' : 'pt') + '-' + g + '-' + k; let en = null, ey = 1e9;
   for (let c = 0; c < (en ? 140 : 400); c++) {
     const lv = c < 90 ? z : int(0, 2), A = L.filter(x => (YOK[x.id + lv + (ikili ? 'd' : '')] || 0) < 14); if (!A.length) { L.forEach(x => [0, 1, 2].forEach(l => { YOK[x.id + l + (ikili ? 'd' : '')] = 0; })); continue; }
     /* aynı oyunun soruları art arda gelmesin */ const B = c < 70 ? A.filter(x => x.id !== cikan.son) : [], G = pick(B.length ? B : A), nn = typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, dk = G.id + lv; let D = DR[dk]; if (!D || D.i >= nn) D = DR[dk] = { i: 0, S: {} }; const t = G.gen(lv, D.i, D.S); D.i++;
@@ -86,7 +88,7 @@ const LAF = {
   yan: ['Eee, bunu derste anlatmıştım! 😄', 'Hop! Çektim seni. Çözüme bir bak.', 'Az kaldı ama olmadı.', 'Acele ettin, bir daha oku.', 'İşte şimdi keyfim yerine geldi!'],
   yen: ['Brr! Helal olsun, yendin beni!', 'Pes! Kupayı hak ettin.', 'Benden bile iyisin!'], kay: ['Bu tur benim! Çözümlere bak, rövanşa gel.', 'Bu sefer olmadı. Rövanşı bekliyorum!'] };
 const CAN = 10; let P = null; /* sürmekte olan karşılaşma */
-const kupaV = (g, k) => (O.kayit().kupa || {})[g + '-' + k] || 0;
+const kupaV = (g, k) => g > 8 ? O.yildiz(`g${g}-${k}tt`)[0] : (O.kayit().kupa || {})[g + '-' + k] || 0, BAYRAK = '<svg viewBox="0 0 24 24"><path d="M6.5 21V4h11.5l-3 4 3 4H6.5"/></svg>'; /* lisede kupa, Tema Testi'ni bitirmektir */
 function patron(g, k) {
   const T = tema(g, k); if (!T) return; const R = O.ekran("Ali Hoca'yı Yen", T.c, { geri: () => P && P.scr === 'oyun' ? (giris(), true) : false, tus, tik, kapat: dur }); R.classList.add('ptn'); O.hal.onyukle(['ali', '1', 'kafa']); P = { g, k, T, scr: '', tm: [], tok: 0 }; giris();
 }
@@ -189,9 +191,9 @@ function dTik(e) { const b = e.target.closest('[data-dl]'); if (!b || !D) return
 function dTus(e) { if (!D || D.scr !== 'oyun') return; const i = '1234'.indexOf(e.key), j = '7890'.indexOf(e.key); if (i >= 0) dCevap(0, i); else if (j >= 0) dCevap(1, j); }
 
 /* ---------- Oyunlarım sayfasındaki parçalar ---------- */
-O.patronK = (g, t) => { const v = kupaV(g, t.k); return `<button type="button" class="oyPat${v ? ' var' : ''}" data-oyp="${t.k}"><img src="${RESIM}" width="560" height="514" alt="" loading="lazy"><span><b>Ali Hoca'yı Yen</b><small>${v ? 'Kupa senin! Rövanş ister misin?' : 'Bu ünitenin kupası seni bekliyor'}</small></span><em aria-hidden="true">${v ? '🏆' : '⚔️'}</em></button>`; };
-O.ikiliK = g => { const L = t => O.games.find(x => x.g === g && x.t === t.k); return `<p class="oyIkA"><b>Düello</b> · Aynı telefon ya da tablette iki kişi yarışır. Konuyu seçin.</p><div class="oyGrid ikl">${[{ k: '*', ad: 'Karışık Konular', c: '#E3913B' }].concat(O.UN(g)).map(t => `<button type="button" class="oyCard" style="--c:${t.c}" data-oyd="${t.k}"><span class="oyIc" aria-hidden="true">${t.k === '*' ? '🎲' : L(t).ic}</span><b>${t.ad}</b><small>${t.k === '*' ? 'Bütün üniteler' : '10 soru'}</small></button>`).join('')}</div>`; };
+O.patronK = (g, t) => { const v = kupaV(g, t.k); if (g > 8) return `<button type="button" class="oyPat tt${v ? ' var' : ''}" data-oy="g${g}-${t.k}tt"><span class="dvI" aria-hidden="true">${BAYRAK}</span><span><b>Tema Testi</b><small>${v ? 'Kupa senin! Yine de çözebilirsin' : '10 soru, bu temanın kupası'}</small></span><em aria-hidden="true">${v ? '🏆' : ''}</em></button>`; return `<button type="button" class="oyPat${v ? ' var' : ''}" data-oyp="${t.k}"><img src="${RESIM}" width="560" height="514" alt="" loading="lazy"><span><b>Ali Hoca'yı Yen</b><small>${v ? 'Kupa senin! Rövanş ister misin?' : 'Bu ünitenin kupası seni bekliyor'}</small></span><em aria-hidden="true">${v ? '🏆' : '⚔️'}</em></button>`; };
+O.ikiliK = g => { const L = t => O.games.find(x => x.g === g && x.t === t.k); return `<p class="oyIkA"><b>Düello</b> · Aynı telefon ya da tablette iki kişi yarışır. Konuyu seçin.</p><div class="oyGrid ikl">${[{ k: '*', ad: 'Karışık Konular', c: '#E3913B' }].concat(O.UN(g)).map(t => `<button type="button" class="oyCard" style="--c:${t.c}" data-oyd="${t.k}"><span class="oyIc" aria-hidden="true">${t.k === '*' ? '🎲' : O.simge(L(t))}</span><b>${t.ad}</b><small>${t.k === '*' ? 'Bütün üniteler' : '10 soru'}</small></button>`).join('')}</div>`; };
 O.kupaS = g => O.UN(g).filter(t => kupaV(g, t.k)).length;
-O.patron = patron; O.duello = duello; O.krs = { cevir, soruH, sekil, figur, ust, konfeti, ali, kupaV, duz, RESIM };
+O.patron = patron; O.duello = duello; O.krs = { BAYRAK, cevir, soruH, sekil, figur, ust, konfeti, ali, kupaV, duz, RESIM };
 O._k = { cevir, soruBul, uygun2, CV, get P() { return P; }, get D() { return D; }, cevap, dCevap, dGec() { if (D && D.gec) D.gec(); } };
 })();

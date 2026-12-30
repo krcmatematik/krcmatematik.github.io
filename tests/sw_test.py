@@ -29,7 +29,7 @@ def yayinla(degis=None):
     for f in degis or []: p = SITE / f; p.write_text(p.read_text() + '\n/* yeni %d */' % len(istek))
     subprocess.run(['sh', str(SITE / 'tools/bump.sh')], check=True, capture_output=True)
 surum = lambda pg: int(re.search(r'v=(\d+)', pg.get_attribute('script[src*="app.js"]', 'src')).group(1))
-def bekle(ne, ad='', sn=25, guncel=False):
+def bekle(ne, ad='', sn=60, guncel=False):   # süre yalnız sınır: yavaş makinede yeni sürüm, eskisinin arkada indirdikleri bitince devreye girer
     """ne() doğru olana kadar bekler (Playwright'ın wait_for_function'ı söz veren ifadeleri beklemiyor)"""
     son = None
     for i in range(int(sn * 5)):

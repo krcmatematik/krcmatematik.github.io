@@ -1,8 +1,8 @@
 /* KRC Oyunlarım — çekirdek: yardımcılar, ses, oyun listesi ve oyun ekranı.
-   Oyun motorları motor.js'te, sınıf sınıf oyunlar g5.js … g8.js'te. Önce harita (liste.js), oyunların kendisi arkadan yüklenir; sırası app.js'te (OYF1, OYF2). */
+   Oyun motorları motor.js'te, sınıf sınıf oyunlar g5.js … g8.js'te, lise durakları lise.js ve l9*.js'te. Önce harita (liste.js) gelir, bakılan sınıfın oyunları arkadan yüklenir; sırası app.js'te (OYF1, OYF2, oyGer). */
 (function () {
 'use strict';
-const O = window.KRCOyun = { games: [], byId: {}, E: {}, H: {}, U: null, T: { 5: [], 6: [], 7: [], 8: [] }, tam: false, iste: null };
+const O = window.KRCOyun = { games: [], byId: {}, E: {}, H: {}, U: null, T: { 5: [], 6: [], 7: [], 8: [], 9: [], 10: [], 11: [], 12: [] }, var: {}, iste: null, get tam() { return !O.iste || !!O.var[grade]; } };
 
 /* ---------- yardımcılar ---------- */
 let seed = null;
@@ -151,25 +151,26 @@ O.UN = g => O.T[g].filter(t => !t.tek); /* kupası olan üniteler; tek: Burslulu
 O.add = o => { const v = O.byId[o.id]; if (v) Object.assign(v, o); else { O.games.push(o); O.byId[o.id] = o; } };
 /* liste.js: haritaya yeten bilgiler. Oyunların kendisi (motorlar, sorular) arkadan gelir ve aynı kaydın üstüne yazılır */
 O.liste = (T, L) => { Object.assign(O.T, T); L.forEach(([g, t, id, ic, ad, konu, l]) => O.add(Object.assign({ g, t, id, ic, ad, konu }, l ? { lgs: true } : {}))); };
-/* oyunlar henüz gelmediyse (O.tam değil) app.js hemen indirir (O.iste); dokunulan düğme o sırada yanıp söner, gelince oyun açılır. Son dokunulan geçerli; sayfadan çıkıldıysa açılmaz */
+/* sınıfın oyunları (d: LGS ve Bursluluk durakları) henüz gelmediyse app.js hemen indirir (O.iste); dokunulan düğme o sırada yanıp söner, gelince oyun açılır. Son dokunulan geçerli; sayfadan çıkıldıysa açılmaz */
 let bekN = 0;
-const tamken = (f, b) => { if (O.tam || !O.iste) { f(); return; } const n = ++bekN; if (b) b.classList.add('oyBk'); const bit = () => { if (b) b.classList.remove('oyBk'); }; O.iste().then(() => { bit(); if (n === bekN && !R && !(b && !b.offsetParent)) f(); }, bit); };
+const tamken = (f, b, g, d) => { g = g || grade; if (!O.iste || O.var[g + (d ? 'd' : '')]) { f(); return; } const n = ++bekN; if (b) b.classList.add('oyBk'); const bit = () => { if (b) b.classList.remove('oyBk'); }; O.iste(g, d).then(() => { bit(); if (n === bekN && !R && !(b && !b.offsetParent)) f(); }, bit); };
 const LV = ['Kolay', 'Orta', 'Zor'];
 
 /* ---------- liste ---------- */
-let listEl = null, kac = store.m === 2 ? 2 : 1, grade = [5, 6, 7, 8].indexOf(+store.g) >= 0 ? +store.g : 5;
+let listEl = null, kac = store.m === 2 ? 2 : 1, grade = +store.g >= 5 && +store.g <= 12 ? Math.floor(+store.g) : 5;
+const SNF = () => Object.keys(O.T).map(Number).filter(g => O.T[g].length); /* oyunu olan sınıflar */
 const stars9 = id => { const a = starsOf(id); return `<span class="oySt" role="img" aria-label="${sum(a)} yıldız, en çok 9">${a.map(n => `<i>${'★'.repeat(n)}<em>${'★'.repeat(3 - n)}</em></i>`).join('')}</span>`; };
 function list(el, keep) {
   if (!el) return; listEl = el; const sc = el.scrollTop, sp = el.parentElement ? el.parentElement.scrollTop : 0;
-  const L = O.games.filter(x => x.g === grade), got = sum(L.map(x => starSum(x.id)));
-  let h = `<div class="oyGr" role="group" aria-label="Sınıf seç">${[5, 6, 7, 8].map(g => `<button type="button" data-oyg="${g}" aria-pressed="${g === grade}">${g}. sınıf</button>`).join('')}</div>
+  if (!O.T[grade].length) grade = 5; const L = O.games.filter(x => x.g === grade), got = sum(L.map(x => starSum(x.id))), lise = grade > 8;
+  let h = `<div class="oyGr snf" role="group" aria-label="Sınıf seç">${SNF().map(g => `${g === 9 ? '<i></i>' : ''}<button type="button" data-oyg="${g}" aria-pressed="${g === grade}" aria-label="${g}. sınıf">${g}</button>`).join('')}</div>
     <div class="oyGr oyKac" role="group" aria-label="Kaç kişi oynayacak">${[[1, '👤 Tek Kişilik'], [2, '👥 İki Kişilik']].map(([n, a]) => `<button type="button" data-oyk="${n}" aria-pressed="${n === kac}">${a}</button>`).join('')}</div>`;
   const liste = store.gr === 'l'; /* Tek Kişilik: harita (varsayılan) ya da liste */
-  if (kac === 1) h += `${O.ustK(grade)}<p class="oyInfo"><b>${L.length} oyun</b><span>🏆 ${O.kupaS(grade)} / ${O.UN(grade).length} &nbsp; ★ ${got} / ${L.length * 9}</span><button type="button" class="oyGor" data-oyv aria-label="${liste ? 'Haritayı göster' : 'Listeyi göster'}">${liste ? '🗺️' : '☰'}</button></p>`; else h += O.ikiliK(grade);
+  if (kac === 1) h += `${O.ustK(grade)}<p class="oyInfo"><b>${grade}. Sınıf · ${L.length} ${lise ? 'durak' : 'oyun'}</b><span>🏆 ${O.kupaS(grade)} / ${O.UN(grade).length} &nbsp; ★ ${got} / ${L.length * 9}</span><button type="button" class="oyGor" data-oyv aria-label="${liste ? 'Haritayı göster' : 'Listeyi göster'}">${liste ? '🗺️' : '☰'}</button></p>`; else h += O.ikiliK(grade);
   if (kac === 1 && !liste) h += O.haritaK(grade);
   if (kac === 1 && liste) O.T[grade].forEach((t, i) => {
     const G = L.filter(x => x.t === t.k); if (!G.length) return;
-    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${x.ic}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${t.tek ? '' : O.patronK(grade, t)}</section>`;
+    h += `<section class="oyTm" style="--c:${t.c}"><h2><i>${i + 1}</i><span>${t.ad}</span>${t.tag ? `<em>${t.tag}</em>` : ''}</h2><div class="oyGrid">${G.map(x => `<button type="button" class="oyCard" data-oy="${x.id}"><span class="oyIc" aria-hidden="true">${O.simge(x)}</span><b>${x.ad}</b><small>${x.konu}</small>${stars9(x.id)}</button>`).join('')}</div>${t.tek ? '' : O.patronK(grade, t)}</section>`;
   });
   if (grade === 8 && kac === 1) h += `<p class="oyNote">2026-2027'de 8. sınıflar LGS programını işliyor; oyunlar LGS ünitelerine göre sıralı. <b>Maarif</b> bölümünde yeni programın ek konuları var.</p>`;
   el.innerHTML = h; O.haritaC(el);
@@ -180,7 +181,7 @@ function list(el, keep) {
     const z = e.target.closest('[data-oygun]'); if (z) { tamken(() => O.gunAc(grade), z); return; } if (e.target.closest('[data-oykr]')) { O.krk.ac(); return; }
     if (p) { tamken(() => O.patron(grade, p.dataset.oyp), p); return; } if (d) { tamken(() => O.duello(grade, d.dataset.oyd), d); return; }
     if (a) { grade = +a.dataset.oyg; store.g = grade; save(); list(el); el.scrollTop = 0; if (el.parentElement) el.parentElement.scrollTop = 0; }
-    else if (b) tamken(() => open(b.dataset.oy), b);
+    else if (b) open(b.dataset.oy, undefined, b);
   }); }
   if (keep) { el.scrollTop = sc; if (el.parentElement) el.parentElement.scrollTop = sp; }
   if (O.degis) O.degis();
@@ -190,6 +191,7 @@ const izi = () => JSON.stringify(store) + '|' + new Date().toDateString();
 O.mount = el => { if (el === listEl && el.firstElementChild && el._iz === izi()) { if (O.degis) O.degis(); return; } list(el, true); el._iz = izi(); };
 /* seçili sınıfın yıldızları ve sıradaki oyun: önce hiç yıldızı olmayan, hepsi oynandıysa yıldızı eksik ilk oyun (listedeki sırayla) */
 O.ozet = () => { const L = O.games.filter(x => x.g === grade), S = [].concat(...O.T[grade].map(t => L.filter(x => x.t === t.k))), n = S.find(x => !starSum(x.id)) || S.find(x => starSum(x.id) < 9); return { g: grade, s: sum(L.map(x => starSum(x.id))), m: L.length * 9, sira: n ? { id: n.id, ad: n.ad } : null }; };
+O.simge = x => x.lise ? `<i class="lsm">${x.ic}</i>` : x.ic; /* lisede matematik işareti */
 O.info = () => { const L = O.games.filter(x => x.g === grade); return { g: grade, n: L.length, s: sum(L.map(x => starSum(x.id))) }; };
 
 /* ---------- oyun ekranı ---------- */
@@ -205,15 +207,16 @@ function kur() {
     try { history.pushState({ oyun: 1 }, ''); } catch (e) {}
   }
 }
-function open(id, lv) {
-  if (!O.tam && O.iste) { tamken(() => open(id, lv)); return; }
-  G = O.byId[id]; if (!G) return; kur();
+function open(id, lv, b) {
+  const x = O.byId[id], g = x ? x.g : parseInt(String(id).slice(1), 10), d = !!(x && x.lgs); if (!(g >= 5 && g <= 12)) return;
+  if (O.iste && !O.var[g + (d ? 'd' : '')]) { tamken(() => open(id, lv), b, g, d); return; }
+  G = O.byId[id]; if (!G || !G.gen) return; kur();
   R.setAttribute('aria-label', G.ad); R.style.setProperty('--c', temaOf(G).c);
   if (lv === undefined) intro(); else play(lv);
 }
 const temaOf = g => O.T[g.g].find(t => t.k === g.t) || { c: '#E3913B', ad: '' };
 function destroy() {
-  if (!R) return; stop(); if (ozel) { const z = ozel; ozel = null; z.kapat(); } R.remove(); R = null; scr = ''; document.documentElement.classList.remove('oyOpen'); removeEventListener('keydown', onKey);
+  if (!R) return; stop(); if (O.lise) O.lise.kapat(); if (ozel) { const z = ozel; ozel = null; z.kapat(); } R.remove(); R = null; scr = ''; document.documentElement.classList.remove('oyOpen'); removeEventListener('keydown', onKey);
   if (listEl && listEl.isConnected) list(listEl, true);
   try { if (O.onclose) O.onclose(); } catch (e) {}
   try { const c = listEl && G && listEl.querySelector(`[data-oy="${G.id}"]`); (c || lastFocus) && (c || lastFocus).focus({ preventScroll: true }); } catch (e) {}
@@ -238,19 +241,21 @@ function onClick(e) {
 }
 const sndBtn = () => `<button type="button" class="oyBt oySnd" data-o="snd" aria-label="${store.mute ? 'Sesi aç' : 'Sesi kapat'}">${store.mute ? '🔇' : '🔊'}</button>`;
 function intro() {
-  stop(); scr = 'intro'; const st = starsOf(G.id), t = temaOf(G);
+  stop(); scr = 'intro'; const st = starsOf(G.id), t = temaOf(G); if (G.lise) { son(); O.lise.ac(R, G, { t, st, LV }); return; } R.className = 'oyPlay no-math';
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.g}. sınıf · ${t.ad}</span>${sndBtn()}</div>
     <div class="oyIntro"><div class="oyHero"><span class="oyBig" aria-hidden="true">${G.ic}</span><div><h2>${G.ad}</h2><p>${G.konu}</p></div></div>
       <div class="oyBox"><h3>Nasıl Oynanır?</h3><p>${G.nasil}</p></div>
       <div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>
-      <div class="oyLvs">${LV.map((l, i) => `<button type="button" class="oyLv" data-o="lv" data-lv="${i}"><b>${l}</b><small>${G.lv[i]}</small><span class="oyS3" role="img" aria-label="${st[i]} yıldız">${'★'.repeat(st[i])}<em>${'★'.repeat(3 - st[i])}</em></span></button>`).join('')}</div>
+      <div class="oyLvs${G.tt ? ' tek' : ''}">${(G.tt ? ['Teste Başla'] : LV).map((l, i) => `<button type="button" class="oyLv" data-o="lv" data-lv="${i}"><b>${l}</b><small>${G.lv[i]}</small><span class="oyS3" role="img" aria-label="${st[i]} yıldız">${'★'.repeat(st[i])}<em>${'★'.repeat(3 - st[i])}</em></span></button>`).join('')}</div>
       ${G.kod ? `<p class="oyKod">${G.kod}</p>` : ''}</div>`;
   R.scrollTop = 0; const b = $q('.oyLv'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
 }
 function stop() { if (S) { S.timers.forEach(clearTimeout); S.timers = []; S.tok++; if (S.cur && S.cur.end) try { S.cur.end(); } catch (e) {} S.cur = null; S.key = null; } }
+/* ana sayfadaki “Son oynadığın” kartı ve lise haritasındaki “Devam Et” buradan okur */
+function son(lv) { store.last = { id: G.id, ad: G.tt ? `${G.konu} Testi` : G.ad, ic: G.ic, konu: G.konu, g: G.g, c: temaOf(G).c, lv: lv || 0 }; if (G.lise) { if (!store.ld || typeof store.ld !== 'object') store.ld = {}; store.ld[G.g] = G.id; } save(); }
 function play(lv) {
-  store.last = { id: G.id, ad: G.ad, ic: G.ic, konu: G.konu, g: G.g, c: temaOf(G).c, lv }; save();   /* ana sayfadaki “Son oynadığın” kartı buradan okur */
-  stop(); scr = 'play'; O.sayac(G.id);
+  son(lv); if (G.lise && O.lise) { O.lise.kapat(); G._s = 's'; }
+  stop(); scr = 'play'; O.sayac(G.id); R.className = 'oyPlay no-math';
   S = { g: G, lv, i: 0, n: typeof G.n === 'function' ? G.n(lv) : Array.isArray(G.n) ? G.n[lv] : G.n || 8, lives: 3, pts: 0, streak: 0, best: 0, right: 0, keys: new Set(), tok: 0, timers: [], lock: false, part: 0, cur: null, key: null };
   R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyundan çık">✕</button>
       <div class="oyTrack" role="img" aria-label="İlerleme"><i></i><span class="oyRun" aria-hidden="true">${G.run || '🏃'}</span><span class="oyFin" aria-hidden="true">🏁</span></div>
@@ -337,11 +342,11 @@ function finish(win) {
   stop(); scr = 'end'; const once = O.krk.topla(), st = win ? S.lives : 0, a = starsOf(G.id), old = a[S.lv]; if (st > old) { a[S.lv] = st; store.s[G.id] = a; save(); }
   const T = win ? st === 3 ? ['Mükemmel!', 'Hiç can kaybetmeden bitirdin.'] : st === 2 ? ['Çok iyi!', 'Yalnızca bir can kaybettin. Üç yıldız için bir daha dene.'] : ['Başardın!', 'Oyunu bitirdin. Bir kez daha oynayıp yıldızını artırabilirsin.'] : ['Canların bitti', 'Olsun, her deneme öğretir. Aşağıdaki hatırlatmaya bak, sonra yeniden dene.'];
   if (win) snd.win(); else snd.end();
-  R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.ad} · ${LV[S.lv]}</span>${sndBtn()}</div>
+  R.innerHTML = `<div class="oyTop"><button type="button" class="oyBt" data-o="x" aria-label="Oyunlara dön">✕</button><span class="oyTt">${G.ad} · ${G.tt ? G.konu : LV[S.lv]}</span>${sndBtn()}</div>
     <div class="oyIntro oyEnd"><div class="oyRes"><div class="oyStars" role="img" aria-label="${st} yıldız">${[1, 2, 3].map(i => `<span class="${i <= st ? 'sc' : ''}" style="animation-delay:${i * 0.18}s">★</span>`).join('')}</div><h2>${T[0]}</h2><p>${T[1]}</p>
       <div class="oyNum"><span><b>${S.right}</b><small>doğru</small></span><span><b>${S.pts}</b><small>puan</small></span><span><b>${S.best}</b><small>üst üste</small></span></div></div>${O.krk.susK(once)}
       ${win ? '' : `<div class="oyBox oyHat"><h3>💡 Hatırla</h3>${G.hatirla.map(x => `<p>${x}</p>`).join('')}</div>`}
-      <div class="oyActs">${win && S.lv < 2 ? `<button type="button" class="btn" data-o="lv" data-lv="${S.lv + 1}">${LV[S.lv + 1]} Seviyeye Geç</button><button type="button" class="btn sec" data-o="again">Tekrar Oyna</button>` : `<button type="button" class="btn" data-o="again">Tekrar Oyna</button>`}<button type="button" class="btn sec" data-o="list">Oyunlara Dön</button></div></div>
+      <div class="oyActs">${win && S.lv < 2 && !G.tt ? `<button type="button" class="btn" data-o="lv" data-lv="${S.lv + 1}">${LV[S.lv + 1]} Seviyeye Geç</button><button type="button" class="btn sec" data-o="again">Tekrar Oyna</button>` : `<button type="button" class="btn" data-o="again">Tekrar Oyna</button>`}<button type="button" class="btn sec" data-o="list">Oyunlara Dön</button></div></div>
     ${win && st === 3 ? `<div class="oyConf" aria-hidden="true">${range(1, 26).map(i => `<i style="left:${int(2, 98)}%;animation-delay:${int(0, 9) / 10}s;background:${pick(['#E3913B', '#2A8C9C', '#4C9A62', '#D9644A', '#7C6BC4', '#F2C14E'])}"></i>`).join('')}</div>` : ''}`;
   R.scrollTop = 0; const b = $q('.oyActs .btn'); if (b) try { b.focus({ preventScroll: true }); } catch (e) {}
 }

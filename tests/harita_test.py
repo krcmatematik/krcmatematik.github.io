@@ -53,7 +53,11 @@ with sync_playwright() as p:
             # 6) bağlantı koparsa: oyuna dokununca bildirim çıkar, gelince aynı oyun açılır
             gir(pg, K, L2); dok(sek); olsun(pg, '() => ' + HARITA, 'harita'); K.bozuk = True; L, K.bek = K.bek, []; [x.abort() for x in L]; dok(f'.hrN[data-oy="{d[1]}"]'); olsun(pg, "() => /Oyun yüklenemedi/.test(document.body.innerText)", 'bildirim'); assert not pg.locator('.oyPlay').count() and not pg.locator('.oyBk').count()
             K.bozuk = False; K.tut = set(); dok(f'.hrN[data-oy="{d[1]}"]'); pg.wait_for_selector('.oyPlay .oyLv'); esit('bağlantı gelince açılan oyun', acik(), 'intro:' + d[1]); pg.click('.oyLv[data-lv="0"]'); olsun(pg, "() => KRCOyun._t.scr === 'play' && !!KRCOyun._t.S.cur", 'oyunun başlaması'); esit('oyun sayısı', pg.evaluate('KRCOyun.games.length'), len(s['asıl'][1]))
-            # 7) harita dosyası inmezse “Tekrar dene”
+            # 7) yalnız bakılan sınıfın dosyaları iner; başka sınıfa geçince onunki, LGS ya da Bursluluk Durağı'na dokununca duraklarınki
+            iste = lambda: {a for a in K.istek if a in L2}; ORT = {'motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger'}; gir(pg, K, []); dok(sek); olsun(pg, '() => KRCOyun.tam', '5. sınıfın oyunları'); dur(pg); esit('5. sınıfta inenler', iste(), ORT | {'g5'})
+            dok('[data-oyg="9"]'); olsun(pg, '() => KRCOyun.tam', 'lise durakları'); dur(pg); esit('9. sınıfa geçince', iste(), ORT | {'g5', 'lgs', 'lise'} | {a for a in L2 if re.match(r'l9[a-z]$', a)})
+            dok('[data-oyg="6"]'); dok('.hrN[data-oy="g6-burs"]'); pg.wait_for_selector('.oyPlay .oyLv'); esit('açılan durak', acik(), 'intro:g6-burs'); assert {a for a in L2 if a.startswith(('lgs', 'burs'))} <= iste() and not iste() & {'g7', 'g8'}, iste(); pg.go_back(); dur(pg); dok('[data-oyg="5"]')
+            # 8) harita dosyası inmezse “Tekrar dene”
             K.bozuk = True; gir(pg, K, [], False); dok(sek); pg.wait_for_selector('[data-oyt]'); K.bozuk = False; pg.click('[data-oyt]'); olsun(pg, '() => ' + HARITA, 'yeniden deneyince harita'); hepsi += h; br.close()
         print(rol, 'tamam')
     # veri tasarrufu açıksa dokunulana kadar hiçbir oyun dosyası istenmez
