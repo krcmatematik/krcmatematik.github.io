@@ -275,8 +275,10 @@ async function loadAll(quiet) {
     if (!(await flushQ())) return;
     const n0 = yazN, eskidi = () => !me || me.id !== uid || uiMode !== 'teacher' ? true : yazN !== n0 ? (yine = true) : false;
     const since = new Date(); since.setDate(since.getDate() - 400);
+    /* profil resmi (45 KB'a kadar) her tazelemede inmez: ilk açılışta, uygulamaya dönünce ve on dakikada bir */
+    const resimli = !quiet || loadAll.u !== uid || Date.now() - loadAll.r > 6e5;
     const [p, s, t, nt, fe, py, mk, aj] = await Promise.all([
-      sb.from('programs').select('hours,avatar,brand1,brand2,renk1,renk2,invite_code,greet_name').maybeSingle(),
+      sb.from('programs').select('hours,' + (resimli ? 'avatar,' : '') + 'brand1,brand2,renk1,renk2,invite_code,greet_name').maybeSingle(),
       sb.from('slots').select('k,name,online,note'),
       sb.from('students').select('sid,name,date,topic,hw,hw_done,phone'),
       sb.from('notes').select(NCOLS_LITE).order('created_at', { ascending: false }),
@@ -307,7 +309,7 @@ async function loadAll(quiet) {
     setHours(noHours ? STD_HOURS : p.data.hours);
     if (noHours) sb.from('programs').upsert({ user_id: me.id, hours: STD_HOURS, updated_at: new Date().toISOString() }).then(() => {}, () => {});
     myCode = p.data && p.data.invite_code ? p.data.invite_code : '';
-    avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; renk1 = p.data ? p.data.renk1 : null; renk2 = p.data ? p.data.renk2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
+    if (resimli) { avatar = p.data && okPic(p.data.avatar) ? p.data.avatar : null; applyAvatar(); loadAll.r = Date.now(); loadAll.u = uid; } brand1 = p.data ? p.data.brand1 : null; brand2 = p.data ? p.data.brand2 : null; renk1 = p.data ? p.data.renk1 : null; renk2 = p.data ? p.data.renk2 : null; greet = p.data && p.data.greet_name ? p.data.greet_name : null; applyBrand();
     const sl = {}; (s.data || []).forEach(r => sl[r.k] = { name: r.name, online: !!r.online, note: r.note || '' }); slots = sl;
     const st = {}; (t.data || []).forEach(r => st[r.sid] = { name: r.name, date: r.date || '', topic: r.topic || '', hw: r.hw || '', hw_done: !!r.hw_done, phone: r.phone || '' }); studs = st;
     showMsg('');
@@ -315,13 +317,13 @@ async function loadAll(quiet) {
     const sig = JSON.stringify([hours, slots, studs, fees, pays, marks, adj, avatar, brand1, brand2, renk1, renk2, greet, notes.map(n => [n.id, n.body, n.topic, n.grade, n.share, n.file_path, n.link_url, !!n.thumb])]);
     if (sig !== lastSig || !quiet) { lastSig = sig; render(); saveCache(); }
     if (!myCode) ensureCode();
-    talYukle();
+    if (!quiet || Date.now() - (talYukle.t || 0) > 28e4) { talYukle.t = Date.now(); talYukle(); }   /* ders talepleri: sessiz tazelemede beş dakikada bir */
   } catch (err) {
     if (!quiet) showMsg('Program yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.');
   } finally { loading = false; if (yine) setTimeout(() => loadAll(quiet), 300); }
 }
 const refresh = q => uiMode === 'student' ? loadStudent(q) : uiMode === 'public' ? loadPublic() : loadAll(q);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && me) refresh(true); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && me) { loadAll.r = talYukle.t = 0; refresh(true); } });
 let tick = 0;
 /* gece yarısını açık geçiren ya da ertesi gün arka plandan dönen uygulama yeni güne geçer; yoksa dünün kutusu “Bugün” görünür ve ✓ yanlış haftaya yazılır */
 let cizGun = ymd(new Date());
@@ -337,7 +339,8 @@ setInterval(gunKontrol, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) gunKontrol(); });
 /* tam gece yarısı dokunulursa: eski günün düğmesi işlem yapmaz, önce ekran yenilenir */
 $('todayV').addEventListener('click', e => { if (!gunKontrol()) return; e.preventDefault(); e.stopImmediatePropagation(); toast('Yeni güne geçildi, program yenilendi.'); }, true);
-setInterval(() => { tick++; if (uiMode === 'student' && tick % 3) return; if (!document.hidden && me && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
+/* öğretmenin ekranı dakikada bir (telefonda yapılan değişiklik bilgisayarda da görünsün), öğrencininki ve herkese açık kitaplık on dakikada bir tazelenir: bunlarda dosya kapakları da iner */
+setInterval(() => { tick++; if (uiMode !== 'teacher' && tick % 10) return; if (!document.hidden && me && navigator.onLine !== false && !document.querySelector('.scrim.open')) refresh(true); }, 60000);
 /* bağlantı durumu: çevrimdışıyken uyar, bağlantı gelince verileri tazele */
 function netState() {
   let b = $('offBar');
@@ -1268,19 +1271,6 @@ function libFix(list, cur, skel) {
   if (c.s !== null && P.some(p => p.k === c.k && p.s === c.s)) return cur;
   return P.some(p => p.k === c.k) ? c.k : 'all';
 }
-function libChips(list, cur, skel) {
-  if (!list.length && !skel) return '';
-  const T = libTree(list, skel), c = scopeOf(cur);
-  const btn = (g, label, n, on) => `<button type="button" data-g="${esc(g)}" aria-pressed="${on}">${esc(label)}<small>${n}</small></button>`;
-  const ks = KADEME.filter(x => T[x[0]]);
-  let h = '';
-  if (ks.length > 1 || cur !== 'all') h += `<div class="gchips" role="group" aria-label="Kademe seç">${btn('all', 'Tümü', list.length, cur === 'all')}${ks.map(x => btn(x[0], x[1], cntOf(T[x[0]]), c.k === x[0])).join('')}</div>`;
-  if (c.k && c.k !== 'g' && T[c.k]) {
-    const subs = subKeys(c.k, T[c.k]);
-    if (subs.length > 1 || c.s !== null) h += `<div class="gchips" role="group" aria-label="Sınıf seç">${subs.map(s => btn(c.s === s ? c.k : c.k + '|' + s, c.k === 'y' ? s : gName(+s), cntOf(T[c.k][s]), c.s === s)).join('')}</div>`;
-  }
-  return h;
-}
 /* opt: { skel: boş klasörleri göster, edit: klasör adı düzenlenebilir, open: hepsini açık göster (arama) } */
 function libGroups(list, cur, card, opt) {
   opt = opt || {};
@@ -1306,7 +1296,6 @@ const SEC_IC = { yaz: '📝', o: '📐', l: '📘', y: '🎯', sv: '🔖' };
 const SVK = 'krcSaved';
 const savedIds = () => { try { return JSON.parse(localStorage.getItem(SVK) || '[]') || []; } catch (e) { return []; } };
 const isSaved = id => savedIds().indexOf(id) >= 0;
-const bmBtn = n => `<button type="button" class="bm${isSaved(n.id) ? ' on' : ''}" data-save="${esc(n.id)}" aria-label="Kaydet" aria-pressed="${isSaved(n.id)}"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg><span>Kaydet</span></button>`;
 const libCtx = {};
 const svBody = (list, card) => { const s = list.filter(n => isSaved(n.id)); return s.length ? '<div class="ngrid">' + s.map(card).join('') + '</div>' : '<div class="blank">Henüz kaydettiğiniz dosya yok. Bir dosya seçip sağdaki kaydet düğmesine dokunarak buraya ekleyebilirsiniz.</div>'; };
 function toggleSave(id) {
@@ -1427,8 +1416,9 @@ async function loadPubNotes() {
   if (!sb) return;
   /* e-postayla kaydolmuş öğretmenler kendi dosyalarını paylaşır: onların kitaplığına başkalarının dosyaları eklenmez (misafirler, öğrenciler ve veliler görür) */
   if (!isAnon() && !noPay()) { if (pubNotes.length) { pubNotes = []; try { renderNotes(); if (page === 'home') renderHome(); } catch (e) {} } return; }
+  if (loadPubNotes.u === me.id && Date.now() - loadPubNotes.t < 18e5) return;   /* kapaklarıyla birlikte büyük: yarım saatte bir */
   let r; try { r = await sb.rpc('public_library'); } catch (e) { return; }
-  if (r.error || !Array.isArray(r.data)) return;
+  if (r.error || !Array.isArray(r.data)) return; loadPubNotes.t = Date.now(); loadPubNotes.u = me && me.id;
   const mine = new Set(notes.map(n => n.id));
   const next = r.data.filter(x => !mine.has(x.id)).map(x => ({ ...x, body: x.body || '', student: '', share: 'all', _pub: true }));
   const sig = a => a.map(x => x.id + (x.topic || '') + (x.file_path || '') + (x.thumb ? 1 : 0)).join('|');
@@ -1587,10 +1577,8 @@ $('ntDel').onclick = async () => {
 };
 
 /* ---------- teacher code (öğrenci bağlantısı) ---------- */
-const OGP = (() => { try { return (new URLSearchParams(location.search).get('ogretmen') || '').trim(); } catch (e) { return ''; } })();
 const slug = s => String(s || '').toLocaleLowerCase('tr').replace(/[çğıöşüâîû]/g, c => TR[c]).replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-+$/, '');
 const ADRES = window.KRC_ADRES || 'https://krcmatematik.github.io';   /* paylaşılan bağlantılardaki adres (index.html başında seçilir) */
-const codeLink = c => ADRES + '/?ogretmen=' + encodeURIComponent(c);
 let myCode = '';
 async function ensureCode() {
   if (!sb || !me || myCode) return;
@@ -1671,7 +1659,7 @@ async function openBos() {
 $('bosLib').onclick = () => { try { history.replaceState(null, '', location.pathname); } catch (e) {} openPublic(); };
 
 /* ---------- herkese açık kitaplık ---------- */
-let pubData = null, pubG = 'all', pubPrev = null;
+let pubData = null, pubG = 'all';
 const PUB_PARAM = (() => { try { return new URLSearchParams(location.search).has('kitaplik'); } catch (e) { return false; } })();
 const OYN_PARAM = (() => { try { return new URLSearchParams(location.search).has('oyunlar'); } catch (e) { return false; } })();
 const isPub = () => uiMode === 'public' || uiMode === 'oyunlar';
@@ -1683,7 +1671,7 @@ function openOyunPub() {
   renderOyun();
 }
 function openPublic() {
-  pubPrev = uiMode; uiMode = 'public'; libAc.pFeed = ''; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
+  uiMode = 'public'; libAc.pFeed = ''; hideAllViews(); $('pubV').hidden = false; scrollTo(0, 0);
   pubBackT();
   try { if (!PUB_PARAM) history.pushState({ pub: 1 }, '', location.pathname + '?kitaplik'); } catch (e) {}
   renderPublic(); loadPublic();
@@ -1817,7 +1805,8 @@ async function loadTokens(quiet) {
     if (me) { openApp(me); return; }
     showAuth(); openFold(); $('aErr').textContent = 'Bu öğrenci bağlantısı artık geçerli değil. Öğretmeninizden yeni bağlantıyı isteyin.'; return;
   }
-  stuData = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar });
+  const yeni = Object.assign({ name: T[0].name, teachers: T }, { brand1: T[0].brand1, brand2: T[0].brand2, avatar: T[0].avatar }); if (quiet && stuData && JSON.stringify(yeni) === JSON.stringify(stuData)) { sMsg(''); return; }
+  stuData = yeni;
   try { localStorage.setItem(TSK, JSON.stringify(stuData)); } catch (e) {}
   sMsg(''); renderStudent();
 }
@@ -1926,6 +1915,7 @@ async function loadStudent(quiet) {
   if (uiMode !== 'student') return;
   if (r.error) { if (!quiet) sMsg('Bilgiler yüklenemedi. İnternet bağlantınızı kontrol edip sayfayı yenileyin.'); return; }
   if (!r.data) { showClaim(); return; }
+  if (quiet && stuData && JSON.stringify(r.data) === JSON.stringify(stuData)) { sMsg(''); talDurum(); return; }   /* değişen yok: okurken ekran yeniden çizilmesin */
   stuData = r.data; sMsg(''); saveStu(); renderStudent(); talDurum();
 }
 function renderStudent() {
@@ -2018,8 +2008,6 @@ $('sOut').onclick = async () => {
 };
 
 /* teacher: invite codes in the lesson sheet */
-const CODE_ABC = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), x => CODE_ABC[x % 32]).join('');
 const waLink = (name, url) => 'https://wa.me/?text=' + encodeURIComponent(`Merhaba! ${name} için ders programı ve ders notları bu bağlantıda: ${url}\nBağlantıya dokunmanız yeterli, kayıt ya da şifre gerekmez. İsterseniz “Ana ekrana ekle” ile uygulama gibi kullanabilirsiniz.`);
 let stuCodeFor = '';
 const stuUrl = tk => ADRES + '/?o=' + tk;
@@ -2159,13 +2147,13 @@ function renderPay() {
   /* yeniden çizince en başa dönmesin: ekranda hangi öğrenci varsa ona geri dön */
   let keepSid = null; const of = $('payFeed');
   { const c = bakilan(of), sec = c && c.querySelector('.ppage'); keepSid = sec ? sec.dataset.sid : null; }
-  let exp = 0, got = 0, paidN = 0, feeN = 0, doneAll = 0;
+  let exp = 0, got = 0, doneAll = 0;
   const rows = list.map(([k, name]) => {
     if (isPeriod(k)) { doneAll += doneOf(k); return periodCard(k, name, list.findIndex(x => x[0] === k), H); }
-    const f = fees[k] || {}, done = doneOf(k), canc = monthMarks(k, 'cancel'), pes = pesinAcik(k), borc = pes ? pesinBorc(k) : 0;
+    const f = fees[k] || {}, done = doneOf(k), pes = pesinAcik(k), borc = pes ? pesinBorc(k) : 0;
     const paid = paidOf(k) + otoOde(k, mSel).tutar, fee = pes ? paid : f.per > 0 ? f.per * done : (f.monthly || 0);
     doneAll += done;
-    got += paid; if (fee > 0) { exp += fee; feeN++; if (paid >= fee) paidN++; }
+    got += paid; if (fee > 0) exp += fee;
     const st = borc > 0 ? ['c-part', 'Kalan ' + money(borc)] : pes ? (fee > 0 ? ['c-ok', 'Peşin ödendi'] : ['c-none', 'Ders yok']) : fee <= 0 ? (paid > 0 ? ['c-ok', 'Ödendi'] : ['c-none', f.per > 0 ? 'Ders yok' : 'Ücret girilmedi']) : paid >= fee ? ['c-ok', 'Ödendi'] : paid > 0 ? ['c-part', 'Kalan ' + money(fee - paid)] : ['c-no', 'Ödenmedi'];
     const pl = pays.filter(p => p.month === mSel && p.sid === k);
     const row = (l, v, cls) => `<div class="pr${cls ? ' ' + cls : ''}"><span>${l}</span>${v}</div>`;
@@ -2482,7 +2470,6 @@ function renderHome() {
   const now = String(h).padStart(2, '0') + ':' + String(new Date().getMinutes()).padStart(2, '0');
   const les = list.map(s => ({ s, v: slots[key(d, s)], m: isaretOf(dt, key(d, s)) })).filter(x => x.v);
   const nx = les.find(x => x.s[1] > now && !x.m);
-  const nst = nx && studs[sid(nx.v.name)];
   const nm = x => hide ? 'Ders' : esc(x.v.name);
   const [gn, ay, gad] = homeDate().split(' ');   /* altında ad, tarih ve ders sayısı (logo alttaki Ana Sayfa sekmesinde); dar ekranda sığmayan parça (önce ders sayısı, sonra gün adı) görünmez */
   const title = `<div class="phead hb"><div class="pr1"><h1 class="hHi" style="--w:${(emGen(hi + who + ' 👋') * 1.02).toFixed(2)}">${hi}${esc(who)} 👋</h1></div><div class="pr2"><div class="pinfo hbI"><button type="button" class="pname" data-act="brand">${adHtml(brand1, brand2, renk1, renk2)}</button> <span>· ${gn} ${ay}</span> <span>${gad}</span> <span>· ${les.length ? les.length + ' ' : ''}${stu ? 'çalışma' : 'ders'}${les.length ? '' : ' yok'}</span></div><button type="button" class="gDz" data-evac>Düzenle</button></div></div><div class="sbars hbars" aria-hidden="true"></div>`;
@@ -2616,11 +2603,14 @@ function tmTick() {
   const ms = tmLeft(), txt = fmtT(ms), tot = tmTotal();
   const pct = KT.mode === 'kron' ? (ms / 1000 % 60) / 60 : tot ? 1 - ms / tot : 0;
   document.querySelectorAll('.kTime').forEach(e => { if (e.textContent !== txt) { e.textContent = txt; if (e.dataset.n) e.dataset.n = txt.length; } });
-  document.querySelectorAll('.kRing').forEach(e => e.style.setProperty('--p', Math.max(0, Math.min(1, pct)).toFixed(4)));
-  if (KT.run) document.querySelectorAll('.k-kos .gD .p').forEach(e => e.setAttribute('stroke-dasharray', (282.74 * pct).toFixed(1) + ' 283'));
+  const oran = Math.max(0, Math.min(1, pct)).toFixed(3), yay = (282.74 * oran).toFixed(1) + ' 283';   /* değişmeyen halka yeniden çizilmez */
+  document.querySelectorAll('.kRing').forEach(e => { if (e.style.getPropertyValue('--p') !== oran) e.style.setProperty('--p', oran); });
+  if (KT.run) document.querySelectorAll('.k-kos .gD .p').forEach(e => { if (e.getAttribute('stroke-dasharray') !== yay) e.setAttribute('stroke-dasharray', yay); });
   document.querySelectorAll('.kosL').forEach(e => { const t = KT.run ? txt : 'Koş'; if (e.textContent !== t) e.textContent = t; });
 }
-setInterval(tmTick, 250);
+/* saat yalnız süre işlerken çalışır; dururken telefonu saniyede dört kez uyandırmaz */
+let tmT = 0; const tmKur = () => { if (KT.run && !tmT) tmT = setInterval(tmTick, 250); if (!KT.run && tmT) { clearInterval(tmT); tmT = 0; } tmTick(); };
+if (KT.run) tmKur();
 /* halkanın çapı: bulunduğu kutuya sığan en büyük daire. Rakamlar da bu çapa göre yazılır (app.css, --d): eski iPhone'larda yazı kutuya göre
    boyutlanamadığı için halka küçülünce rakamlar kesiliyordu */
 function kOlc() { document.querySelectorAll('.kHl').forEach(k => { const b = Math.floor(Math.min(k.clientWidth, k.clientHeight)); if (b > 0) { k.style.setProperty('--d', b + 'px'); k.classList.toggle('kk', b < 132); } }); }
@@ -2762,7 +2752,7 @@ function renderKos() {
   const keep = $('kFeed') && $('kFeed').querySelector('.day'), st = keep ? keep.scrollTop : 0;
   box.innerHTML = title + `<div class="feed" id="kFeed"><div class="post" data-day="0"><section class="day hpage kpage">${kosCard()}</section></div></div>`;
   const nd = $('kFeed').querySelector('.day'); if (nd) nd.scrollTop = st;
-  feedSize('kFeed'); kOlc(); tmTick();
+  feedSize('kFeed'); kOlc(); tmKur();
   if (!$('tabHome') || !$('tabHome').hidden) try { renderHome(); } catch (e) {}
 }
 document.addEventListener('click', e => {
