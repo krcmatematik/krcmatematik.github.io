@@ -529,7 +529,7 @@ window.gunKontrol = gun => {
 };
 
 /* lise_kontrol.js buradan beslenir: kendi duraklarının çözücülerini G'ye ekler */
-window.KNT = { ekle: (id, C) => { G[id] = t => LGS(t, C, 1, 1); }, cz, pts, TX, lgsT, tekD, deg, YK, optD };
+window.KNT = { ekle: (id, C) => { G[id] = t => LGS(t, C, 1, !/-burs$/.test(id)); }, cz, pts, TX, lgsT, tekD, deg, YK, optD };
 window.oyunKontrol = (on, adet, seed, boz) => {
   const O = window.KRCOyun, hata = {}, dag = {}; let n = 0, den = 0; O.U.seed(seed || 1);
   O.games.filter(g => g.id.startsWith(on)).forEach(g => { const m0 = yazimL([g.ad, g.konu, g.nasil, g.hatirla, g.lv]); if (m0) hata[g.id + '/tanıtım'] = [1, m0]; for (let lv = 0; lv < 3; lv++) { const N = typeof g.n === 'function' ? g.n(lv) : Array.isArray(g.n) ? g.n[lv] : g.n || 8; let S = {}; for (let k = 0; k < adet; k++) { const i = k % N; if (!i) S = {}; let t, m = ''; try { t = g.gen(lv, i, S); } catch (e) { m = 'üretim: ' + e.message; } n++; if (t && boz) t = boz(t, t.e || g.e);

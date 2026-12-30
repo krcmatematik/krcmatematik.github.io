@@ -2502,7 +2502,7 @@ function renderHome() {
     /* sınava kalan gün; sayaç çalışırken süre (tmTick ile canlı) */
     kos: () => { const x = EXAMS.find(e => daysTo(e.d) >= 0), n = x ? daysTo(x.d) : 0; return KT.run ? [fmtT(tmLeft()), 'Koş', 'çalışıyor', Math.max(.001, tmPay()), 'data-go="kos"'] : [!x ? '✓' : n || 'Bugün', 'Koş', !x ? 'Sınavlar yapıldı' : n ? (x.k === 'LGS' ? 'LGS’ye gün' : 'YKS’ye gün') : x.k, x ? Math.max(.03, 1 - n / 270) : 1, 'data-go="kos"']; },
     oyun: () => { let lo = null; try { const o = JSON.parse(localStorage.getItem('krcOyun') || '{}'); if (o.last && /^g([5-9]|1[0-2])-[a-z0-9]+$/.test(o.last.id)) lo = Object.assign({}, o.last, { y: ((o.s || {})[o.last.id] || []).reduce((a, b) => a + (+b || 0), 0) }); } catch (e) {}
-      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '153 oyun', 0, 'data-go="oyun"']; },
+      return lo ? [`★ ${lo.y}/9`, 'Oyunlarım', esc(lo.ad), lo.y / 9, `data-go="oyun" data-oyac="${esc(lo.id)}"`] : ['', 'Oyunlarım', '154 oyun', 0, 'data-go="oyun"']; },
     notes: () => ['', 'Kitaplık', 'Ders notları', 0, 'data-go="notes"']
   };
   /* çalışan sayaç, halkası kaldırılmış olsa da görünür */
@@ -2643,9 +2643,9 @@ function kosCard() {
 }
 /* ---------- Oyunlarım: dosyaları (oyun/) sonradan yüklenir, app.js ile aynı sürüm numarasını taşır. Önce haritaya yeten küçük dosyalar, harita görününce oyunların kendisi ---------- */
 const OYF1 = ['oyun', 'liste', 'karsi', 'karakter', 'macera'];   /* harita */
-const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b', 'l9c', 'l9d', 'l9e', 'l9f', 'l9g'];   /* oyunların kendisi, yüklenme sırasıyla */
+const OYF2 = ['motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger', 'g5', 'g6', 'g7', 'g8', 'lgs', 'lgs2', 'lgs3', 'lgs4', 'lgs5', 'lgs6', 'lgs7', 'burs5', 'burs6', 'burs7', 'burs8', 'lise', 'l9a', 'l9b', 'l9c', 'l9d', 'l9e', 'l9f', 'l9g', 'burs9'];   /* oyunların kendisi, yüklenme sırasıyla */
 /* bir sınıfın oyunlarına gereken dosyalar; d: LGS ve Bursluluk durakları (onlara dokununca iner) */
-const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (/^(lgs|burs)/.test(f) ? d || (g > 8 && f === 'lgs') : /^l(ise|\d)/.test(f) ? g > 8 && !d && (f === 'lise' || parseInt(f.slice(1), 10) === g) : /^g\d/.test(f) ? !d && f === 'g' + g : d || g < 9));
+const oyGer = (g, d) => OYF2.filter(f => /^(motor|halat|sunger)$/.test(f) || (g > 8 ? f === 'lgs' || f === 'lise' || (d ? f === 'burs' + g : new RegExp(`^l${g}[a-z]$`).test(f)) : /^(lgs|burs[5-8])/.test(f) ? d : /^l(ise|\d)|^burs/.test(f) ? 0 : /^g\d/.test(f) ? !d && f === 'g' + g : 1));
 let oyP = null, oyHazir = false, oyAcil = false, oyDur = null, oyG = 0; const oyT = {}, oyVar = {};
 const oyDosya = f => new Promise((ok, no) => {
   const s = document.querySelector('script[src*="app.js"]'), v = ((s && s.getAttribute('src').match(/\?v=\d+/)) || [''])[0], c = f === 'css', x = document.createElement(c ? 'link' : 'script');

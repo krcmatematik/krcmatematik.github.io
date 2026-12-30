@@ -174,7 +174,7 @@ with sync_playwright() as p:
         for id in KIM:
             s = pg.evaluate(HER, id); kontrol(not s.get('hata') and s['sn'] and s['kafa'] and s['kal'] == 0, f'sünger çıkmadı: {s}'); say['alan' if s.get('alan') else 'yazi'] += 1
             kontrol(s['dm'] == 0 and s['ym'] >= min(2, s['y']) and s['geri'] and not s['kilit'], f'sünger yanlış yeri sildi ya da yazı geri gelmedi: {s}')
-        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 153 and say['alan'] > 15, f'sünger dağılımı {say}')
+        print('sünger her oyunda', len(KIM), say); kontrol(len(KIM) >= 154 and say['alan'] > 15, f'sünger dağılımı {say}')
         # dokunmadan sonuna kadar: çizim silinen oyunda da açıklama kendiliğinden açılır
         for id in ('g5-bahce', 'g8-lazer', 'g5-es', 'g5-kasa'):
             pg.evaluate("i => { KRCOyun.close(); KRCOyun.open(i, 1); KRCOyun._t.S.cur.auto(false); }", id); pg.wait_for_selector('.sn .hlA', timeout=5000); pg.wait_for_selector('.oyFb.bad', timeout=5000); pg.wait_for_selector('.sn', state='detached', timeout=2000)
@@ -249,7 +249,7 @@ with sync_playwright() as p:
             const d = s.querySelector(s.querySelector('.lgHn') ? '.lgTu button' : '[data-d], .lgKa button:not([disabled])'); /* basamak tablosunda tuş takımı yazar */ if (d) { const once = s.innerHTML; d.dispatchEvent(new MouseEvent('click', { bubbles: true })); await bek(5); if (s.innerHTML === once) h.push(k + ': dokununca değişmedi'); olc('dokununca'); }
             document.querySelector('.lgSb').click(); await bek(5); const b = () => document.querySelector('.lgSk .btn'); b().click(); b().click(); if (document.querySelectorAll('.lgSk section').length !== 3 || b().textContent !== 'Soruya Dön') h.push(k + ': İpucu'); b().click(); if (S.lives !== can || S.i) h.push(k + ': denemek soruyu etkiledi'); }
           G.gen = E; O.close(); const L = [0, 1, 2].flatMap(l => { let S = {}; const r = []; for (let i = 0; i < 60; i++) { if (i % 5 === 0) S = {}; r.push(E(l, i % 5, S).kalip); } const F = [...new Set(r)]; if (az && F.length !== 5) h.push('seviyede beş ayrı kalıp yok ' + F); return F; }); if ((az ? [...new Set(L)] : L).sort().join() !== TK.slice().sort().join()) h.push('seviyeler kalıpları birer kez kapsamıyor ' + L); return [Object.keys(O.lgs.K[id]).length, h]; }"""
-        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7, 'g5-burs': 20, 'g6-burs': 20, 'g7-burs': 20, 'g8-burs': 20, 'g9-uslu': 11, 'g9-koklu': 13, 'g9-aralik': 10, 'g9-kumeler': 10, 'g9-islem': 11, 'g9-dogrusal': 14, 'g9-mutlak': 13, 'g9-denklem': 11, 'g9-ucgenaci': 11, 'g9-ucgenes': 9, 'g9-donusum': 9, 'g9-kosul': 10, 'g9-benzer': 10, 'g9-tales': 11, 'g9-oklid': 10, 'g9-pisagor': 13, 'g9-algoritma': 11, 'g9-cizge': 11, 'g9-baglac': 10, 'g9-niceleyici': 10, 'g9-ozet': 10, 'g9-grafik': 10, 'g9-yorum': 11, 'g9-deney': 10, 'g9-teorik': 12}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
+        for i, n in {'g8-lgsus': 21, 'g8-lgskk': 31, 'g8-lgsva': 12, 'g8-lgsol': 13, 'g8-lgsce': 20, 'g8-lgsdd': 18, 'g8-lgses': 13, 'g8-lgsuc': 16, 'g8-lgseb': 7, 'g8-lgsdg': 6, 'g8-lgsgc': 7, 'g5-burs': 20, 'g6-burs': 20, 'g7-burs': 20, 'g8-burs': 20, 'g9-burs': 20, 'g9-uslu': 11, 'g9-koklu': 13, 'g9-aralik': 10, 'g9-kumeler': 10, 'g9-islem': 11, 'g9-dogrusal': 14, 'g9-mutlak': 13, 'g9-denklem': 11, 'g9-ucgenaci': 11, 'g9-ucgenes': 9, 'g9-donusum': 9, 'g9-kosul': 10, 'g9-benzer': 10, 'g9-tales': 11, 'g9-oklid': 10, 'g9-pisagor': 13, 'g9-algoritma': 11, 'g9-cizge': 11, 'g9-baglac': 10, 'g9-niceleyici': 10, 'g9-ozet': 10, 'g9-grafik': 10, 'g9-yorum': 11, 'g9-deney': 10, 'g9-teorik': 12}.items(): r = pg.evaluate(DR, i); print(i, r[0], r[1][:3]); kontrol(r[0] == n and not r[1], f'{i}: {r}')
     elif mod == 'lise':
         # lise durağının sayfası: Göster'in her adımı ve sürgülerin uçları (taşma, okunurluk, bozuk değer), Oynat/Durdur, Oyna'nın beş hedefi ve rekoru, Sına, geri tuşu, Tema Testi ve haritası
         pg.set_default_timeout(15000)
@@ -299,7 +299,7 @@ with sync_playwright() as p:
         CSS = (ROOT / 'oyun/oyun.css').read_text(encoding='utf-8'); VAR = {k for a, b in re.findall(r'U\+([0-9A-F]+)(?:-([0-9A-F]+))?', re.search(r'"KRC Isaret".*?unicode-range:([^}]+)', CSS).group(1)) for k in range(int(a, 16), int(b or a, 16) + 1)} | set(range(0xA0, 0x180)) | {ord(c) for c in '–—‘’“”„•…‰‹›−∕⁄'}
         eksik = {c + ' ' + hex(ord(c)): f.name for f in sorted((ROOT / 'oyun').glob('l*.js')) if re.fullmatch(r'l(ise|\d+[a-z])', f.stem) for c in set(f.read_text(encoding='utf-8')) if ord(c) > 126 and ord(c) not in VAR and c not in '✓✗✕▶❚★○●️̂̅' and ord(c) < 0x1F000}
         if eksik: hata.append(f'yazı tipinde olmayan işaret {eksik}')
-        if n != 153 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
+        if n != 154 or pg.evaluate('new Set(KRCOyun.games.map(g => g.id)).size') != n: hata.append(f'oyun sayısı {n}')
         [pg.add_script_tag(path=str(ROOT / 'tests' / f)) for f in ('oyun_kontrol.js', 'lise_kontrol.js')]
         top = 0
         dene = on or ['g5', 'g6', 'g7', 'g8']

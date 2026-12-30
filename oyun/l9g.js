@@ -3,7 +3,7 @@
 'use strict';
 const O = window.KRCOyun, U = O.U, L = O.lise, { int, pick, shuf, take, gcd, range, sum, num, f1, fr } = U, { B, ara } = O.lgs, { X, RK, yv, onc, nb, yz, dir } = L;
 const YOK = { t: 'yok' }, DUZ = x => x, TR = '#C97A22', V = s => `<var>${s}</var>`, tek = L0 => L0.filter((x, i, A) => A.indexOf(x) === i), kg = (h, s) => ({ t: 'ciz', h, c: () => L.kagit(h, s) });
-L.tema(9, { k: 'ola', ad: 'Veriden Olasılığa', c: '#C4573D' });
+L.tema(9, { k: 'ola', ad: 'Veriden Olasılığa', c: '#C4573D' }); L.tema(9, { k: 'burs', ad: 'Bursluluk', c: '#A8741A', tek: 1 });
 /* olasılık şıkkı: 'pay/payda' (sadeleşmiş) → kesir */
 const sd = (a, b) => { const g = gcd(a, b) || 1; return b / g === 1 ? String(a / g) : `${a / g}/${b / g}`; }, FR = k => { const [a, b] = String(k).split('/'); return b ? fr(+a, +b) : a; }, kes = (c, L0) => tek(L0).filter(x => x !== c && !/^-|^0$|NaN/.test(x));
 /* tohumlu "rastgele": aynı deney her açılışta aynı sonucu verir */

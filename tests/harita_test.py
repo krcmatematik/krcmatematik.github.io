@@ -57,7 +57,8 @@ with sync_playwright() as p:
             # 7) yalnız bakılan sınıfın dosyaları iner; başka sınıfa geçince onunki, LGS ya da Bursluluk Durağı'na dokununca duraklarınki
             iste = lambda: {a for a in K.istek if a in L2}; ORT = {'motor', 'motor2', 'motor3', 'sekil', 'halat', 'sunger'}; gir(pg, K, []); dok(sek); olsun(pg, '() => KRCOyun.tam', '5. sınıfın oyunları'); dur(pg); esit('5. sınıfta inenler', iste(), ORT | {'g5'})
             dok('[data-oyg="9"]'); olsun(pg, '() => KRCOyun.tam', 'lise durakları'); dur(pg); esit('9. sınıfa geçince', iste(), ORT | {'g5', 'lgs', 'lise'} | {a for a in L2 if re.match(r'l9[a-z]$', a)})
-            dok('[data-oyg="6"]'); dok('.hrN[data-oy="g6-burs"]'); pg.wait_for_selector('.oyPlay .oyLv'); esit('açılan durak', acik(), 'intro:g6-burs'); assert {a for a in L2 if a.startswith(('lgs', 'burs'))} <= iste() and not iste() & {'g7', 'g8'}, iste(); pg.go_back(); dur(pg); dok('[data-oyg="5"]')
+            once = iste(); dok('.hrN[data-oy="g9-burs"]'); pg.wait_for_selector('.oyPlay .oyLv'); esit('9. sınıfın Bursluluk Durağı', acik(), 'intro:g9-burs'); esit('o durak için inen', iste() - once, {'burs9'}); pg.go_back(); dur(pg)
+            dok('[data-oyg="6"]'); dok('.hrN[data-oy="g6-burs"]'); pg.wait_for_selector('.oyPlay .oyLv'); esit('açılan durak', acik(), 'intro:g6-burs'); assert {a for a in L2 if re.match(r'lgs|burs[5-8]', a)} <= iste() and not iste() & {'g7', 'g8'}, iste(); pg.go_back(); dur(pg); dok('[data-oyg="5"]')
             # 8) harita dosyası inmezse “Tekrar dene”
             K.bozuk = True; gir(pg, K, [], False); dok(sek); pg.wait_for_selector('[data-oyt]'); K.bozuk = False; pg.click('[data-oyt]'); olsun(pg, '() => ' + HARITA, 'yeniden deneyince harita'); hepsi += h; br.close()
         print(rol, 'tamam')
